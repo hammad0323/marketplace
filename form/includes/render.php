@@ -70,7 +70,9 @@ function render_field(array $f, $key, $value = null, array $ctx = [])
     }
 
     $html = $break . '<div class="' . e(implode(' ', $classes)) . '" data-field="' . e($f['name']) . '" data-key="' . e($key) . '" data-type="' . e($t) . '"' . $condAttr . '>';
-    if (empty($c['hide_label']) && $label !== '') {
+    if (!empty($ctx['compact']) && $label !== '') {
+        $html .= '<label class="fb-label fb-compact-label" for="' . e($id) . '">' . e($label) . ($required ? ' <span class="fb-required">*</span>' : '') . '</label>';
+    } elseif (empty($c['hide_label']) && $label !== '') {
         $html .= '<label class="fb-label" for="' . e($id) . '">' . e($label) . ($required ? ' <span class="fb-required">*</span>' : '') . '</label>';
     }
     $html .= '<div class="fb-control">';
@@ -157,10 +159,62 @@ function render_field(array $f, $key, $value = null, array $ctx = [])
     return $html;
 }
 
+/** Is this repeater using the compact "one header row + rows of fields" layout? */
+function repeater_compact(array $rep)
+{
+    return ($rep['config']['layout'] ?? 'cards') === 'table';
+}
+
+/** CSS grid columns for compact rows: field widths are used as relative column sizes. */
+function repeater_grid_columns(array $rep)
+{
+    $cols = [];
+    foreach ($rep['children'] as $ch) {
+        if (is_layout_type($ch['type']) || $ch['type'] === 'hidden') {
+            continue;
+        }
+        $cols[] = 'minmax(0, ' . max(10, (int) $ch['width']) . 'fr)';
+    }
+    if (!empty($rep['config']['allow_add_remove'])) {
+        $cols[] = '40px';
+    }
+    return implode(' ', $cols ?: ['1fr']);
+}
+
+/** Header row (column labels, shown once) for compact repeaters. */
+function render_repeater_header(array $rep)
+{
+    $html = '<div class="fb-rep-header" style="grid-template-columns:' . e(repeater_grid_columns($rep)) . '" aria-hidden="true">';
+    foreach ($rep['children'] as $ch) {
+        if (is_layout_type($ch['type']) || $ch['type'] === 'hidden') {
+            continue;
+        }
+        $html .= '<div class="fb-label">' . e($ch['label']) . (!empty($ch['config']['required']) ? ' <span class="fb-required">*</span>' : '') . '</div>';
+    }
+    if (!empty($rep['config']['allow_add_remove'])) {
+        $html .= '<div></div>';
+    }
+    return $html . '</div>';
+}
+
 /** One repeated group (index can be "__IDX__" for the JS template). */
 function render_repeater_group(array $rep, $index, array $values = [])
 {
     $c = $rep['config'];
+    if (repeater_compact($rep)) {
+        $html = '<div class="fb-group fb-group-compact" data-index="' . e($index) . '" style="grid-template-columns:' . e(repeater_grid_columns($rep)) . '">';
+        foreach ($rep['children'] as $ch) {
+            if (is_layout_type($ch['type'])) {
+                continue;
+            }
+            $key = 'c__' . $rep['name'] . '__' . $index . '__' . $ch['name'];
+            $html .= render_field(array_merge($ch, ['config' => array_merge($ch['config'], ['new_row' => false])]), $key, $values[$ch['name']] ?? null, ['compact' => true]);
+        }
+        if (!empty($c['allow_add_remove'])) {
+            $html .= '<div class="fb-compact-remove"><button type="button" class="fb-btn-remove fb-btn-remove-x" aria-label="' . e(($c['remove_button_text'] ?? '') !== '' ? $c['remove_button_text'] : 'Remove') . '" title="' . e(($c['remove_button_text'] ?? '') !== '' ? $c['remove_button_text'] : 'Remove') . '">&times;</button></div>';
+        }
+        return $html . '</div>';
+    }
     $n = is_int($index) ? $index + 1 : '__NUM__';
     $heading = str_replace('{n}', (string) $n, ($c['group_heading'] ?? '') !== '' ? $c['group_heading'] : 'Group {n}');
     $allowRemove = !empty($c['allow_add_remove']);
@@ -220,11 +274,15 @@ function render_repeater_groups(array $f, $count, array $childValues = [])
     $condAttr = (!empty($c['conditional']['enabled']) && !empty($c['conditional']['field'])) ? ' data-cond="' . e(json_encode($c['conditional'])) . '"' : '';
     $mode = $c['rep_mode'] ?? 'number';
     $allowAdd = !empty($c['allow_add_remove']) || $mode === 'button';
-    $html = '<div class="fb-col fb-w-100 fb-repeater" data-rep-groups="' . e($f['name']) . '" data-field="' . e($f['name']) . '__groups"' . $condAttr . ' data-confirm="' . (!isset($c['confirm_remove']) || $c['confirm_remove'] ? '1' : '0') . '">';
+    $html = '<div class="fb-col fb-w-100 fb-repeater' . (repeater_compact($f) ? ' fb-repeater-compact' : '') . (!$count ? ' fb-rep-empty' : '') . '" data-rep-groups="' . e($f['name']) . '" data-field="' . e($f['name']) . '__groups"' . $condAttr . ' data-confirm="' . (!isset($c['confirm_remove']) || $c['confirm_remove'] ? '1' : '0') . '">';
     if (($c['repeater_title'] ?? '') !== '') {
         $html .= '<h3 class="fb-rep-title">' . e($c['repeater_title']) . '</h3>';
     }
-    $html .= '<div class="fb-rep-groups">';
+    $compact = repeater_compact($f);
+    if ($compact) {
+        $html .= render_repeater_header($f);
+    }
+    $html .= '<div class="fb-rep-groups' . ($compact ? ' fb-rep-compact' : '') . '">';
     for ($i = 0; $i < $count; $i++) {
         $html .= render_repeater_group($f, $i, $childValues[$i] ?? []);
     }

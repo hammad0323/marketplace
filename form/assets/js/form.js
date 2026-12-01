@@ -154,6 +154,7 @@
         var max = parseInt($count.data('max'), 10);
         var min = parseInt($count.data('min'), 10) || 0;
         $box.find('.fb-btn-add').prop('disabled', !isNaN(max) && n >= max);
+        $box.toggleClass('fb-rep-empty', n === 0);
         $box.find('.fb-btn-remove').toggle(n > min);
         clearError($count.closest('.fb-col'));
         updatePayment();

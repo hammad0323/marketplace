@@ -28,14 +28,16 @@ function prebuilt_tree($withTickets)
 {
     $children = [];
     if ($withTickets) {
-        $children[] = ['type' => 'ticket', 'label' => 'Ticket Number', 'name' => 'ticket_number', 'width' => 25,
+        $children[] = ['type' => 'ticket', 'label' => 'Ticket Number', 'name' => 'ticket_number', 'width' => 33,
             'config' => ['required' => true, 'placeholder' => 'Ticket Number']];
     }
-    $w = $withTickets ? 25 : 33;
-    $children[] = ['type' => 'first_name', 'label' => 'First Name', 'name' => 'first_name', 'width' => $w, 'config' => ['required' => true]];
-    $children[] = ['type' => 'last_name', 'label' => 'Last Name', 'name' => 'last_name', 'width' => $w, 'config' => ['required' => true]];
-    $children[] = ['type' => 'select', 'label' => 'Relationship', 'name' => 'relationship', 'width' => $w,
-        'config' => ['placeholder' => 'Select Relationship'], 'options' => relationship_options()];
+    // compact rows: widths are relative column sizes (33 : 50 : 50 : 33 : 25)
+    $children[] = ['type' => 'first_name', 'label' => 'First Name', 'name' => 'first_name', 'width' => 50, 'config' => ['required' => true]];
+    $children[] = ['type' => 'last_name', 'label' => 'Last Name', 'name' => 'last_name', 'width' => 50, 'config' => ['required' => true]];
+    $children[] = ['type' => 'select', 'label' => 'Relationship', 'name' => 'relationship', 'width' => 33,
+        'config' => ['required' => true, 'placeholder' => 'Relationship'], 'options' => relationship_options()];
+    $children[] = ['type' => 'select', 'label' => 'Age', 'name' => 'age', 'width' => 25,
+        'config' => ['options_source' => 'range', 'range_start' => '6', 'range_end' => '99', 'range_step' => '1', 'searchable' => true]];
 
     $tree = [];
     $tree[] = [
@@ -44,6 +46,7 @@ function prebuilt_tree($withTickets)
             'required'          => true,
             'number_label'      => 'How Much Tickets You Have',
             'rep_mode'          => 'both',
+            'layout'            => 'table',
             'min_groups'        => '1',
             'max_groups'        => '20',
             'default_groups'    => '1',

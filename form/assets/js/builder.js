@@ -65,7 +65,7 @@
         if (type === 'file') { f.config.file_types = 'jpg,jpeg,png,pdf'; f.config.max_size_mb = '5'; }
         if (type === 'repeater') {
             f.label = 'Repeater Group';
-            f.config = { required: true, number_label: 'How many people?', rep_mode: 'number', min_groups: '1', max_groups: '10', default_groups: '1', group_heading: 'Person {n}', allow_add_remove: true, add_button_text: 'Add Another', remove_button_text: 'Remove', position: 'inline', confirm_remove: true };
+            f.config = { required: true, number_label: 'How many people?', rep_mode: 'number', layout: 'table', min_groups: '1', max_groups: '10', default_groups: '1', group_heading: 'Person {n}', allow_add_remove: true, add_button_text: 'Add Another', remove_button_text: 'Remove', position: 'inline', confirm_remove: true };
         }
         f.name = uniqueName(keyify(f.label));
         return f;
@@ -303,6 +303,7 @@
             var r = '';
             r += inp('Repeater title (shown above groups)', 'config.repeater_title', c.repeater_title || '');
             r += inp('Control type', 'config.rep_mode', c.rep_mode || 'number', { type: 'select', options: [['number', 'Number input controls groups'], ['button', '"Add" button only'], ['both', 'Number input + Add/Remove buttons']] });
+            r += inp('Group layout', 'config.layout', c.layout || 'cards', { type: 'select', options: [['table', 'Compact rows - column labels shown once'], ['cards', 'Cards - heading for every group']], help: 'Compact rows: field widths act as relative column sizes (e.g. 33 / 50 / 50 / 33 / 25).' });
             r += inp('Number input label', 'config.number_label', c.number_label || '', { ph: 'How Much Tickets You Have' });
             r += '<div class="row g-2">' + inp('Minimum groups', 'config.min_groups', c.min_groups || '0', { type: 'number', col: true }) + inp('Maximum groups', 'config.max_groups', c.max_groups || '10', { type: 'number', col: true }) + '</div>';
             r += inp('Default number of groups', 'config.default_groups', c.default_groups || '', { type: 'number' });
