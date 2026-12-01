@@ -1,0 +1,87 @@
+<?php
+/**
+ * Public form submission endpoint (AJAX, returns JSON).
+ * Security: signed one-time token, honeypot, rate limit, full server-side
+ * validation, transactional save with ticket row locking.
+ */
+require __DIR__ . '/includes/bootstrap.php';
+
+header('X-Content-Type-Options: nosniff');
+if (!is_post()) {
+    json_out(['ok' => false, 'message' => 'Method not allowed.'], 405);
+}
+
+$slug = preg_replace('/[^a-z0-9-]/', '', strtolower(post('form_slug')));
+$form = $slug ? db_row('SELECT * FROM forms WHERE slug = ?', [$slug]) : null;
+if (!$form) {
+    json_out(['ok' => false, 'message' => 'Form not found.'], 404);
+}
+$fs = form_settings($form);
+$isPreview = post('preview') === '1' && current_admin();
+
+list($open, $closedMsg) = form_is_open($form, $fs);
+if (!$open && !$isPreview) {
+    json_out(['ok' => false, 'message' => $closedMsg], 403);
+}
+
+// honeypot (bots fill every field)
+if (post('fb_website') !== '') {
+    json_out(['ok' => true, 'message' => 'Thank you.', 'html' => sanitize_html($fs['success_message'])]);
+}
+
+// signed token (works in cross-site iframes; one-time use via UNIQUE submit_token)
+$nonce = form_token_verify(post('fb_token'), $form['id']);
+if ($nonce === false) {
+    json_out(['ok' => false, 'message' => 'Your session expired. Please reload the page and try again.', 'reload' => true], 419);
+}
+if (db_val('SELECT id FROM form_submissions WHERE submit_token = ?', [$nonce])) {
+    json_out(['ok' => false, 'message' => 'This form has already been submitted. Reload the page to submit another response.', 'reload' => true], 409);
+}
+
+// rate limiting per IP + form
+$limit = max(1, (int) setting('rate_limit', '10'));
+if (!$isPreview && rate_hits('submit', 10, $form['id']) >= $limit) {
+    json_out(['ok' => false, 'message' => 'Too many submissions from your network. Please wait a few minutes and try again.'], 429);
+}
+
+$tree = load_form_fields($form['id']);
+$parsed = process_submission_input($form, $tree);
+
+// payment method (amount is calculated on the server from the number of groups)
+$payMethods = payment_enabled_methods($fs);
+$payMethod = '';
+if ($payMethods && payment_amount($fs, $parsed['core']['ticket_count']) > 0) {
+    $payMethod = post('payment_method');
+    if (!in_array($payMethod, $payMethods, true)) {
+        $parsed['errors']['payment_method'] = 'Please choose a payment method.';
+    }
+}
+if ($parsed['errors']) {
+    json_out(['ok' => false, 'message' => 'Please correct the highlighted fields.', 'errors' => $parsed['errors']], 422);
+}
+
+$res = save_submission($form, $parsed, 0, 'public', $nonce);
+if (!$res['ok']) {
+    $out = ['ok' => false, 'message' => $res['message'], 'errors' => $res['errors'] ?? []];
+    if (!empty($res['ticket_conflict'])) {
+        $out['tickets'] = ['taken' => tickets_taken()];
+    }
+    json_out($out, 409);
+}
+
+rate_hit('submit', $form['id']);
+try {
+    notify_submission($form, $res['id']);
+} catch (Throwable $e) {
+    log_error('notify: ' . $e->getMessage());
+}
+
+$pay = $payMethod ? payment_start($form, $fs, $res['id'], $payMethod) : [];
+
+json_out($pay + [
+    'ok'       => true,
+    'id'       => $res['uid'],
+    'message'  => 'Submitted successfully.',
+    'html'     => str_replace('{submission_id}', e($res['uid']), sanitize_html($fs['success_message'])),
+    'redirect' => (!$pay && filter_var($fs['redirect_url'], FILTER_VALIDATE_URL)) ? $fs['redirect_url'] : '',
+]);

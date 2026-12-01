@@ -1,0 +1,23 @@
+# Dynamic Form Builder - upload this whole folder as /form
+Options -Indexes
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Embed URL:   /form/embed/ticket-registration
+    RewriteRule ^embed/([a-z0-9-]+)/?$ public.php?slug=$1&embed=1 [L,QSA]
+
+    # Public URL:  /form/f/ticket-registration
+    RewriteRule ^f/([a-z0-9-]+)/?$ public.php?slug=$1 [L,QSA]
+
+    # Short URL:   /form/ticket-registration  (only when no real file/folder exists)
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^([a-z0-9-]+)/?$ public.php?slug=$1 [L,QSA]
+</IfModule>
+
+# Protect sensitive files
+<FilesMatch "^(config\.local\.php|config\.sample\.php|database\.sql|README\.md|install\.lock)$">
+    Require all denied
+</FilesMatch>

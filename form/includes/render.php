@@ -1,0 +1,376 @@
+<?php
+/**
+ * Public form renderer. Every field is rendered from its database
+ * configuration - nothing here is hard-coded per form.
+ */
+
+function fb_width_class($w)
+{
+    $w = (int) $w;
+    return 'fb-w-' . (in_array($w, allowed_widths(), true) ? $w : 100);
+}
+
+/**
+ * Render a field wrapper.
+ * $key   input name (without [] suffix)
+ * $value prefilled value (string|array)
+ */
+function render_field(array $f, $key, $value = null, array $ctx = [])
+{
+    $t = $f['type'];
+    $c = $f['config'];
+    $id = 'fb_' . preg_replace('/[^a-z0-9_]/i', '_', $key);
+    $width = fb_width_class($f['width']);
+    $classes = ['fb-col', $width, 'fb-type-' . $t];
+    if (!empty($c['css_class'])) {
+        $classes[] = preg_replace('/[^a-zA-Z0-9_\- ]/', '', $c['css_class']);
+    }
+    $condAttr = '';
+    if (!empty($c['conditional']['enabled']) && !empty($c['conditional']['field'])) {
+        $condAttr = ' data-cond="' . e(json_encode($c['conditional'])) . '"';
+    }
+    $break = !empty($c['new_row']) ? '<div class="fb-break"></div>' : '';
+
+    // Layout elements
+    if ($t === 'heading') {
+        $lvl = in_array($c['heading_level'] ?? 'h3', ['h2', 'h3', 'h4', 'h5'], true) ? $c['heading_level'] : 'h3';
+        return $break . '<div class="' . e(implode(' ', $classes)) . '" data-field="' . e($f['name']) . '"' . $condAttr . '><' . $lvl . ' class="fb-heading">' . e(($c['content'] ?? '') !== '' ? strip_tags($c['content']) : $f['label']) . '</' . $lvl . '></div>';
+    }
+    if ($t === 'paragraph') {
+        return $break . '<div class="' . e(implode(' ', $classes)) . '" data-field="' . e($f['name']) . '"' . $condAttr . '><div class="fb-paragraph">' . sanitize_html($c['content'] ?? '') . '</div></div>';
+    }
+    if ($t === 'divider') {
+        return $break . '<div class="' . e(implode(' ', $classes)) . '"' . $condAttr . '><hr class="fb-divider"></div>';
+    }
+
+    if ($value === null || $value === '') {
+        $value = $c['default'] ?? '';
+        if (is_multi_type($t) && $value !== '' && !is_array($value)) {
+            $value = array_map('trim', explode(',', $value));
+        }
+    } elseif (is_string($value) && is_multi_type($t) && $value !== '' && $value[0] === '[') {
+        $value = json_decode($value, true) ?: [];
+    }
+
+    $required = !empty($c['required']);
+    $label = $f['label'];
+    $ph = $c['placeholder'] ?? '';
+    $req = $required ? ' required' : '';
+    $common = ' id="' . e($id) . '" name="' . e($key) . '"' . ($ph !== '' ? ' placeholder="' . e($ph) . '"' : '') . $req;
+    if (!empty($c['min_length'])) {
+        $common .= ' minlength="' . (int) $c['min_length'] . '"';
+    }
+    if (!empty($c['max_length'])) {
+        $common .= ' maxlength="' . (int) $c['max_length'] . '"';
+    }
+    $sval = is_array($value) ? '' : (string) $value;
+
+    if ($t === 'hidden') {
+        return '<input type="hidden" name="' . e($key) . '" value="' . e($sval) . '" data-field="' . e($f['name']) . '">';
+    }
+
+    $html = $break . '<div class="' . e(implode(' ', $classes)) . '" data-field="' . e($f['name']) . '" data-key="' . e($key) . '" data-type="' . e($t) . '"' . $condAttr . '>';
+    if (empty($c['hide_label']) && $label !== '') {
+        $html .= '<label class="fb-label" for="' . e($id) . '">' . e($label) . ($required ? ' <span class="fb-required">*</span>' : '') . '</label>';
+    }
+    $html .= '<div class="fb-control">';
+
+    switch ($t) {
+        case 'email':
+            $html .= '<input type="email" class="fb-input" autocomplete="email"' . $common . ' value="' . e($sval) . '">';
+            break;
+        case 'phone':
+            $html .= '<input type="tel" class="fb-input' . (!empty($c['intl_phone']) ? ' fb-intl-phone' : '') . '" autocomplete="tel"' . $common . ' value="' . e($sval) . '"' . (!empty($c['default_country']) ? ' data-country="' . e(strtolower($c['default_country'])) . '"' : '') . '>';
+            break;
+        case 'number':
+            $html .= '<input type="number" class="fb-input" inputmode="numeric"' . $common . ' value="' . e($sval) . '"'
+                . (($c['min'] ?? '') !== '' ? ' min="' . e($c['min']) . '"' : '')
+                . (($c['max'] ?? '') !== '' ? ' max="' . e($c['max']) . '"' : '')
+                . (!empty($c['step']) ? ' step="' . e($c['step']) . '"' : '') . '>';
+            break;
+        case 'date':
+            $html .= '<input type="date" class="fb-input"' . $common . ' value="' . e($sval) . '"'
+                . (!empty($c['min_date']) ? ' min="' . e($c['min_date']) . '"' : '')
+                . (!empty($c['max_date']) ? ' max="' . e($c['max_date']) . '"' : '') . '>';
+            break;
+        case 'textarea':
+            $html .= '<textarea class="fb-input fb-textarea" rows="' . max(2, (int) ($c['rows'] ?? 4)) . '"' . $common . '>' . e($sval) . '</textarea>';
+            break;
+        case 'richtext':
+            $html .= '<textarea class="fb-input fb-textarea fb-richtext" rows="6"' . $common . '>' . e($sval) . '</textarea>';
+            break;
+        case 'file':
+            $accept = implode(',', array_map(function ($x) {
+                return '.' . trim($x);
+            }, array_filter(explode(',', $c['file_types'] ?? 'jpg,jpeg,png,gif,pdf,doc,docx,xls,xlsx,txt'))));
+            if ($sval !== '') {
+                $html .= '<div class="fb-file-current">Current file: <a href="' . e(url($sval)) . '" target="_blank" rel="noopener">' . e(basename($sval)) . '</a> <small>(upload a new file to replace)</small></div>';
+                $common = str_replace(' required', '', $common);
+            }
+            $html .= '<input type="file" class="fb-input fb-file" accept="' . e($accept) . '"' . $common . '>';
+            break;
+        case 'select':
+        case 'multiselect':
+            $multi = $t === 'multiselect';
+            $vals = is_array($value) ? $value : ($sval !== '' ? [$sval] : []);
+            $search = !empty($c['searchable']) ? '1' : '0';
+            $html .= '<select class="fb-input fb-select js-select2"' . ($multi ? ' multiple' : '') . ' id="' . e($id) . '" name="' . e($key) . ($multi ? '[]' : '') . '"' . $req
+                . ' data-search="' . $search . '" data-placeholder="' . e($ph !== '' ? $ph : ($multi ? 'Select options' : 'Select')) . '">';
+            if (!$multi && $ph !== '') {
+                $html .= '<option value="">' . e($ph) . '</option>';
+            }
+            foreach (field_options($f) as $o) {
+                $html .= '<option value="' . e($o['value']) . '"' . (in_array((string) $o['value'], array_map('strval', $vals), true) ? ' selected' : '') . '>' . e($o['label']) . '</option>';
+            }
+            $html .= '</select>';
+            break;
+        case 'ticket':
+            $html .= '<select class="fb-input fb-select fb-ticket js-select2" id="' . e($id) . '" name="' . e($key) . '"' . $req . ' data-search="1" data-placeholder="' . e($ph !== '' ? $ph : 'Ticket Number') . '">'
+                . '<option value="">' . e($ph !== '' ? $ph : 'Ticket Number') . '</option>'
+                . ($sval !== '' ? '<option value="' . e($sval) . '" selected>' . e($sval) . '</option>' : '')
+                . '</select>';
+            break;
+        case 'radio':
+        case 'checkbox':
+            $vals = is_array($value) ? $value : ($sval !== '' ? [$sval] : []);
+            $inline = !empty($c['inline']) ? ' fb-choices-inline' : '';
+            $html .= '<div class="fb-choices' . $inline . '" id="' . e($id) . '">';
+            foreach (field_options($f) as $i => $o) {
+                $oid = $id . '_' . $i;
+                $html .= '<label class="fb-choice" for="' . e($oid) . '"><input type="' . ($t === 'radio' ? 'radio' : 'checkbox') . '" id="' . e($oid) . '" name="' . e($key) . ($t === 'checkbox' ? '[]' : '') . '" value="' . e($o['value']) . '"'
+                    . (in_array((string) $o['value'], array_map('strval', $vals), true) ? ' checked' : '') . ($t === 'radio' && $required ? ' required' : '') . '><span>' . e($o['label']) . '</span></label>';
+            }
+            $html .= '</div>';
+            break;
+        default: // text, first_name, last_name, full_name
+            $ac = ['first_name' => 'given-name', 'last_name' => 'family-name', 'full_name' => 'name'][$t] ?? 'off';
+            $html .= '<input type="text" class="fb-input" autocomplete="' . $ac . '"' . $common . ' value="' . e($sval) . '">';
+    }
+    $html .= '</div>';
+    if (($c['note'] ?? '') !== '') {
+        $html .= '<div class="fb-note">' . nl2br(e($c['note'])) . '</div>';
+    }
+    if (($c['help'] ?? '') !== '') {
+        $html .= '<div class="fb-help">' . nl2br(e($c['help'])) . '</div>';
+    }
+    $html .= '<div class="fb-error" role="alert"></div></div>';
+    return $html;
+}
+
+/** One repeated group (index can be "__IDX__" for the JS template). */
+function render_repeater_group(array $rep, $index, array $values = [])
+{
+    $c = $rep['config'];
+    $n = is_int($index) ? $index + 1 : '__NUM__';
+    $heading = str_replace('{n}', (string) $n, ($c['group_heading'] ?? '') !== '' ? $c['group_heading'] : 'Group {n}');
+    $allowRemove = !empty($c['allow_add_remove']);
+    $html = '<div class="fb-group" data-index="' . e($index) . '">';
+    $html .= '<div class="fb-group-head"><h4 class="fb-group-title" data-heading="' . e(($c['group_heading'] ?? '') !== '' ? $c['group_heading'] : 'Group {n}') . '">' . e($heading) . '</h4>';
+    if ($allowRemove) {
+        $html .= '<button type="button" class="fb-btn-remove" aria-label="Remove">' . e(($c['remove_button_text'] ?? '') !== '' ? $c['remove_button_text'] : 'Remove') . '</button>';
+    }
+    $html .= '</div>';
+    if (($c['group_description'] ?? '') !== '') {
+        $html .= '<div class="fb-group-desc">' . sanitize_html($c['group_description']) . '</div>';
+    }
+    $html .= '<div class="fb-row fb-group-row">';
+    foreach ($rep['children'] as $ch) {
+        $key = 'c__' . $rep['name'] . '__' . $index . '__' . $ch['name'];
+        $html .= render_field($ch, $key, $values[$ch['name']] ?? null);
+    }
+    $html .= '</div></div>';
+    return $html;
+}
+
+/** Number input / control part of a repeater. */
+function render_repeater_control(array $f, $count)
+{
+    $c = $f['config'];
+    $mode = $c['rep_mode'] ?? 'number';
+    $min = max(0, (int) ($c['min_groups'] ?? 0));
+    $max = min(FB_MAX_GROUPS_HARD, max($min, (int) ($c['max_groups'] ?? 10) ?: 10));
+    $key = 'c__' . $f['name'] . '__count';
+    $id = 'fb_' . $key;
+    $condAttr = (!empty($c['conditional']['enabled']) && !empty($c['conditional']['field'])) ? ' data-cond="' . e(json_encode($c['conditional'])) . '"' : '';
+    $break = !empty($c['new_row']) ? '<div class="fb-break"></div>' : '';
+    if ($mode === 'button') {
+        return '<input type="hidden" class="fb-rep-count" id="' . e($id) . '" name="' . e($key) . '" value="' . (int) $count . '" data-rep="' . e($f['name']) . '" data-min="' . $min . '" data-max="' . $max . '">';
+    }
+    $label = ($c['number_label'] ?? '') !== '' ? $c['number_label'] : $f['label'];
+    $req = !empty($c['required']);
+    $html = $break . '<div class="fb-col ' . fb_width_class($f['width']) . ' fb-type-repeater-count' . (!empty($c['css_class']) ? ' ' . e($c['css_class']) : '') . '" data-field="' . e($f['name']) . '" data-key="' . e($key) . '" data-type="repeater"' . $condAttr . '>';
+    $html .= '<label class="fb-label" for="' . e($id) . '">' . e($label) . ($req ? ' <span class="fb-required">*</span>' : '') . '</label>';
+    $html .= '<div class="fb-control"><input type="number" inputmode="numeric" class="fb-input fb-rep-count" id="' . e($id) . '" name="' . e($key) . '" value="' . (int) $count . '" min="' . $min . '" max="' . $max . '" step="1"' . ($req ? ' required' : '')
+        . ' data-rep="' . e($f['name']) . '" data-min="' . $min . '" data-max="' . $max . '"' . (($c['placeholder'] ?? '') !== '' ? ' placeholder="' . e($c['placeholder']) . '"' : '') . '></div>';
+    if (($c['note'] ?? '') !== '') {
+        $html .= '<div class="fb-note">' . nl2br(e($c['note'])) . '</div>';
+    }
+    if (($c['help'] ?? '') !== '') {
+        $html .= '<div class="fb-help">' . nl2br(e($c['help'])) . '</div>';
+    } else {
+        $html .= '<div class="fb-help">Minimum ' . $min . ', maximum ' . $max . '.</div>';
+    }
+    return $html . '<div class="fb-error" role="alert"></div></div>';
+}
+
+/** Groups container + template for a repeater. */
+function render_repeater_groups(array $f, $count, array $childValues = [])
+{
+    $c = $f['config'];
+    $condAttr = (!empty($c['conditional']['enabled']) && !empty($c['conditional']['field'])) ? ' data-cond="' . e(json_encode($c['conditional'])) . '"' : '';
+    $mode = $c['rep_mode'] ?? 'number';
+    $allowAdd = !empty($c['allow_add_remove']) || $mode === 'button';
+    $html = '<div class="fb-col fb-w-100 fb-repeater" data-rep-groups="' . e($f['name']) . '" data-field="' . e($f['name']) . '__groups"' . $condAttr . ' data-confirm="' . (!isset($c['confirm_remove']) || $c['confirm_remove'] ? '1' : '0') . '">';
+    if (($c['repeater_title'] ?? '') !== '') {
+        $html .= '<h3 class="fb-rep-title">' . e($c['repeater_title']) . '</h3>';
+    }
+    $html .= '<div class="fb-rep-groups">';
+    for ($i = 0; $i < $count; $i++) {
+        $html .= render_repeater_group($f, $i, $childValues[$i] ?? []);
+    }
+    $html .= '</div>';
+    if ($allowAdd) {
+        $html .= '<button type="button" class="fb-btn-add">' . e(($c['add_button_text'] ?? '') !== '' ? $c['add_button_text'] : 'Add Additional Members') . '</button>';
+    }
+    if ($mode === 'button') {
+        $html .= '<div class="fb-error fb-rep-error" data-key="c__' . e($f['name']) . '__count" role="alert"></div>';
+    }
+    $html .= '<template class="fb-rep-template">' . render_repeater_group($f, '__IDX__') . '</template>';
+    return $html . '</div>';
+}
+
+/**
+ * Render all fields of a form.
+ * $existing: submission_existing_map() output when editing.
+ */
+function render_form_fields(array $tree, $existing = null)
+{
+    $html = '<div class="fb-row fb-main-row">';
+    $endGroups = '';
+    foreach ($tree as $f) {
+        if ($f['type'] === 'repeater') {
+            $c = $f['config'];
+            $min = max(0, (int) ($c['min_groups'] ?? 0));
+            $max = min(FB_MAX_GROUPS_HARD, max($min, (int) ($c['max_groups'] ?? 10) ?: 10));
+            if ($existing !== null) {
+                $childValues = $existing['children'][$f['name']] ?? [];
+                $count = count($childValues);
+            } else {
+                $childValues = [];
+                $count = ($c['default_groups'] ?? '') !== '' ? (int) $c['default_groups'] : $min;
+            }
+            $count = max(0, min($count, $max));
+            $html .= render_repeater_control($f, $count);
+            $groups = render_repeater_groups($f, $count, $childValues);
+            if (($c['position'] ?? 'inline') === 'end') {
+                $endGroups .= $groups;
+            } else {
+                $html .= $groups;
+            }
+            continue;
+        }
+        $key = 'f__' . $f['name'];
+        $html .= render_field($f, $key, $existing['values'][$f['name']] ?? null);
+    }
+    return $html . $endGroups . '</div>';
+}
+
+/** Does the tree use a given field type (incl. inside repeaters)? */
+function tree_has_type(array $tree, $type)
+{
+    foreach (flatten_fields($tree) as $f) {
+        if ($f['type'] === $type) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/** CSS custom properties for a form's design settings. */
+function form_design_css(array $fs, $scope = '.fb-form')
+{
+    $d = $fs['design'];
+    $clr = function ($v, $def) {
+        return preg_match('/^#[0-9a-fA-F]{3,8}$/', (string) $v) ? $v : $def;
+    };
+    $num = function ($v, $def) {
+        return is_numeric($v) ? (float) $v : $def;
+    };
+    $font = preg_replace('/[^a-zA-Z0-9 ,\'"\-]/', '', $d['font_family'] ?? 'Helvetica, Arial, sans-serif');
+    $css = $scope . '{'
+        . '--fb-primary:' . $clr($d['primary'], '#011E5B') . ';'
+        . '--fb-primary-hover:' . $clr($d['primary_hover'], '#00143f') . ';'
+        . '--fb-btn-text:' . $clr($d['button_text'], '#ffffff') . ';'
+        . '--fb-text:' . $clr($d['text_color'], '#1a1a1a') . ';'
+        . '--fb-label:' . $clr($d['label_color'], '#1a1a1a') . ';'
+        . '--fb-border:' . $clr($d['border_color'], '#d5d5d5') . ';'
+        . '--fb-note:' . $clr($d['note_color'], '#e53935') . ';'
+        . '--fb-required:' . $clr($d['required_color'], '#e53935') . ';'
+        . '--fb-form-bg:' . $clr($d['form_bg'], '#ffffff') . ';'
+        . '--fb-radius:' . $num($d['border_radius'], 15) . 'px;'
+        . '--fb-gap:' . $num($d['field_spacing'], 20) . 'px;'
+        . '--fb-font-size:' . $num($d['font_size'], 16) . 'px;'
+        . '--fb-padding:' . $num($d['form_padding'], 30) . 'px;'
+        . '--fb-max-width:' . $num($d['form_width'], 1000) . 'px;'
+        . '--fb-font:' . $font . ';'
+        . '}';
+    return $css;
+}
+
+/** Is a form accepting submissions right now? Returns [bool, message]. */
+function form_is_open(array $form, array $fs)
+{
+    $msg = $fs['closed_message'] ?: 'This form is currently not accepting submissions.';
+    if ($form['status'] !== 'active') {
+        return [false, $msg];
+    }
+    $now = date('Y-m-d H:i:s');
+    if (!empty($fs['start_at']) && $now < date('Y-m-d H:i:s', strtotime($fs['start_at']))) {
+        return [false, 'This form opens on ' . fmt_date($fs['start_at']) . '.'];
+    }
+    if (!empty($fs['end_at']) && $now > date('Y-m-d H:i:s', strtotime($fs['end_at']))) {
+        return [false, $msg];
+    }
+    if ((int) $fs['max_submissions'] > 0) {
+        $count = (int) db_val('SELECT COUNT(*) FROM form_submissions WHERE form_id = ?', [(int) $form['id']]);
+        if ($count >= (int) $fs['max_submissions']) {
+            return [false, $msg];
+        }
+    }
+    return [true, ''];
+}
+
+/** Payment section on the public form (amount summary + method choice). */
+function render_payment_block(array $fs)
+{
+    $methods = payment_enabled_methods($fs);
+    if (!$methods) {
+        return '';
+    }
+    $p = $fs['payment'];
+    $labels = payment_method_labels();
+    $icons = ['stripe' => 'card', 'paypal' => 'paypal', 'bank' => 'bank', 'cheque' => 'cheque'];
+    $svg = [
+        'card'   => '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>',
+        'paypal' => '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M7.1 21H3.6L6.4 3h7.1c3.4 0 5.4 1.7 4.8 5-.6 3.6-3 5.3-6.6 5.3H9.4L8.3 21z" opacity=".55"/><path d="M9.6 21H6.8l.4-2.6h.1l1-6.2h2.5c3.6 0 6-1.7 6.6-5.3.1-.4.1-.8.1-1.1 1.6.8 2.3 2.4 1.9 4.6-.6 3.6-3 5.3-6.6 5.3h-2.3z"/></svg>',
+        'bank'   => '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg>',
+        'cheque' => '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 14h5M14 14l4-4"/></svg>',
+    ];
+    $html = '<div class="fb-col fb-w-100 fb-payment" data-key="payment_method" data-type="radio" data-field="payment_method">';
+    $html .= '<h3 class="fb-pay-title">' . e($p['title'] ?: 'Payment') . '</h3>';
+    if (trim(strip_tags($p['description'])) !== '') {
+        $html .= '<div class="fb-pay-desc">' . sanitize_html($p['description']) . '</div>';
+    }
+    $html .= '<div class="fb-pay-summary"><span>Total amount</span><strong class="fb-pay-total">' . e(money($p['base_amount'], $p['currency'])) . '</strong><small class="fb-pay-breakdown"></small></div>';
+    $html .= '<label class="fb-label">Payment method <span class="fb-required">*</span></label><div class="fb-pay-methods">';
+    foreach ($methods as $i => $m) {
+        $html .= '<label class="fb-pay-method"><input type="radio" name="payment_method" value="' . e($m) . '" required' . (count($methods) === 1 ? ' checked' : '') . '>'
+            . '<span class="fb-pay-card"><span class="fb-pay-icon">' . $svg[$icons[$m]] . '</span><span class="fb-pay-name">' . e($labels[$m]) . '</span></span></label>';
+    }
+    $html .= '</div>';
+    $html .= '<div class="fb-pay-hint" data-for="stripe">You will be redirected to a secure Stripe page to pay by card after submitting.</div>';
+    $html .= '<div class="fb-pay-hint" data-for="paypal">You will be redirected to PayPal to complete the payment after submitting.</div>';
+    $html .= '<div class="fb-pay-hint" data-for="bank">' . nl2br(e(str_replace(['{submission_id}', '{amount}'], ['your Submission ID', 'the total amount'], setting('bank_details')))) . '</div>';
+    $html .= '<div class="fb-pay-hint" data-for="cheque">' . nl2br(e(str_replace(['{submission_id}', '{amount}'], ['your Submission ID', 'the total amount'], setting('cheque_details')))) . '</div>';
+    return $html . '<div class="fb-error" role="alert"></div></div>';
+}
