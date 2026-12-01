@@ -23,9 +23,24 @@
     /* ---------------- helpers ---------------- */
     function esc(s) { return $('<div>').text(s == null ? '' : s).html(); }
 
+    // Report the height of the CONTENT (not the iframe viewport) to the parent page.
+    // Using document scrollHeight here caused an endless grow loop, because it is
+    // never smaller than the iframe itself.
+    var lastHeight = 0;
+    function contentHeight() {
+        var wrap = document.querySelector('.fb-wrap') || document.body;
+        var bottom = wrap.getBoundingClientRect().bottom + (window.pageYOffset || 0);
+        // keep an open dropdown visible
+        $('.select2-container--open .select2-dropdown').each(function () {
+            bottom = Math.max(bottom, this.getBoundingClientRect().bottom + (window.pageYOffset || 0));
+        });
+        return Math.ceil(bottom);
+    }
     function postHeight() {
         if (window.parent === window) { return; }
-        var h = Math.ceil(document.documentElement.scrollHeight || document.body.scrollHeight);
+        var h = contentHeight();
+        if (Math.abs(h - lastHeight) < 2) { return; }
+        lastHeight = h;
         try { window.parent.postMessage({ fbFormHeight: h, slug: CFG.slug }, '*'); } catch (e) { }
     }
     var heightTimer;
@@ -526,7 +541,8 @@
     updatePayment();
     if (window.FB_EDIT_ERRORS) { applyServerErrors(window.FB_EDIT_ERRORS); }
     postHeight();
-    $(window).on('load resize', queueHeight);
-    if (window.ResizeObserver) { new ResizeObserver(queueHeight).observe(document.body); }
+    $(window).on('load', queueHeight);
+    $form.on('select2:open select2:close', 'select', function () { setTimeout(postHeight, 30); });
+    if (window.ResizeObserver) { new ResizeObserver(queueHeight).observe(document.querySelector('.fb-wrap') || document.body); }
     setInterval(function () { fetchTaken(false); }, 60000);
 })(jQuery);

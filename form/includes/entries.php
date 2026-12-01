@@ -31,7 +31,11 @@ function entries_sql($view, array $f, array &$params)
     if ($view === 'children') {
         $from = 'FROM child_submissions c JOIN form_submissions s ON s.id = c.submission_id JOIN forms fm ON fm.id = s.form_id';
     } elseif ($view === 'combined') {
-        $from = 'FROM form_submissions s JOIN forms fm ON fm.id = s.form_id LEFT JOIN child_submissions c ON c.submission_id = s.id';
+        // one row for the parent (registrant) + one row per member
+        $from = 'FROM form_submissions s JOIN forms fm ON fm.id = s.form_id'
+            . ' JOIN (SELECT id AS sub_id, NULL AS child_id, 0 AS ord FROM form_submissions'
+            . ' UNION ALL SELECT submission_id, id, group_index FROM child_submissions) r ON r.sub_id = s.id'
+            . ' LEFT JOIN child_submissions c ON c.id = r.child_id';
     } else {
         $from = 'FROM form_submissions s JOIN forms fm ON fm.id = s.form_id';
     }
@@ -148,7 +152,8 @@ function entries_sorts($view)
     }
     if ($view === 'combined') {
         return ['id' => 's.id', 'parent_name' => 's.first_name', 'email' => 's.email', 'phone' => 's.phone', 'reference' => 's.reference',
-            'child_first' => 'c.first_name', 'child_last' => 'c.last_name', 'relationship' => 'c.relationship', 'ticket' => 'c.ticket_number', 'date' => 's.created_at', 'form' => 'fm.title'];
+            'child_first' => 'IF(c.id IS NULL, s.first_name, c.first_name)', 'child_last' => 'IF(c.id IS NULL, s.last_name, c.last_name)', 'relationship' => 'c.relationship',
+            'ticket' => 'IF(c.id IS NULL, s.ticket_number, c.ticket_number)', 'date' => 's.created_at', 'form' => 'fm.title'];
     }
     return ['id' => 's.id', 'form' => 'fm.title', 'first_name' => 's.first_name', 'last_name' => 's.last_name', 'email' => 's.email', 'phone' => 's.phone',
         'reference' => 's.reference', 'age' => 'CAST(s.age AS UNSIGNED)', 'tickets' => 's.ticket_count', 'ticket' => 's.ticket_number', 'date' => 's.created_at', 'status' => 's.status', 'payment' => 's.payment_status', 'amount' => 's.amount'];
@@ -161,7 +166,9 @@ function entries_select($view)
     }
     if ($view === 'combined') {
         return 'SELECT s.id AS sid, s.form_id, s.submission_uid, s.first_name, s.last_name, s.email, s.phone, s.reference, s.age, s.ticket_number AS p_ticket, s.ticket_count, s.status, s.payment_status, s.payment_method, s.amount, s.currency, s.created_at,
-            fm.title AS form_title, c.id AS cid, c.group_index, c.first_name AS c_first, c.last_name AS c_last, c.relationship, c.ticket_number AS c_ticket';
+            fm.title AS form_title, c.id AS cid, r.ord AS group_index,
+            IF(c.id IS NULL, s.first_name, c.first_name) AS c_first, IF(c.id IS NULL, s.last_name, c.last_name) AS c_last,
+            IF(c.id IS NULL, \'Main registrant\', c.relationship) AS relationship, IF(c.id IS NULL, s.ticket_number, c.ticket_number) AS c_ticket';
     }
     return 'SELECT s.*, fm.title AS form_title';
 }
@@ -176,7 +183,7 @@ function entries_query($view, array $f, $sort, $dir, $page = 1, $limit = 25)
     $dir = strtolower($dir) === 'asc' ? 'ASC' : 'DESC';
     $orderSql = " ORDER BY $order $dir";
     if ($view === 'combined') {
-        $orderSql .= ', c.group_index ASC';
+        $orderSql .= ', r.ord ASC';
     } elseif ($view === 'children') {
         $orderSql .= ', c.group_index ASC';
     }
@@ -284,12 +291,12 @@ function entries_table_data($view, array $rows, $formId = 0)
             foreach ($parentFields as $l) {
                 $head[] = 'Parent ' . $l;
             }
-            $head[] = 'Member #';
+            $head[] = 'Person #';
             foreach ($childFields as $l) {
-                $head[] = 'Member ' . $l;
+                $head[] = 'Person ' . $l;
             }
         } else {
-            $head = ['Submission ID', 'Form', 'Parent Name', 'Parent Email', 'Parent Phone', 'Parent Reference', 'Parent Age', 'Parent Ticket', 'Member #', 'Child First Name', 'Child Last Name', 'Relationship', 'Child Ticket Number', 'Submission Date', 'Status', 'Payment Status', 'Amount'];
+            $head = ['Submission ID', 'Form', 'Parent Name', 'Parent Email', 'Parent Phone', 'Parent Reference', 'Parent Age', 'Person #', 'First Name', 'Last Name', 'Relationship', 'Ticket Number', 'Submission Date', 'Status', 'Payment Status', 'Amount'];
         }
         foreach ($rows as $r) {
             if ($dynamic) {
@@ -297,13 +304,17 @@ function entries_table_data($view, array $rows, $formId = 0)
                 foreach ($parentFields as $k => $l) {
                     $line[] = $pv[$r['sid']][$k] ?? '';
                 }
-                $line[] = $r['cid'] ? $r['group_index'] : '';
+                $line[] = $r['cid'] ? $r['group_index'] : 'Main';
                 foreach ($childFields as $k => $l) {
-                    $line[] = $r['cid'] ? ($cv[$r['cid']][$k] ?? '') : '';
+                    if ($r['cid']) {
+                        $line[] = $cv[$r['cid']][$k] ?? '';
+                    } else { // registrant's own row
+                        $line[] = $k === 'relationship' ? 'Main registrant' : ($pv[$r['sid']][$k] ?? '');
+                    }
                 }
             } else {
-                $line = [$r['submission_uid'], $r['form_title'], trim($r['first_name'] . ' ' . $r['last_name']), $r['email'], $r['phone'], $r['reference'], $r['age'], $r['p_ticket'],
-                    $r['cid'] ? $r['group_index'] : '', $r['c_first'] ?? '', $r['c_last'] ?? '', $r['relationship'] ?? '', $r['c_ticket'] ?? '', $r['created_at'], ucfirst($r['status']), entries_pay_label($r['payment_status']), $r['payment_status'] === 'none' ? '' : money($r['amount'], $r['currency'] ?: 'USD')];
+                $line = [$r['submission_uid'], $r['form_title'], trim($r['first_name'] . ' ' . $r['last_name']), $r['email'], $r['phone'], $r['reference'], $r['age'],
+                    $r['cid'] ? $r['group_index'] : 'Main', $r['c_first'] ?? '', $r['c_last'] ?? '', $r['relationship'] ?? '', $r['c_ticket'] ?? '', $r['created_at'], ucfirst($r['status']), entries_pay_label($r['payment_status']), $r['payment_status'] === 'none' ? '' : money($r['amount'], $r['currency'] ?: 'USD')];
             }
             $data[] = $line;
         }

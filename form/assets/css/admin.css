@@ -190,3 +190,4 @@ i.t-available { color: #34d399; background: none; } i.t-assigned { color: #011E5
 .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable { background: var(--brand); }
 /* readable cards inside repeater on the canvas (public form keeps real widths) */
 .bf-children .bf-w-25, .bf-children .bf-w-33 { flex-basis: calc(50% - 5px); max-width: calc(50% - 5px); }
+.sheet-table tr.sheet-main > td { background: #f0fdfa; font-weight: 500; border-top: 2px solid #99d5cd; }

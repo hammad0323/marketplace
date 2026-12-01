@@ -39,7 +39,11 @@
             var frames = document.querySelectorAll('iframe[data-fb-slug], iframe[src*="/embed/"], iframe[src*="embed=1"]');
             for (var j = 0; j < frames.length; j++) {
                 if (frames[j].contentWindow !== e.source) { continue; }
-                if (d.fbFormHeight) { frames[j].style.height = (d.fbFormHeight + 10) + 'px'; }
+                if (d.fbFormHeight) {
+                    var nh = Math.max(200, Math.min(20000, parseInt(d.fbFormHeight, 10) || 0));
+                    var cur = parseInt(frames[j].style.height, 10) || frames[j].offsetHeight;
+                    if (Math.abs(nh - cur) > 2) { frames[j].style.height = nh + 'px'; } // no padding added = no grow loop
+                }
                 if (d.fbFormScroll !== undefined) {
                     var top = frames[j].getBoundingClientRect().top + window.pageYOffset + d.fbFormScroll - 20;
                     if (top < window.pageYOffset) { window.scrollTo({ top: top, behavior: 'smooth' }); }

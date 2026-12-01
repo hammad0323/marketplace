@@ -167,16 +167,15 @@ require __DIR__ . '/_header.php';
     </table>
   <?php else: ?>
     <table class="table table-hover table-bordered align-middle mb-0 data-table sheet-table">
-      <thead><tr><?= th('Submission', 'id', $sort, $dir) ?><th>Form</th><?= th('Parent Name', 'parent_name', $sort, $dir) . th('Parent Email', 'email', $sort, $dir) . th('Parent Phone', 'phone', $sort, $dir) . th('Parent Reference', 'reference', $sort, $dir) ?><th>Parent Ticket</th><th>#</th><?= th('Child First Name', 'child_first', $sort, $dir) . th('Child Last Name', 'child_last', $sort, $dir) . th('Relationship', 'relationship', $sort, $dir) . th('Ticket Number', 'ticket', $sort, $dir) . th('Date', 'date', $sort, $dir) ?></tr></thead>
+      <thead><tr><?= th('Submission', 'id', $sort, $dir) ?><th>Form</th><?= th('Parent Name', 'parent_name', $sort, $dir) . th('Parent Email', 'email', $sort, $dir) . th('Parent Phone', 'phone', $sort, $dir) . th('Parent Reference', 'reference', $sort, $dir) ?><th>Person</th><?= th('First Name', 'child_first', $sort, $dir) . th('Last Name', 'child_last', $sort, $dir) . th('Relationship', 'relationship', $sort, $dir) . th('Ticket Number', 'ticket', $sort, $dir) . th('Date', 'date', $sort, $dir) ?></tr></thead>
       <tbody>
-      <?php if (!$rows): ?><tr><td colspan="13" class="text-center text-muted py-5">No records match your filters.</td></tr><?php endif; ?>
+      <?php if (!$rows): ?><tr><td colspan="12" class="text-center text-muted py-5">No records match your filters.</td></tr><?php endif; ?>
       <?php foreach ($rows as $r): ?>
-        <tr<?= $r['cid'] ? '' : ' class="table-light"' ?>>
+        <tr class="<?= $r['cid'] ? 'sheet-member' : 'sheet-main' ?>">
           <td class="text-nowrap"><a href="<?= e(url('admin/view.php?id=' . $r['sid'])) ?>"><?= e($r['submission_uid']) ?></a></td>
           <td class="small"><?= e($r['form_title']) ?></td>
           <td><?= e(trim($r['first_name'] . ' ' . $r['last_name'])) ?></td><td class="small"><?= e($r['email']) ?></td><td class="small text-nowrap"><?= e($r['phone']) ?></td><td class="small"><?= e($r['reference']) ?></td>
-          <td><?= e($r['p_ticket']) ?></td>
-          <td><?= $r['cid'] ? (int) $r['group_index'] : '<span class="text-muted small">parent only</span>' ?></td>
+          <td class="text-nowrap"><?= $r['cid'] ? 'Member ' . (int) $r['group_index'] : '<span class="badge text-bg-primary">Main</span>' ?></td>
           <td><?= e($r['c_first']) ?></td><td><?= e($r['c_last']) ?></td><td><?= e($r['relationship']) ?></td>
           <td><?= !empty($r['c_ticket']) ? '<span class="badge ticket-badge">' . e($r['c_ticket']) . '</span>' : '' ?></td>
           <td class="small text-nowrap"><?= e(fmt_date($r['created_at'])) ?></td>
