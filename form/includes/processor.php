@@ -295,6 +295,11 @@ function process_submission_input(array $form, array $tree, $existing = null)
         if (!cond_passes($f, $ctx)) {
             continue;
         }
+        if ($f['type'] === 'payment') {
+            $opt = payment_option(form_settings($form), raw_input('payment_method'));
+            $values[$f['name']] = ['field' => $f, 'value' => $opt ? $opt['label'] : ''];
+            continue;
+        }
         if ($f['type'] === 'repeater') {
             $c = $f['config'];
             $min = max(0, (int) ($c['min_groups'] ?? 0));
@@ -321,7 +326,7 @@ function process_submission_input(array $form, array $tree, $existing = null)
                 $gvals = [];
                 $gcore = [];
                 foreach ($f['children'] as $ch) {
-                    if (is_layout_type($ch['type']) || !cond_passes($ch, $gctx)) {
+                    if (is_layout_type($ch['type']) || $ch['type'] === 'payment' || !cond_passes($ch, $gctx)) {
                         continue;
                     }
                     $key = input_key_child($f['name'], $i, $ch['name']);
@@ -330,7 +335,7 @@ function process_submission_input(array $form, array $tree, $existing = null)
                     $gvals[$ch['name']] = ['field' => $ch, 'value' => $v];
                     core_map($ch, $v, $gcore);
                     if ($ch['type'] === 'ticket' && is_string($v) && $v !== '') {
-                        $tickets[] = ['ticket' => $v, 'key' => $key, 'rep' => $f['name'], 'index' => $i];
+                        $tickets[] = ['ticket' => $v, 'pool' => (int) ($ch['config']['pool_id'] ?? 1) ?: 1, 'key' => $key, 'rep' => $f['name'], 'index' => $i];
                     }
                 }
                 $groups[] = ['values' => $gvals, 'core' => $gcore];
@@ -345,17 +350,18 @@ function process_submission_input(array $form, array $tree, $existing = null)
         $values[$f['name']] = ['field' => $f, 'value' => $v];
         core_map($f, $v, $core);
         if ($f['type'] === 'ticket' && is_string($v) && $v !== '') {
-            $tickets[] = ['ticket' => $v, 'key' => $key, 'rep' => null, 'index' => null];
+            $tickets[] = ['ticket' => $v, 'pool' => (int) ($f['config']['pool_id'] ?? 1) ?: 1, 'key' => $key, 'rep' => null, 'index' => null];
         }
     }
 
     // duplicate tickets inside the same submission
     $seen = [];
     foreach ($tickets as $t) {
-        if (isset($seen[$t['ticket']])) {
+        $k = $t['pool'] . '|' . $t['ticket'];
+        if (isset($seen[$k])) {
             $errors[$t['key']] = 'Ticket ' . $t['ticket'] . ' is selected more than once. Each ticket can only be used once.';
         }
-        $seen[$t['ticket']] = true;
+        $seen[$k] = true;
     }
 
     return ['errors' => $errors, 'values' => $values, 'core' => $core, 'repeaters' => $reps, 'tickets' => $tickets];
@@ -421,7 +427,7 @@ function save_submission(array $form, array $parsed, $existingId = 0, $by = 'pub
         // 1) lock + verify tickets
         $conflicts = [];
         foreach ($parsed['tickets'] as $t) {
-            $row = db_row('SELECT id, status, submission_id FROM ticket_numbers WHERE ticket_number = ? FOR UPDATE', [$t['ticket']]);
+            $row = db_row('SELECT id, status, submission_id FROM ticket_numbers WHERE pool_id = ? AND ticket_number = ? FOR UPDATE', [$t['pool'], $t['ticket']]);
             if (!$row) {
                 $conflicts[$t['key']] = 'Ticket ' . $t['ticket'] . ' is not a valid ticket number.';
             } elseif ($row['status'] === 'unavailable') {
@@ -488,9 +494,9 @@ function save_submission(array $form, array $parsed, $existingId = 0, $by = 'pub
         // 5) assign tickets (UNIQUE constraint = final race-condition guard)
         foreach ($parsed['tickets'] as $t) {
             $cid = $t['rep'] !== null ? ($childIds[$t['rep']][$t['index']] ?? null) : null;
-            db_exec('INSERT INTO ticket_assignments (ticket_number, submission_id, child_submission_id, form_id, assigned_by, created_at) VALUES (?, ?, ?, ?, ?, NOW())',
-                [$t['ticket'], $sid, $cid, (int) $form['id'], $by === 'admin' ? 'admin' : 'public']);
-            db_exec("UPDATE ticket_numbers SET status = 'assigned', submission_id = ?, child_submission_id = ?, assigned_at = NOW() WHERE ticket_number = ?", [$sid, $cid, $t['ticket']]);
+            db_exec('INSERT INTO ticket_assignments (pool_id, ticket_number, submission_id, child_submission_id, form_id, assigned_by, created_at) VALUES (?, ?, ?, ?, ?, ?, NOW())',
+                [$t['pool'], $t['ticket'], $sid, $cid, (int) $form['id'], $by === 'admin' ? 'admin' : 'public']);
+            db_exec("UPDATE ticket_numbers SET status = 'assigned', submission_id = ?, child_submission_id = ?, assigned_at = NOW() WHERE pool_id = ? AND ticket_number = ?", [$sid, $cid, $t['pool'], $t['ticket']]);
         }
 
         log_submission($sid, $existingId ? 'updated' : 'created', $existingId ? 'Submission edited by admin' : 'Submitted via ' . ($by === 'admin' ? 'admin' : 'public form'));

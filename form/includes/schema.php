@@ -84,7 +84,7 @@ function schema_sql()
             ticket_count INT UNSIGNED NOT NULL DEFAULT 0,
             status ENUM('new','confirmed','pending','cancelled') NOT NULL DEFAULT 'new',
             payment_status ENUM('none','pending','paid','failed','cancelled','refunded') NOT NULL DEFAULT 'none',
-            payment_method VARCHAR(20) NOT NULL DEFAULT '',
+            payment_method VARCHAR(120) NOT NULL DEFAULT '',
             amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
             currency VARCHAR(3) NOT NULL DEFAULT '',
             submit_token VARCHAR(40) NULL,
@@ -155,8 +155,18 @@ function schema_sql()
             CONSTRAINT fk_cval_child FOREIGN KEY (child_id) REFERENCES child_submissions(id) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
 
+        "CREATE TABLE IF NOT EXISTS ticket_pools (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            name VARCHAR(120) NOT NULL,
+            prefix VARCHAR(10) NOT NULL DEFAULT '',
+            pad TINYINT UNSIGNED NOT NULL DEFAULT 4,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+
         "CREATE TABLE IF NOT EXISTS ticket_numbers (
             id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            pool_id INT UNSIGNED NOT NULL DEFAULT 1,
             ticket_number VARCHAR(20) NOT NULL,
             status ENUM('available','assigned','unavailable') NOT NULL DEFAULT 'available',
             submission_id INT UNSIGNED NULL,
@@ -165,13 +175,14 @@ function schema_sql()
             assigned_at DATETIME NULL,
             updated_at DATETIME NULL ON UPDATE CURRENT_TIMESTAMP,
             PRIMARY KEY (id),
-            UNIQUE KEY uq_ticket_number (ticket_number),
+            UNIQUE KEY uq_pool_ticket (pool_id, ticket_number),
             KEY idx_ticket_status (status),
             KEY idx_ticket_sub (submission_id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
 
         "CREATE TABLE IF NOT EXISTS ticket_assignments (
             id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            pool_id INT UNSIGNED NOT NULL DEFAULT 1,
             ticket_number VARCHAR(20) NOT NULL,
             submission_id INT UNSIGNED NOT NULL,
             child_submission_id INT UNSIGNED NULL,
@@ -179,7 +190,7 @@ function schema_sql()
             assigned_by ENUM('public','admin') NOT NULL DEFAULT 'public',
             created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY (id),
-            UNIQUE KEY uq_assign_ticket (ticket_number),
+            UNIQUE KEY uq_assign_pool_ticket (pool_id, ticket_number),
             KEY idx_assign_sub (submission_id),
             CONSTRAINT fk_assign_sub FOREIGN KEY (submission_id) REFERENCES form_submissions(id) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
@@ -187,7 +198,8 @@ function schema_sql()
         "CREATE TABLE IF NOT EXISTS payments (
             id INT UNSIGNED NOT NULL AUTO_INCREMENT,
             submission_id INT UNSIGNED NOT NULL,
-            method ENUM('stripe','paypal','bank','cheque') NOT NULL,
+            method VARCHAR(20) NOT NULL,
+            method_label VARCHAR(120) NOT NULL DEFAULT '',
             amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
             currency VARCHAR(3) NOT NULL DEFAULT 'USD',
             status ENUM('pending','paid','failed','cancelled','refunded') NOT NULL DEFAULT 'pending',

@@ -571,6 +571,10 @@ function payment_form_defaults()
         'base_amount' => '0',
         'per_member'  => '0',
         'methods'     => ['stripe', 'paypal', 'bank', 'cheque'],
+        'options'     => [],
+        'amount_source' => 'calculated',   // calculated | field
+        'amount_field'  => '',
+        'min_amount'    => '',
         'title'       => 'Payment',
         'description' => '',
         'item_name'   => '',
@@ -598,6 +602,24 @@ function design_defaults()
         'required_color' => '#e53935',
         'form_padding'   => '30',
         'form_shadow'    => '0',
+        // fields
+        'field_height'   => '52',
+        'field_padding_x' => '22',
+        'column_gap'     => '20',
+        'label_font_size' => '16',
+        'heading_color'  => '#011E5B',
+        'heading_size'   => '24',
+        // submit button
+        'button_height'  => '66',
+        'button_width'   => '100',   // percent of the form width
+        'button_font_size' => '18',
+        'button_radius'  => '15',
+        'button_align'   => 'center',
+        'button_weight'  => '600',
+        'button_uppercase' => '0',
+        // add-members button
+        'add_button_height' => '56',
+        'add_button_width'  => '28',
     ];
 }
 

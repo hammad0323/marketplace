@@ -215,25 +215,124 @@ function entries_value_maps(array $submissionIds, array $childIds)
     return [$pv, $cv];
 }
 
-/** Build header + data rows for export. */
-function entries_table_data($view, array $rows, $formId = 0)
+/** Field definitions of a form split into parent fields and repeater (member) fields. */
+function entries_form_fields($formId)
 {
-    $tree = $formId ? load_form_fields($formId) : [];
-    $parentFields = [];
-    $childFields = [];
-    foreach ($tree as $f) {
+    $parent = [];
+    $child = [];
+    if (!$formId) {
+        return [$parent, $child];
+    }
+    foreach (load_form_fields($formId) as $f) {
         if ($f['type'] === 'repeater') {
             foreach ($f['children'] as $ch) {
                 if (!is_layout_type($ch['type'])) {
-                    $childFields[$ch['name']] = $ch['label'] ?: $ch['name'];
+                    $child[$ch['name']] = ['label' => $ch['label'] ?: $ch['name'], 'type' => $ch['type']];
                 }
             }
         } elseif (!is_layout_type($f['type'])) {
-            $parentFields[$f['name']] = $f['label'] ?: $f['name'];
+            $parent[$f['name']] = ['label' => $f['label'] ?: $f['name'], 'type' => $f['type']];
         }
     }
-    $dynamic = $formId && ($parentFields || $childFields);
+    return [$parent, $child];
+}
 
+/**
+ * All columns available for a view: key => [label, default visible, sort key].
+ * With a form selected, every custom field of that form becomes a column too
+ * (p:name = parent field, c:name = member / child field).
+ */
+function entries_columns($view, $formId = 0)
+{
+    list($pf, $cf) = entries_form_fields($formId);
+    $dyn = $formId && ($pf || $cf);
+    $col = function ($label, $default, $sort = null) {
+        return ['label' => $label, 'default' => $default, 'sort' => $sort];
+    };
+    $cols = [];
+    if ($view === 'children') {
+        $cols['child_id'] = $col('Child ID', true, 'id');
+        $cols['uid'] = $col('Parent Submission ID', true, 'parent');
+        $cols['form'] = $col('Form', !$formId, 'form');
+        $cols['group'] = $col('Group #', true);
+        foreach (['ticket' => 'Ticket Number', 'first_name' => 'First Name', 'last_name' => 'Last Name', 'relationship' => 'Relationship'] as $k => $l) {
+            $cols[$k] = $col($l, !$dyn, $k);
+        }
+        foreach ($cf as $k => $f) {
+            $cols['c:' . $k] = $col($f['label'], true);
+        }
+        $cols['parent_name'] = $col('Parent Name', true, 'parent_name');
+        $cols['parent_email'] = $col('Parent Email', true, 'email');
+        $cols['parent_phone'] = $col('Parent Phone', true);
+        $cols['parent_reference'] = $col('Parent Reference', !$dyn);
+        foreach ($pf as $k => $f) {
+            $cols['p:' . $k] = $col('Parent ' . $f['label'], false);
+        }
+        $cols['date'] = $col('Submission Date', true, 'date');
+        return $cols;
+    }
+    if ($view === 'combined') {
+        $cols['uid'] = $col('Submission ID', true, 'id');
+        $cols['form'] = $col('Form', !$formId, 'form');
+        $cols['parent_name'] = $col('Parent Name', !$dyn, 'parent_name');
+        $cols['parent_email'] = $col('Parent Email', !$dyn, 'email');
+        $cols['parent_phone'] = $col('Parent Phone', !$dyn, 'phone');
+        $cols['parent_reference'] = $col('Parent Reference', !$dyn, 'reference');
+        $cols['parent_age'] = $col('Parent Age', false);
+        foreach ($pf as $k => $f) {
+            if ($f['type'] !== 'payment') {
+                $cols['p:' . $k] = $col('Parent ' . $f['label'], true);
+            }
+        }
+        $cols['person'] = $col('Person', true);
+        foreach (['first_name' => 'First Name', 'last_name' => 'Last Name', 'relationship' => 'Relationship', 'ticket' => 'Ticket Number'] as $k => $l) {
+            $cols[$k] = $col($l, !$dyn || !$cf, $k === 'first_name' ? 'child_first' : ($k === 'last_name' ? 'child_last' : $k));
+        }
+        foreach ($cf as $k => $f) {
+            $cols['c:' . $k] = $col('Person ' . $f['label'], true);
+        }
+    } else {
+        $cols['uid'] = $col('Submission ID', true, 'id');
+        $cols['form'] = $col('Form', !$formId, 'form');
+        foreach (['first_name' => 'First Name', 'last_name' => 'Last Name', 'email' => 'Email', 'phone' => 'Phone', 'reference' => 'Reference', 'age' => 'Age', 'ticket' => 'Ticket Number'] as $k => $l) {
+            $cols[$k] = $col($l, !$dyn, $k);
+        }
+        foreach ($pf as $k => $f) {
+            $cols['p:' . $k] = $col($f['label'], true);
+        }
+        $cols['tickets'] = $col('Number of Tickets', true, 'tickets');
+    }
+    $cols['date'] = $col('Submission Date', true, 'date');
+    $cols['status'] = $col('Status', true, $view === 'parents' ? 'status' : null);
+    $cols['payment_status'] = $col('Payment Status', true, $view === 'parents' ? 'payment' : null);
+    $cols['payment_method'] = $col('Payment Method', false);
+    $cols['amount'] = $col('Amount', $view === 'parents', $view === 'parents' ? 'amount' : null);
+    return $cols;
+}
+
+/** Selected column keys (from ?cols=a,b,c) or the defaults. */
+function entries_selected_columns(array $all, $param)
+{
+    $sel = [];
+    foreach (array_filter(array_map('trim', explode(',', (string) $param))) as $k) {
+        if (isset($all[$k])) {
+            $sel[] = $k;
+        }
+    }
+    if (!$sel) {
+        foreach ($all as $k => $c) {
+            if ($c['default']) {
+                $sel[] = $k;
+            }
+        }
+    }
+    return $sel;
+}
+
+/** Rows as key => plain value (used for both the screen and exports). */
+function entries_rows($view, array $rows, $formId = 0)
+{
+    list($pf, $cf) = entries_form_fields($formId);
     $sids = [];
     $cids = [];
     foreach ($rows as $r) {
@@ -244,89 +343,101 @@ function entries_table_data($view, array $rows, $formId = 0)
             $cids[] = $r['cid'];
         }
     }
-    list($pv, $cv) = $dynamic ? entries_value_maps($sids, $cids) : [[], []];
+    list($pv, $cv) = ($pf || $cf) ? entries_value_maps($sids, $cids) : [[], []];
+    $payLabel = function ($r) {
+        return payment_method_labels()[$r['payment_method'] ?? ''] ?? ($r['payment_method'] ?? '');
+    };
+    $out = [];
+    foreach ($rows as $r) {
+        $o = ['_raw' => $r];
+        if ($view === 'children') {
+            $sid = $r['submission_id'];
+            $o += ['_sid' => $sid, '_cid' => $r['id'], 'child_id' => $r['id'], 'uid' => $r['submission_uid'], 'form' => $r['form_title'], 'group' => $r['group_index'],
+                'ticket' => $r['ticket_number'], 'first_name' => $r['first_name'], 'last_name' => $r['last_name'], 'relationship' => $r['relationship'],
+                'parent_name' => trim($r['p_first'] . ' ' . $r['p_last']), 'parent_email' => $r['p_email'], 'parent_phone' => $r['p_phone'], 'parent_reference' => $r['p_reference'], 'date' => $r['created_at']];
+            foreach ($cf as $k => $f) {
+                $o['c:' . $k] = $cv[$r['id']][$k] ?? '';
+            }
+        } elseif ($view === 'combined') {
+            $sid = $r['sid'];
+            $o += ['_sid' => $sid, '_cid' => $r['cid'], 'uid' => $r['submission_uid'], 'form' => $r['form_title'], 'parent_name' => trim($r['first_name'] . ' ' . $r['last_name']),
+                'parent_email' => $r['email'], 'parent_phone' => $r['phone'], 'parent_reference' => $r['reference'], 'parent_age' => $r['age'],
+                'person' => $r['cid'] ? 'Member ' . $r['group_index'] : 'Main', 'first_name' => $r['c_first'], 'last_name' => $r['c_last'], 'relationship' => $r['relationship'], 'ticket' => $r['c_ticket'],
+                'date' => $r['created_at'], 'status' => ucfirst($r['status']), 'payment_status' => entries_pay_label($r['payment_status']), 'payment_method' => $payLabel($r),
+                'amount' => $r['payment_status'] === 'none' ? '' : money($r['amount'], $r['currency'] ?: 'USD')];
+            foreach ($cf as $k => $f) {
+                // the registrant's own row reuses parent values with the same field name
+                $o['c:' . $k] = $r['cid'] ? ($cv[$r['cid']][$k] ?? '') : ($k === 'relationship' ? 'Main registrant' : ($pv[$sid][$k] ?? ''));
+            }
+        } else {
+            $sid = $r['id'];
+            $o += ['_sid' => $sid, '_cid' => null, 'uid' => $r['submission_uid'], 'form' => $r['form_title'], 'first_name' => $r['first_name'], 'last_name' => $r['last_name'],
+                'email' => $r['email'], 'phone' => $r['phone'], 'reference' => $r['reference'], 'age' => $r['age'], 'ticket' => $r['ticket_number'], 'tickets' => (int) $r['ticket_count'],
+                'date' => $r['created_at'], 'status' => ucfirst($r['status']), 'payment_status' => entries_pay_label($r['payment_status']), 'payment_method' => $payLabel($r),
+                'amount' => $r['payment_status'] === 'none' ? '' : money($r['amount'], $r['currency'] ?: 'USD')];
+        }
+        foreach ($pf as $k => $f) {
+            $o['p:' . $k] = $pv[$sid][$k] ?? '';
+        }
+        $out[] = $o;
+    }
+    return $out;
+}
 
+/** Header labels + data rows for export, limited to the chosen columns. */
+function entries_table_data($view, array $rows, $formId = 0, $colsParam = '')
+{
+    $all = entries_columns($view, $formId);
+    $sel = entries_selected_columns($all, $colsParam);
     $head = [];
+    foreach ($sel as $k) {
+        $head[] = $all[$k]['label'];
+    }
     $data = [];
-    if ($view === 'parents') {
-        if ($dynamic) {
-            $head = array_merge(['Submission ID', 'Form'], array_values($parentFields), ['Number of Tickets', 'Submission Date', 'Status', 'Payment Status', 'Payment Method', 'Amount', 'Currency']);
-        } else {
-            $head = ['Submission ID', 'Form', 'First Name', 'Last Name', 'Email', 'Phone', 'Reference', 'Age', 'Ticket Number', 'Number of Tickets', 'Submission Date', 'Status', 'Payment Status', 'Payment Method', 'Amount', 'Currency'];
+    foreach (entries_rows($view, $rows, $formId) as $o) {
+        $line = [];
+        foreach ($sel as $k) {
+            $line[] = $o[$k] ?? '';
         }
-        foreach ($rows as $r) {
-            if ($dynamic) {
-                $line = [$r['submission_uid'], $r['form_title']];
-                foreach ($parentFields as $k => $l) {
-                    $line[] = $pv[$r['id']][$k] ?? '';
-                }
-                array_push($line, (int) $r['ticket_count'], $r['created_at'], ucfirst($r['status']));
-            } else {
-                $line = [$r['submission_uid'], $r['form_title'], $r['first_name'], $r['last_name'], $r['email'], $r['phone'], $r['reference'], $r['age'], $r['ticket_number'], (int) $r['ticket_count'], $r['created_at'], ucfirst($r['status'])];
-            }
-            array_push($line, entries_pay_label($r['payment_status']), payment_method_labels()[$r['payment_method']] ?? '', $r['payment_status'] === 'none' ? '' : (float) $r['amount'], $r['currency']);
-            $data[] = $line;
-        }
-    } elseif ($view === 'children') {
-        if ($dynamic) {
-            $head = array_merge(['Child ID', 'Parent Submission ID', 'Form', 'Group #'], array_values($childFields), ['Parent Name', 'Parent Email', 'Parent Phone', 'Parent Reference', 'Submission Date']);
-        } else {
-            $head = ['Child ID', 'Parent Submission ID', 'Form', 'Group #', 'Ticket Number', 'First Name', 'Last Name', 'Relationship', 'Parent Name', 'Parent Email', 'Parent Phone', 'Parent Reference', 'Submission Date'];
-        }
-        foreach ($rows as $r) {
-            $line = [$r['id'], $r['submission_uid'], $r['form_title'], $r['group_index']];
-            if ($dynamic) {
-                foreach ($childFields as $k => $l) {
-                    $line[] = $cv[$r['id']][$k] ?? '';
-                }
-            } else {
-                array_push($line, $r['ticket_number'], $r['first_name'], $r['last_name'], $r['relationship']);
-            }
-            array_push($line, trim($r['p_first'] . ' ' . $r['p_last']), $r['p_email'], $r['p_phone'], $r['p_reference'], $r['created_at']);
-            $data[] = $line;
-        }
-    } else {
-        if ($dynamic) {
-            $head = ['Submission ID', 'Form', 'Submission Date', 'Status', 'Payment Status', 'Amount'];
-            foreach ($parentFields as $l) {
-                $head[] = 'Parent ' . $l;
-            }
-            $head[] = 'Person #';
-            foreach ($childFields as $l) {
-                $head[] = 'Person ' . $l;
-            }
-        } else {
-            $head = ['Submission ID', 'Form', 'Parent Name', 'Parent Email', 'Parent Phone', 'Parent Reference', 'Parent Age', 'Person #', 'First Name', 'Last Name', 'Relationship', 'Ticket Number', 'Submission Date', 'Status', 'Payment Status', 'Amount'];
-        }
-        foreach ($rows as $r) {
-            if ($dynamic) {
-                $line = [$r['submission_uid'], $r['form_title'], $r['created_at'], ucfirst($r['status']), entries_pay_label($r['payment_status']), $r['payment_status'] === 'none' ? '' : money($r['amount'], $r['currency'] ?: 'USD')];
-                foreach ($parentFields as $k => $l) {
-                    $line[] = $pv[$r['sid']][$k] ?? '';
-                }
-                $line[] = $r['cid'] ? $r['group_index'] : 'Main';
-                foreach ($childFields as $k => $l) {
-                    if ($r['cid']) {
-                        $line[] = $cv[$r['cid']][$k] ?? '';
-                    } else { // registrant's own row
-                        $line[] = $k === 'relationship' ? 'Main registrant' : ($pv[$r['sid']][$k] ?? '');
-                    }
-                }
-            } else {
-                $line = [$r['submission_uid'], $r['form_title'], trim($r['first_name'] . ' ' . $r['last_name']), $r['email'], $r['phone'], $r['reference'], $r['age'],
-                    $r['cid'] ? $r['group_index'] : 'Main', $r['c_first'] ?? '', $r['c_last'] ?? '', $r['relationship'] ?? '', $r['c_ticket'] ?? '', $r['created_at'], ucfirst($r['status']), entries_pay_label($r['payment_status']), $r['payment_status'] === 'none' ? '' : money($r['amount'], $r['currency'] ?: 'USD')];
-            }
-            $data[] = $line;
-        }
+        $data[] = $line;
     }
     return [$head, $data];
+}
+
+/** HTML for one table cell. */
+function entries_cell($key, array $o)
+{
+    $v = $o[$key] ?? '';
+    $raw = $o['_raw'];
+    switch ($key) {
+        case 'uid':
+            return '<a class="fw-semibold" href="' . e(url('admin/view.php?id=' . $o['_sid'])) . '">' . e($v) . '</a>';
+        case 'child_id':
+            return '#' . (int) $v;
+        case 'ticket':
+            return $v !== '' && $v !== null ? '<span class="badge ticket-badge">' . e($v) . '</span>' : '';
+        case 'status':
+            return '<span class="badge status-' . e($raw['status']) . '">' . e(ucfirst($raw['status'])) . '</span>';
+        case 'payment_status':
+            return ($raw['payment_status'] ?? 'none') === 'none' ? '<span class="text-muted small">&mdash;</span>' : '<span class="badge pay-' . e($raw['payment_status']) . '">' . e(ucfirst($raw['payment_status'])) . '</span>';
+        case 'person':
+            return $v === 'Main' ? '<span class="badge text-bg-primary">Main</span>' : e($v);
+        case 'date':
+            return '<span class="small text-nowrap">' . e(fmt_date($v)) . '</span>';
+        case 'tickets':
+            return '<span class="badge rounded-pill text-bg-light border">' . (int) $v . '</span>';
+    }
+    if (is_string($v) && preg_match('#^https?://\S+$#', $v)) {
+        return '<a href="' . e($v) . '" target="_blank" rel="noopener"><i class="bi bi-paperclip"></i> ' . e(basename(parse_url($v, PHP_URL_PATH))) . '</a>';
+    }
+    return e(mb_strlen((string) $v) > 120 ? mb_substr((string) $v, 0, 117) . '...' : $v);
 }
 
 /** Query string helper keeping current filters. */
 function entries_qs(array $over = [])
 {
     $q = [];
-    foreach (array_merge(entries_filter_keys(), ['view', 'sort', 'dir', 'per_page']) as $k) {
+    foreach (array_merge(entries_filter_keys(), ['view', 'sort', 'dir', 'per_page', 'cols']) as $k) {
         if (isset($_GET[$k]) && $_GET[$k] !== '' && !is_array($_GET[$k])) {
             $q[$k] = $_GET[$k];
         }

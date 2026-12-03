@@ -21,6 +21,7 @@ function field_types()
         'radio'       => ['label' => 'Radio Buttons',    'icon' => 'bi-ui-radios',         'group' => 'Choice'],
         'checkbox'    => ['label' => 'Checkboxes',       'icon' => 'bi-check2-square',     'group' => 'Choice'],
         'ticket'      => ['label' => 'Ticket Number',    'icon' => 'bi-ticket-perforated', 'group' => 'Choice'],
+        'payment'     => ['label' => 'Payment Method',   'icon' => 'bi-credit-card',       'group' => 'Choice'],
         'file'        => ['label' => 'File Upload',      'icon' => 'bi-paperclip',         'group' => 'Advanced'],
         'hidden'      => ['label' => 'Hidden Field',     'icon' => 'bi-eye-slash',         'group' => 'Advanced'],
         'repeater'    => ['label' => 'Repeater Group',   'icon' => 'bi-collection',        'group' => 'Advanced'],

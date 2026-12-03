@@ -12,6 +12,9 @@ $perPage = in_array($perPage, [10, 25, 50, 100, 250], true) ? $perPage : 25;
 $page = max(1, (int) get('page', '1'));
 list($rows, $total) = entries_query($view, $f, $sort, $dir, $page, $perPage);
 $pages = max(1, (int) ceil($total / $perPage));
+$allCols = entries_columns($view, (int) $f['form_id']);
+$selCols = entries_selected_columns($allCols, get('cols'));
+$data = entries_rows($view, $rows, (int) $f['form_id']);
 
 // children for hierarchical view
 $kids = [];
@@ -45,9 +48,9 @@ function th($label, $key, $sort, $dir)
 require __DIR__ . '/_header.php';
 ?>
 <ul class="nav nav-pills view-tabs mb-3">
-  <li class="nav-item"><a class="nav-link<?= $view === 'parents' ? ' active' : '' ?>" href="?<?= e(entries_qs(['view' => 'parents', 'page' => null, 'sort' => null, 'dir' => null])) ?>"><i class="bi bi-diagram-3 me-1"></i>Parent-Child (hierarchical)</a></li>
-  <li class="nav-item"><a class="nav-link<?= $view === 'children' ? ' active' : '' ?>" href="?<?= e(entries_qs(['view' => 'children', 'page' => null, 'sort' => null, 'dir' => null])) ?>"><i class="bi bi-people me-1"></i>Child entries</a></li>
-  <li class="nav-item"><a class="nav-link<?= $view === 'combined' ? ' active' : '' ?>" href="?<?= e(entries_qs(['view' => 'combined', 'page' => null, 'sort' => null, 'dir' => null])) ?>"><i class="bi bi-table me-1"></i>Combined spreadsheet</a></li>
+  <li class="nav-item"><a class="nav-link<?= $view === 'parents' ? ' active' : '' ?>" href="?<?= e(entries_qs(['view' => 'parents', 'page' => null, 'sort' => null, 'dir' => null, 'cols' => null])) ?>"><i class="bi bi-diagram-3 me-1"></i>Parent-Child (hierarchical)</a></li>
+  <li class="nav-item"><a class="nav-link<?= $view === 'children' ? ' active' : '' ?>" href="?<?= e(entries_qs(['view' => 'children', 'page' => null, 'sort' => null, 'dir' => null, 'cols' => null])) ?>"><i class="bi bi-people me-1"></i>Child entries</a></li>
+  <li class="nav-item"><a class="nav-link<?= $view === 'combined' ? ' active' : '' ?>" href="?<?= e(entries_qs(['view' => 'combined', 'page' => null, 'sort' => null, 'dir' => null, 'cols' => null])) ?>"><i class="bi bi-table me-1"></i>Combined spreadsheet</a></li>
 </ul>
 
 <form method="get" class="card card-soft mb-3 filter-card">
@@ -100,25 +103,28 @@ require __DIR__ . '/_header.php';
 </form>
 
 <div class="card card-soft">
+  <div class="card-header bg-transparent d-flex flex-wrap align-items-center gap-2 py-2">
+    <span class="small text-muted"><i class="bi bi-layout-three-columns me-1"></i><?= count($selCols) ?> of <?= count($allCols) ?> columns shown<?= $f['form_id'] === '' ? ' &middot; choose a form in the filter to add its custom fields as columns' : '' ?></span>
+    <button type="button" class="btn btn-sm btn-outline-primary ms-auto" data-bs-toggle="modal" data-bs-target="#colModal"><i class="bi bi-layout-three-columns me-1"></i>Choose columns</button>
+  </div>
   <div class="table-responsive">
-  <?php if ($view === 'parents'): ?>
-    <table class="table table-hover align-middle mb-0 data-table">
-      <thead><tr><th style="width:36px"></th><?= th('ID', 'id', $sort, $dir) . th('Form', 'form', $sort, $dir) . th('First Name', 'first_name', $sort, $dir) . th('Last Name', 'last_name', $sort, $dir) . th('Email', 'email', $sort, $dir) . th('Phone', 'phone', $sort, $dir) . th('Reference', 'reference', $sort, $dir) . th('Age', 'age', $sort, $dir) . th('Ticket', 'ticket', $sort, $dir) . th('Tickets', 'tickets', $sort, $dir) . th('Date', 'date', $sort, $dir) . th('Status', 'status', $sort, $dir) . th('Payment', 'payment', $sort, $dir) ?><th class="text-end">Actions</th></tr></thead>
+    <table class="table table-hover align-middle mb-0 data-table<?= $view === 'combined' ? ' table-bordered sheet-table' : '' ?>">
+      <thead><tr>
+        <?php if ($view === 'parents'): ?><th style="width:36px"></th><?php endif; ?>
+        <?php foreach ($selCols as $k): $c = $allCols[$k]; ?>
+          <?= $c['sort'] ? th($c['label'], $c['sort'], $sort, $dir) : '<th class="text-nowrap">' . e($c['label']) . '</th>' ?>
+        <?php endforeach; ?>
+        <?php if ($view !== 'combined'): ?><th class="text-end">Actions</th><?php endif; ?>
+      </tr></thead>
       <tbody>
-      <?php if (!$rows): ?><tr><td colspan="15" class="text-center text-muted py-5">No records match your filters.</td></tr><?php endif; ?>
-      <?php foreach ($rows as $r): $ch = $kids[$r['id']] ?? []; ?>
-        <tr class="parent-row">
-          <td><?php if ($ch): ?><button class="btn btn-sm btn-light btn-expand" data-bs-toggle="collapse" data-bs-target="#kids<?= (int) $r['id'] ?>" aria-expanded="false"><i class="bi bi-chevron-right"></i></button><?php endif; ?></td>
-          <td class="text-nowrap"><a class="fw-semibold" href="<?= e(url('admin/view.php?id=' . $r['id'])) ?>"><?= e($r['submission_uid']) ?></a></td>
-          <td class="small"><?= e($r['form_title']) ?></td>
-          <td><?= e($r['first_name']) ?></td><td><?= e($r['last_name']) ?></td>
-          <td class="small"><?= e($r['email']) ?></td><td class="text-nowrap small"><?= e($r['phone']) ?></td>
-          <td class="small"><?= e($r['reference']) ?></td><td><?= e($r['age']) ?></td>
-          <td><?= $r['ticket_number'] !== '' ? '<span class="badge ticket-badge">' . e($r['ticket_number']) . '</span>' : '' ?></td>
-          <td class="text-center"><span class="badge rounded-pill text-bg-light border"><?= (int) $r['ticket_count'] ?></span></td>
-          <td class="text-nowrap small"><?= e(fmt_date($r['created_at'])) ?></td>
-          <td><span class="badge status-<?= e($r['status']) ?>"><?= e(ucfirst($r['status'])) ?></span></td>
-          <td class="text-nowrap"><?php if ($r['payment_status'] !== 'none'): ?><span class="badge pay-<?= e($r['payment_status']) ?>"><?= e(ucfirst($r['payment_status'])) ?></span><div class="small text-muted"><?= e(money($r['amount'], $r['currency'] ?: 'USD')) ?></div><?php else: ?><span class="text-muted small">&mdash;</span><?php endif; ?></td>
+      <?php $span = count($selCols) + 2; ?>
+      <?php if (!$data): ?><tr><td colspan="<?= $span ?>" class="text-center text-muted py-5">No records match your filters.</td></tr><?php endif; ?>
+      <?php foreach ($data as $o): $r = $o['_raw']; ?>
+        <?php $ch = $view === 'parents' ? ($kids[$r['id']] ?? []) : []; ?>
+        <tr class="<?= $view === 'combined' ? ($o['_cid'] ? 'sheet-member' : 'sheet-main') : ($view === 'parents' ? 'parent-row' : '') ?>">
+          <?php if ($view === 'parents'): ?><td><?php if ($ch): ?><button class="btn btn-sm btn-light btn-expand" data-bs-toggle="collapse" data-bs-target="#kids<?= (int) $r['id'] ?>" aria-expanded="false"><i class="bi bi-chevron-right"></i></button><?php endif; ?></td><?php endif; ?>
+          <?php foreach ($selCols as $k): ?><td><?= entries_cell($k, $o) ?></td><?php endforeach; ?>
+          <?php if ($view === 'parents'): ?>
           <td class="text-end text-nowrap">
             <a class="btn btn-sm btn-light" href="<?= e(url('admin/view.php?id=' . $r['id'])) ?>" title="View"><i class="bi bi-eye"></i></a>
             <a class="btn btn-sm btn-light" href="<?= e(url('admin/edit.php?id=' . $r['id'])) ?>" title="Edit"><i class="bi bi-pencil"></i></a>
@@ -126,9 +132,12 @@ require __DIR__ . '/_header.php';
             <a class="btn btn-sm btn-light" href="<?= e(url('admin/view.php?id=' . $r['id'] . '&print=1')) ?>" target="_blank" title="Print"><i class="bi bi-printer"></i></a>
             <button class="btn btn-sm btn-light text-danger" data-delete-submission="<?= (int) $r['id'] ?>" title="Delete"><i class="bi bi-trash"></i></button>
           </td>
+          <?php elseif ($view === 'children'): ?>
+          <td class="text-end text-nowrap"><a class="btn btn-sm btn-light" href="<?= e(url('admin/view.php?id=' . $r['submission_id'])) ?>"><i class="bi bi-eye"></i></a> <button class="btn btn-sm btn-light text-danger" data-delete-child="<?= (int) $r['id'] ?>"><i class="bi bi-trash"></i></button></td>
+          <?php endif; ?>
         </tr>
         <?php if ($ch): ?>
-        <tr class="child-wrap"><td colspan="15" class="p-0 border-0">
+        <tr class="child-wrap"><td colspan="<?= $span ?>" class="p-0 border-0">
           <div class="collapse" id="kids<?= (int) $r['id'] ?>">
             <div class="child-panel">
               <div class="small text-muted mb-2"><i class="bi bi-person-fill me-1"></i><b><?= e(trim($r['first_name'] . ' ' . $r['last_name'])) ?></b> &middot; <?= e($r['email']) ?> &middot; <?= e($r['phone']) ?> &middot; <?= count($ch) ?> member<?= count($ch) === 1 ? '' : 's' ?></div>
@@ -147,43 +156,6 @@ require __DIR__ . '/_header.php';
       <?php endforeach; ?>
       </tbody>
     </table>
-  <?php elseif ($view === 'children'): ?>
-    <table class="table table-hover align-middle mb-0 data-table">
-      <thead><tr><?= th('Child ID', 'id', $sort, $dir) . th('Parent ID', 'parent', $sort, $dir) . th('Ticket', 'ticket', $sort, $dir) . th('First Name', 'first_name', $sort, $dir) . th('Last Name', 'last_name', $sort, $dir) . th('Relationship', 'relationship', $sort, $dir) . th('Parent Name', 'parent_name', $sort, $dir) . th('Parent Email', 'email', $sort, $dir) ?><th>Parent Phone</th><?= th('Form', 'form', $sort, $dir) . th('Date', 'date', $sort, $dir) ?><th></th></tr></thead>
-      <tbody>
-      <?php if (!$rows): ?><tr><td colspan="12" class="text-center text-muted py-5">No child records match your filters.</td></tr><?php endif; ?>
-      <?php foreach ($rows as $r): ?>
-        <tr>
-          <td>#<?= (int) $r['id'] ?></td>
-          <td class="text-nowrap"><a href="<?= e(url('admin/view.php?id=' . $r['submission_id'])) ?>"><?= e($r['submission_uid']) ?></a></td>
-          <td><?= $r['ticket_number'] !== '' ? '<span class="badge ticket-badge">' . e($r['ticket_number']) . '</span>' : '' ?></td>
-          <td><?= e($r['first_name']) ?></td><td><?= e($r['last_name']) ?></td><td><?= e($r['relationship']) ?></td>
-          <td><?= e(trim($r['p_first'] . ' ' . $r['p_last'])) ?></td><td class="small"><?= e($r['p_email']) ?></td><td class="small text-nowrap"><?= e($r['p_phone']) ?></td>
-          <td class="small"><?= e($r['form_title']) ?></td><td class="small text-nowrap"><?= e(fmt_date($r['created_at'])) ?></td>
-          <td class="text-end text-nowrap"><a class="btn btn-sm btn-light" href="<?= e(url('admin/view.php?id=' . $r['submission_id'])) ?>"><i class="bi bi-eye"></i></a> <button class="btn btn-sm btn-light text-danger" data-delete-child="<?= (int) $r['id'] ?>"><i class="bi bi-trash"></i></button></td>
-        </tr>
-      <?php endforeach; ?>
-      </tbody>
-    </table>
-  <?php else: ?>
-    <table class="table table-hover table-bordered align-middle mb-0 data-table sheet-table">
-      <thead><tr><?= th('Submission', 'id', $sort, $dir) ?><th>Form</th><?= th('Parent Name', 'parent_name', $sort, $dir) . th('Parent Email', 'email', $sort, $dir) . th('Parent Phone', 'phone', $sort, $dir) . th('Parent Reference', 'reference', $sort, $dir) ?><th>Person</th><?= th('First Name', 'child_first', $sort, $dir) . th('Last Name', 'child_last', $sort, $dir) . th('Relationship', 'relationship', $sort, $dir) . th('Ticket Number', 'ticket', $sort, $dir) . th('Date', 'date', $sort, $dir) ?></tr></thead>
-      <tbody>
-      <?php if (!$rows): ?><tr><td colspan="12" class="text-center text-muted py-5">No records match your filters.</td></tr><?php endif; ?>
-      <?php foreach ($rows as $r): ?>
-        <tr class="<?= $r['cid'] ? 'sheet-member' : 'sheet-main' ?>">
-          <td class="text-nowrap"><a href="<?= e(url('admin/view.php?id=' . $r['sid'])) ?>"><?= e($r['submission_uid']) ?></a></td>
-          <td class="small"><?= e($r['form_title']) ?></td>
-          <td><?= e(trim($r['first_name'] . ' ' . $r['last_name'])) ?></td><td class="small"><?= e($r['email']) ?></td><td class="small text-nowrap"><?= e($r['phone']) ?></td><td class="small"><?= e($r['reference']) ?></td>
-          <td class="text-nowrap"><?= $r['cid'] ? 'Member ' . (int) $r['group_index'] : '<span class="badge text-bg-primary">Main</span>' ?></td>
-          <td><?= e($r['c_first']) ?></td><td><?= e($r['c_last']) ?></td><td><?= e($r['relationship']) ?></td>
-          <td><?= !empty($r['c_ticket']) ? '<span class="badge ticket-badge">' . e($r['c_ticket']) . '</span>' : '' ?></td>
-          <td class="small text-nowrap"><?= e(fmt_date($r['created_at'])) ?></td>
-        </tr>
-      <?php endforeach; ?>
-      </tbody>
-    </table>
-  <?php endif; ?>
   </div>
   <?php if ($pages > 1): ?>
   <div class="card-footer bg-transparent d-flex flex-wrap align-items-center gap-2">
@@ -198,6 +170,38 @@ require __DIR__ . '/_header.php';
   </div>
   <?php endif; ?>
 </div>
+<div class="modal fade" id="colModal" tabindex="-1"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title">Choose columns</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+    <p class="small text-muted">Ticked columns are shown in the table <b>and</b> used for Excel / CSV / PDF / print downloads. Drag to change the order.</p>
+    <div class="d-flex gap-2 mb-2"><button type="button" class="btn btn-sm btn-light" id="colAll">Select all</button><button type="button" class="btn btn-sm btn-light" id="colNone">Select none</button><button type="button" class="btn btn-sm btn-light" id="colReset">Default</button></div>
+    <ul class="list-group" id="colList">
+      <?php $order = array_merge($selCols, array_values(array_diff(array_keys($allCols), $selCols))); ?>
+      <?php foreach ($order as $k): $c = $allCols[$k]; ?>
+        <li class="list-group-item d-flex align-items-center gap-2 py-2" data-key="<?= e($k) ?>" data-default="<?= $c['default'] ? '1' : '0' ?>"><i class="bi bi-grip-vertical text-muted col-handle" style="cursor:grab"></i>
+          <input class="form-check-input m-0" type="checkbox" id="col_<?= e(md5($k)) ?>"<?= in_array($k, $selCols, true) ? ' checked' : '' ?>><label class="form-check-label flex-fill small" for="col_<?= e(md5($k)) ?>"><?= e($c['label']) ?><?= strpos($k, ':') !== false ? ' <span class="badge text-bg-light border">form field</span>' : '' ?></label></li>
+      <?php endforeach; ?>
+    </ul>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-primary" id="colApply">Apply</button></div>
+</div></div></div>
 <?php
-$extraFoot = '<script>$(document).on("show.bs.collapse hide.bs.collapse", ".child-wrap .collapse", function(e){ $("[data-bs-target=\'#"+this.id+"\'] i").toggleClass("bi-chevron-right", e.type==="hide").toggleClass("bi-chevron-down", e.type==="show"); });</script>';
+$colsJs = json_encode(['view' => $view, 'form' => $f['form_id'], 'hasParam' => get('cols') !== '']);
+$extraFoot = '<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script><script>
+(function(){
+  var C = ' . $colsJs . ', store = "fb_cols_" + C.view + "_" + (C.form || "all");
+  function getStore(){ try { return localStorage.getItem(store); } catch(e) { return null; } }
+  function setStore(v){ try { if (v) localStorage.setItem(store, v); else localStorage.removeItem(store); } catch(e) {} }
+  if (!C.hasParam && getStore()) { var u = new URL(location.href); u.searchParams.set("cols", getStore()); location.replace(u.toString()); return; }
+  if (window.Sortable) new Sortable(document.getElementById("colList"), {handle: ".col-handle", animation: 150});
+  $("#colAll").on("click", function(){ $("#colList input").prop("checked", true); });
+  $("#colNone").on("click", function(){ $("#colList input").prop("checked", false); });
+  $("#colReset").on("click", function(){ setStore(""); var u = new URL(location.href); u.searchParams.delete("cols"); location.href = u.toString(); });
+  $("#colApply").on("click", function(){
+    var keys = $("#colList li").filter(function(){ return $(this).find("input").prop("checked"); }).map(function(){ return $(this).data("key"); }).get();
+    if (!keys.length) { Swal.fire("Choose at least one column", "", "info"); return; }
+    setStore(keys.join(",")); var u = new URL(location.href); u.searchParams.set("cols", keys.join(",")); u.searchParams.delete("page"); location.href = u.toString();
+  });
+})();
+</script><script>$(document).on("show.bs.collapse hide.bs.collapse", ".child-wrap .collapse", function(e){ $("[data-bs-target=\'#"+this.id+"\'] i").toggleClass("bi-chevron-right", e.type==="hide").toggleClass("bi-chevron-down", e.type==="show"); });</script>';
 require __DIR__ . '/_footer.php';

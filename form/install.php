@@ -74,6 +74,7 @@ if (!$installed && is_post()) {
                     [$aname, $auser, $aemail, password_hash($apass, PASSWORD_DEFAULT)]);
             }
             $CONFIG['app_secret'] = $CONFIG['app_secret'] ?: bin2hex(random_bytes(32));
+            require_once __DIR__ . '/includes/migrate.php';
             seed_prebuilt_forms();
 
             $cfg = array_merge($in, [

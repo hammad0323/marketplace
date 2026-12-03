@@ -25,24 +25,25 @@ switch ($action) {
     case 'ticket_action':
         $ticket = post('ticket');
         $op = post('op');
+        $pool = (int) post('pool', '1') ?: 1;
         if ($op === 'release') {
-            list($ok, $msg) = ticket_release($ticket);
+            list($ok, $msg) = ticket_release($ticket, $pool);
         } elseif ($op === 'unavailable') {
-            list($ok, $msg) = ticket_set_unavailable($ticket, post('note'));
+            list($ok, $msg) = ticket_set_unavailable($ticket, post('note'), $pool);
         } elseif ($op === 'available') {
-            list($ok, $msg) = ticket_set_available($ticket);
+            list($ok, $msg) = ticket_set_available($ticket, $pool);
         } elseif ($op === 'assign') {
-            list($ok, $msg) = ticket_assign_admin($ticket, (int) post('submission_id'), (int) post('child_id'));
+            list($ok, $msg) = ticket_assign_admin($ticket, (int) post('submission_id'), (int) post('child_id'), $pool);
         } else {
             $ok = false;
             $msg = 'Unknown action';
         }
-        json_out(['ok' => $ok, 'message' => $msg, 'stats' => ticket_stats()]);
+        json_out(['ok' => $ok, 'message' => $msg, 'stats' => ticket_stats($pool)]);
 
     case 'ticket_info':
         $t = db_row('SELECT t.*, s.submission_uid, s.first_name, s.last_name, s.email, s.phone, f.title form_title, c.first_name cf, c.last_name cl, c.relationship
             FROM ticket_numbers t LEFT JOIN form_submissions s ON s.id = t.submission_id LEFT JOIN forms f ON f.id = s.form_id
-            LEFT JOIN child_submissions c ON c.id = t.child_submission_id WHERE t.ticket_number = ?', [post('ticket')]);
+            LEFT JOIN child_submissions c ON c.id = t.child_submission_id WHERE t.pool_id = ? AND t.ticket_number = ?', [(int) post('pool', '1') ?: 1, post('ticket')]);
         json_out(['ok' => (bool) $t, 'ticket' => $t]);
 
     case 'submission_children':
@@ -80,11 +81,10 @@ switch ($action) {
         }
         $pay = payment_latest($sid);
         if (!$pay) {
-            $method = in_array(post('method'), ['stripe', 'paypal', 'bank', 'cheque'], true) ? post('method') : 'bank';
             $form = get_form($sub['form_id']);
             $fs = form_settings($form);
-            $amount = post('amount') !== '' ? (float) post('amount') : payment_amount($fs, $sub['ticket_count']);
-            $pid = payment_create_record($sid, $method, $amount, strtoupper($fs['payment']['currency'] ?: 'USD'));
+            $amount = post('amount') !== '' ? (float) post('amount') : ((float) $sub['amount'] ?: payment_amount($fs, $sub['ticket_count']));
+            $pid = payment_create_record($sid, 'manual', $amount, strtoupper($fs['payment']['currency'] ?: 'USD'), post('method') ?: 'Manual payment');
             $pay = db_row('SELECT * FROM payments WHERE id = ?', [$pid]);
         }
         payment_set_status($pay['id'], $st, post('txn'), null, post('note') ?: 'Updated by admin');

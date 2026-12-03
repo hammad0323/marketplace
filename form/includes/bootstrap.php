@@ -3,7 +3,7 @@
  * Application bootstrap - included by every entry point.
  */
 define('APP_ROOT', dirname(__DIR__));
-define('APP_VERSION', '1.0.0');
+define('APP_VERSION', '1.1.0');
 
 require APP_ROOT . '/config.php';
 
@@ -54,6 +54,8 @@ if (!defined('FB_INSTALLER')) {
         http_response_code(500);
         exit('Database connection failed. Please check config.local.php (see logs/error.log).');
     }
+    require_once APP_ROOT . '/includes/migrate.php';
+    run_migrations();
     if (setting('timezone')) {
         @date_default_timezone_set(setting('timezone'));
         mysqli_query($DB, "SET time_zone = '" . date('P') . "'");

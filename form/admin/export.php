@@ -12,7 +12,7 @@ $view = entries_view(get('view', 'parents'));
 $format = get('format', 'csv');
 $f = entries_filters();
 list($rows, $total) = entries_query($view, $f, get('sort', 'id'), get('dir', 'desc'), 1, 0);
-list($head, $data) = entries_table_data($view, $rows, (int) $f['form_id']);
+list($head, $data) = entries_table_data($view, $rows, (int) $f['form_id'], get('cols'));
 
 $names = ['parents' => 'parent-entries', 'children' => 'child-entries', 'combined' => 'combined-data'];
 $fname = $names[$view];

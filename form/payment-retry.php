@@ -19,7 +19,13 @@ if ($sub['payment_status'] === 'paid') {
 }
 $form = get_form($sub['form_id']);
 $fs = form_settings($form);
-$res = payment_start($form, $fs, $sub['id'], $old['method']);
+$key = '';
+foreach (payment_enabled_options($fs) as $o) {
+    if ($o['action'] === $old['method'] && ($o['label'] === $old['method_label'] || $key === '')) {
+        $key = $o['key'];
+    }
+}
+$res = $key ? payment_start($form, $fs, $sub['id'], $key, (float) $old['amount']) : [];
 if (!empty($res['payment_url'])) {
     header('Location: ' . $res['payment_url']);
     exit;

@@ -110,7 +110,7 @@ require __DIR__ . '/_header.php';
           <div class="d-flex justify-content-between mb-2"><span class="text-muted">Method</span><span><?= e(payment_method_labels()[$sub['payment_method']] ?? $sub['payment_method']) ?></span></div>
         <?php endif; ?>
         <?php foreach ($payments as $p): ?>
-          <div class="border rounded p-2 mb-2"><div class="d-flex justify-content-between"><b><?= e(payment_method_labels()[$p['method']] ?? $p['method']) ?></b><span class="badge pay-<?= e($p['status']) ?>"><?= e(ucfirst($p['status'])) ?></span></div>
+          <div class="border rounded p-2 mb-2"><div class="d-flex justify-content-between"><b><?= e($p['method_label'] ?: (payment_method_labels()[$p['method']] ?? $p['method'])) ?></b><span class="badge pay-<?= e($p['status']) ?>"><?= e(ucfirst($p['status'])) ?></span></div>
             <div class="text-muted"><?= e(money($p['amount'], $p['currency'])) ?> &middot; <?= e(fmt_date($p['created_at'])) ?></div>
             <?php if ($p['transaction_id']): ?><div class="text-break">Txn: <code><?= e($p['transaction_id']) ?></code></div><?php endif; ?>
             <?php if ($p['note']): ?><div class="text-muted"><?= e($p['note']) ?></div><?php endif; ?></div>

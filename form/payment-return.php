@@ -48,7 +48,7 @@ if ($state === 'paid' && $sub) {
             log_submission($sub['id'], 'payment_mail', 'Payment confirmation sent');
             $to = $fs['notify_email'] ?: setting('admin_email');
             foreach (array_filter(array_map('trim', explode(',', (string) $to))) as $addr) {
-                send_mail($addr, 'Payment received: ' . $sub['submission_uid'], '<p>Payment of <b>' . e($amount) . '</b> via ' . e(payment_method_labels()[$payment['method']]) . ' received for submission <b>' . e($sub['submission_uid']) . '</b> (' . e($sub['title']) . ').</p>');
+                send_mail($addr, 'Payment received: ' . $sub['submission_uid'], '<p>Payment of <b>' . e($amount) . '</b> via ' . e($payment['method_label'] ?: (payment_method_labels()[$payment['method']] ?? $payment['method'])) . ' received for submission <b>' . e($sub['submission_uid']) . '</b> (' . e($sub['title']) . ').</p>');
             }
             if ($sub['email']) {
                 send_mail($sub['email'], 'Payment received - ' . $sub['title'], '<p>Thank you! We received your payment of <b>' . e($amount) . '</b>.</p><p>Reference: <b>' . e($sub['submission_uid']) . '</b></p>');

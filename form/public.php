@@ -24,6 +24,7 @@ header('X-Content-Type-Options: nosniff');
 header('Content-Security-Policy: frame-ancestors *');
 
 $fs = $form ? form_settings($form) : form_settings_defaults();
+$GLOBALS['FB_FS'] = $fs;
 $tree = $form ? load_form_fields($form['id']) : [];
 list($open, $closedMsg) = $form ? form_is_open($form, $fs) : [false, 'Form not found.'];
 if ($isAdminPreview) {
@@ -82,7 +83,7 @@ body{background:<?= $embed ? 'transparent' : e($pageBg) ?>;}
         <div class="fb-hp" aria-hidden="true"><label>Leave this empty<input type="text" name="fb_website" tabindex="-1" autocomplete="off"></label></div>
 
         <?= render_form_fields($tree) ?>
-        <?= render_payment_block($fs) ?>
+        <?= render_payment_block($fs, $tree) ?>
 
         <div class="fb-submit-row">
           <button type="submit" class="fb-btn-submit"><span class="fb-btn-label"><?= e($fs['submit_text'] ?: 'Submit') ?></span><span class="fb-spinner" aria-hidden="true"></span></button>
@@ -109,8 +110,8 @@ window.FB_FORM = <?= json_encode([
     'apiUrl'      => url('api.php'),
     'embed'       => $embed,
     'redirect'    => $fs['redirect_url'],
-    'tickets'     => $hasTickets ? ['pool' => tickets_pool(), 'taken' => tickets_taken(), 'mode' => $fs['ticket_display']] : null,
-    'payment'     => payment_enabled_methods($fs) ? ['base' => (float) $fs['payment']['base_amount'], 'per' => (float) $fs['payment']['per_member'], 'currency' => strtoupper($fs['payment']['currency']), 'decimals' => payment_zero_decimal($fs['payment']['currency']) ? 0 : 2, 'symbol' => trim(str_replace('0', '', money(0, $fs['payment']['currency'])), '.,')] : null,
+    'tickets'     => $hasTickets ? ['pools' => tickets_js_data($tree), 'mode' => $fs['ticket_display']] : null,
+    'payment'     => payment_enabled_options($fs) ? ['source' => $fs['payment']['amount_source'] ?? 'calculated', 'field' => $fs['payment']['amount_field'] ?? '', 'base' => (float) $fs['payment']['base_amount'], 'per' => (float) $fs['payment']['per_member'], 'currency' => strtoupper($fs['payment']['currency']), 'decimals' => payment_zero_decimal($fs['payment']['currency']) ? 0 : 2, 'symbol' => trim(str_replace('0', '', money(0, $fs['payment']['currency'])), '.,')] : null,
     'intlUtils'   => 'https://cdn.jsdelivr.net/npm/intl-tel-input@18.2.1/build/js/utils.js',
 ], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
 </script>

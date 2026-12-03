@@ -65,6 +65,9 @@ $extraFoot = '<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortab
         'fields'  => $tree,
         'types'   => $types,
         'saveUrl' => url('admin/ajax.php'),
+        'pools'   => array_map(function ($p) { return ['id' => (int) $p['id'], 'name' => $p['name'], 'range' => $p['first_no'] ? $p['first_no'] . '–' . $p['last_no'] : 'empty']; }, ticket_pools()),
+        'ticketsUrl' => url('admin/tickets.php'),
+        'paymentUrl' => url('admin/form-settings.php?id=' . $form['id'] . '&tab=payment'),
     ], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) . ';</script>'
     . '<script src="' . e(asset('js/builder.js')) . '"></script>';
 require __DIR__ . '/_footer.php';

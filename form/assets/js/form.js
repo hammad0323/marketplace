@@ -18,7 +18,7 @@
     var lastTicketRefresh = Date.now();
     var intlInstances = {};
 
-    if (tickets) { (tickets.taken || []).forEach(function (t) { takenSet[t] = true; }); }
+    if (tickets) { $.each(tickets.pools || {}, function (pid, d) { takenSet[pid] = {}; (d.taken || []).forEach(function (t) { takenSet[pid][t] = true; }); }); }
 
     /* ---------------- helpers ---------------- */
     function esc(s) { return $('<div>').text(s == null ? '' : s).html(); }
@@ -62,11 +62,15 @@
         });
     }
 
-    /* ---------------- tickets ---------------- */
-    function chosenTickets($except) {
+    /* ---------------- tickets (per pool) ---------------- */
+    function poolOf($s) { return String($s.data('pool') || 1); }
+    function poolData(pid) { return (tickets && tickets.pools && tickets.pools[pid]) || { pool: [], taken: [] }; }
+
+    function chosenTickets($except, pid) {
         var used = {};
         $form.find('select.fb-ticket').each(function () {
             if ($except && this === $except[0]) { return; }
+            if (poolOf($(this)) !== pid) { return; }
             if ($(this).closest('.fb-hidden').length) { return; }
             var v = $(this).val();
             if (v) { used[v] = true; }
@@ -76,12 +80,13 @@
 
     function buildTicketOptions($s) {
         if (!tickets) { return; }
+        var pid = poolOf($s), data = poolData(pid), taken = takenSet[pid] || {};
         var current = $s.val() || $s.find('option[selected]').val() || '';
-        var used = chosenTickets($s);
+        var used = chosenTickets($s, pid);
         var ph = $s.data('placeholder') || 'Ticket Number';
         var html = '<option value="">' + esc(ph) + '</option>';
-        tickets.pool.forEach(function (t) {
-            var isTaken = !!takenSet[t] && t !== current;
+        data.pool.forEach(function (t) {
+            var isTaken = !!taken[t] && t !== current;
             if (isTaken && tickets.mode === 'hide') { return; }
             var disabled = isTaken || (used[t] && t !== current);
             html += '<option value="' + esc(t) + '"' + (t === current ? ' selected' : '') + (disabled ? ' disabled' : '') + '>' + esc(t) + (isTaken ? ' (registered)' : (used[t] && t !== current ? ' (selected above)' : '')) + '</option>';
@@ -98,14 +103,12 @@
     }
 
     function updateUsedTickets() {
-        // only toggle disabled flags for "selected elsewhere" (fast path)
         $form.find('select.fb-ticket').each(function () {
-            var $s = $(this), cur = $s.val(), used = chosenTickets($s);
+            var $s = $(this), cur = $s.val(), pid = poolOf($s), used = chosenTickets($s, pid), taken = takenSet[pid] || {};
             $s.find('option').each(function () {
                 var v = this.value;
                 if (!v) { return; }
-                var isTaken = !!takenSet[v] && v !== cur;
-                this.disabled = isTaken || (!!used[v] && v !== cur);
+                this.disabled = (!!taken[v] && v !== cur) || (!!used[v] && v !== cur);
             });
         });
     }
@@ -114,14 +117,17 @@
         if (!tickets) { return $.Deferred().resolve().promise(); }
         if (!force && Date.now() - lastTicketRefresh < 20000) { return $.Deferred().resolve().promise(); }
         lastTicketRefresh = Date.now();
-        return $.getJSON(CFG.apiUrl, { action: 'tickets', _: Date.now() }).done(function (res) {
+        return $.getJSON(CFG.apiUrl, { action: 'tickets', pools: Object.keys(tickets.pools || {}).join(','), _: Date.now() }).done(function (res) {
             if (res && res.ok) { applyTaken(res.taken); }
         });
     }
 
-    function applyTaken(list) {
+    function applyTaken(map) {
         takenSet = {};
-        (list || []).forEach(function (t) { takenSet[t] = true; });
+        $.each(map || {}, function (pid, list) {
+            takenSet[pid] = {};
+            (list || []).forEach(function (t) { takenSet[pid][t] = true; });
+        });
         refreshTicketSelects();
     }
 
@@ -468,7 +474,7 @@
                     var $ok = $root.find('.fb-success');
                     var extra = '';
                     if (res.payment_url) {
-                        extra = '<div class="fb-pay-redirect"><p>Total due: <strong>' + esc(res.payment.amount) + '</strong>. Complete your payment with ' + esc(res.payment.label) + ' to confirm your registration.</p>'
+                        extra = (res.payment_instructions || '') + '<div class="fb-pay-redirect"><p>Total due: <strong>' + esc(res.payment.amount) + '</strong>. Complete your payment with ' + esc(res.payment.label) + ' to confirm your submission.</p>'
                             + '<a class="fb-btn-submit fb-pay-now" href="' + esc(res.payment_url) + '" target="_top" rel="noopener">Pay now with ' + esc(res.payment.label) + '</a><p class="fb-help">Redirecting you to the secure payment page...</p></div>';
                     } else if (res.payment_instructions) {
                         extra = res.payment_instructions;
@@ -515,20 +521,38 @@
     function updatePayment() {
         var P = CFG.payment;
         if (!P) { return; }
-        var n = groupTotal(), total = Math.max(0, P.base + P.per * n);
-        var $pay = $form.find('.fb-payment');
-        $pay.find('.fb-pay-total').text(fmtMoney(total));
-        var parts = [];
-        if (P.per > 0) { parts.push(n + ' \u00d7 ' + fmtMoney(P.per)); }
-        if (P.base > 0) { parts.push((P.per > 0 ? '+ ' : '') + fmtMoney(P.base)); }
-        $pay.find('.fb-pay-breakdown').text(parts.length ? '(' + parts.join(' ') + ')' : '');
+        var total, parts = [];
+        if (P.source === 'field') {
+            var raw = $form.find('[name="f__' + P.field + '"]').val();
+            var v = parseFloat(String(raw || '').replace(/[^0-9.\-]/g, '')) || 0;
+            total = Math.max(0, v + P.base);
+            if (P.base > 0 && v > 0) { parts.push(fmtMoney(v) + ' + ' + fmtMoney(P.base)); }
+        } else {
+            var n = groupTotal();
+            total = Math.max(0, P.base + P.per * n);
+            if (P.per > 0) { parts.push(n + ' × ' + fmtMoney(P.per)); }
+            if (P.base > 0) { parts.push((P.per > 0 ? '+ ' : '') + fmtMoney(P.base)); }
+        }
         var free = total <= 0;
-        $pay.toggleClass('fb-hidden', free).find('input').prop('disabled', free);
-        var m = $pay.find('input[name=payment_method]:checked').val();
-        $pay.find('.fb-pay-hint').each(function () { $(this).toggle($(this).data('for') === m); });
+        // stand-alone block: hide when nothing is due
+        var $block = $form.find('.fb-payment');
+        $block.toggleClass('fb-hidden', free).find('input').prop('disabled', free);
+        // payment field: stays in the layout, only required when something is due
+        var $field = $form.find('.fb-payment-field');
+        $field.find('[name=payment_method]').prop('required', !free);
+        $field.find('.fb-label .fb-required').toggle(!free);
+        $field.find('.fb-pay-inline-total').toggle(!free);
+        $form.find('.fb-pay-total').text(fmtMoney(total));
+        $form.find('.fb-pay-breakdown').text(parts.length ? '(' + parts.join(' ') + ')' : '');
+        var $all = $block.add($field);
+        var m = $all.find('input[name=payment_method]:checked').val() || $all.find('select[name=payment_method]').val();
+        $all.find('.fb-pay-hint').each(function () { $(this).toggle(String($(this).data('for')) === String(m)); });
         queueHeight();
     }
-    $form.on('change input', '.fb-rep-count, input[name=payment_method]', function () { setTimeout(updatePayment, 0); });
+    $form.on('change input', '.fb-rep-count, [name=payment_method]', function () { setTimeout(updatePayment, 0); });
+    if (CFG.payment && CFG.payment.source === 'field') {
+        $form.on('change input', '[name="f__' + CFG.payment.field + '"]', function () { setTimeout(updatePayment, 0); });
+    }
     $form.on('click', '.fb-btn-add, .fb-btn-remove', function () { setTimeout(updatePayment, 50); });
 
     /* ---------------- boot ---------------- */

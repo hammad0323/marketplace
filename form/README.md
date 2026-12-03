@@ -12,8 +12,13 @@ No framework, no Composer. Upload the `form` folder and run the installer.
 5. **Delete `install.php`** after installing.
 6. Log in at `https://yoursite.com/form/admin/`.
 
-The installer creates all tables, the ticket pool **0001–0700**, the **Ticket Registration Form**
-and the **General Registration Form**, and writes `config.local.php`.
+The installer creates all tables, the ticket pool **0001–0700**, four ready forms (**Ticket
+Registration**, **General Registration**, **Donation**, **Pledge**) and writes `config.local.php`.
+
+### Updating an existing installation
+Upload the new files over the old ones, **but keep your `config.local.php`** (it is not in the zip).
+Database changes are applied automatically on the next page load (tracked in `settings.db_version`);
+your forms, submissions and tickets are kept. Do not run `install.php` again.
 
 *Manual alternative:* import `database.sql` in phpMyAdmin, copy `config.sample.php` to
 `config.local.php` and fill it in, then log in with `admin` / `ChangeMe123!` and change the
@@ -47,11 +52,16 @@ QR codes download as PNG or SVG, or print, from the same page.
 * **Repeater Group:** the number entered by the visitor (or the *Add* button) creates that many
   groups. Drag any field types into the repeater box. Configure min / max / default groups,
   group heading (`Ticket Detail {n}`), add/remove buttons, and where groups appear.
-* **Ticket Number** field: options come from the shared ticket pool. Choose *hide* or *disable*
-  registered tickets in **Form → Settings → Tickets**.
+* **Ticket Number** field: pick its **ticket pool** in the field settings. Create pools (name,
+  optional prefix like `VIP-`, digits, range) in **Ticket Management → New ticket pool**, e.g.
+  0001–0700 for one event and 0001–0200 for another. Numbers are unique inside a pool.
+  Choose *hide* or *disable* registered tickets in **Form → Settings → Tickets**.
+* **Payment Method** field: place the payment selector anywhere (dropdown or cards).
 * **Settings & Design:** title, slug, submit text, success message (`{submission_id}`),
   redirect URL, open/close dates, max submissions, notifications, colours, radius, spacing,
-  label position, font, logo, header/footer, custom CSS.
+  label position, font, logo, header/footer, custom CSS, **field height, row and column spacing,
+  label / heading size, heading colour, submit button height / width / font size / radius /
+  alignment / uppercase, and the "add members" button size**.
 
 ## 4. Payments (PayPal, Stripe, Direct Bank Transfer, Cheque)
 
@@ -62,14 +72,20 @@ QR codes download as PNG or SVG, or print, from the same page.
    * PayPal: REST *Client ID* + *Secret* (developer.paypal.com → Apps & Credentials),
      Sandbox or Live mode.
    * Bank transfer and cheque instructions (`{submission_id}`, `{amount}` placeholders).
-2. **Form → Settings → Payment:** enable, choose currency, *price per ticket/member* and/or
-   *fixed amount*, tick the methods to offer.
+2. **Form → Settings → Payment:**
+   * **Amount:** either *price per ticket/member* (× number of repeater groups) or *amount entered
+     in a field* (e.g. Contribution Amount), plus an optional fixed amount and minimum.
+   * **Payment options:** add as many as you like. For each: the label the visitor sees, what
+     happens after submit (**Stripe card checkout**, **PayPal checkout**, **show a message**, or
+     **redirect to a URL**), a hint shown under the selector, and the message / URL.
+     Placeholders: `{submission_id}` `{amount}` `{name}` `{email}` `{phone}` `{method}`.
+3. Add a **Payment Method** field in the builder to place the selector (otherwise a payment
+   section appears above the submit button).
 
-Total = fixed amount + price × number of repeater groups. It updates live on the form and is
-always recalculated on the server. Card / PayPal visitors are sent to the secure Stripe / PayPal
-page after submitting; the payment is verified server-to-server before it is marked **Paid**.
-Bank / cheque entries stay **Pending** until you click *Mark paid* on the submission.
-Unconfigured gateways are hidden from the form automatically.
+The total updates live and is always recalculated on the server. Stripe / PayPal payments are
+verified server-to-server before they are marked **Paid**; message and redirect options stay
+**Pending** until you click *Mark paid* on the submission. Card / PayPal options are hidden until
+their keys are configured.
 
 ## 5. Data views and exports
 
@@ -79,8 +95,10 @@ Unconfigured gateways are hidden from the form automatically.
   (parents without children are included).
 * Filters: form, ID, names (parent or child), email, phone, reference, age, ticket,
   relationship, date range, ticket count, status, payment status, global search, sorting, pagination.
-* Export the **filtered** records as Excel (.xlsx), CSV, PDF or a printable view. Pick a form in
-  the filter to export *all* of its custom fields as columns.
+* **Choose columns:** pick and reorder the columns of each view. With a form selected in the
+  filter, every field of that form is available as a column. Your choice is remembered per view
+  and form, and the **downloads use exactly the columns you see**.
+* Export the **filtered** records as Excel (.xlsx), CSV, PDF or a printable view.
 
 ## 6. Folder structure
 
@@ -113,8 +131,9 @@ form/
 | `form_submission_values` | every parent field value (dynamic, no hard-coded columns) |
 | `child_submissions` | one row per repeater group, linked by `submission_id` |
 | `child_submission_values` | every child field value |
-| `ticket_numbers` | the ticket pool (VARCHAR, keeps leading zeros) + status |
-| `ticket_assignments` | UNIQUE(`ticket_number`) – database-level duplicate guard |
+| `ticket_pools` | ticket ranges (name, prefix, digits) |
+| `ticket_numbers` | ticket numbers per pool (VARCHAR, keeps leading zeros) + status |
+| `ticket_assignments` | UNIQUE(`pool_id`, `ticket_number`) – database-level duplicate guard |
 | `payments` | payment attempts (method, amount, status, gateway reference) |
 | `submission_logs` | audit trail |
 | `rate_limits` | public submission + login throttling |

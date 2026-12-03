@@ -9,6 +9,7 @@ if (!$sub) {
 $form = get_form($sub['form_id']);
 $tree = load_form_fields($form['id']);
 $existing = submission_existing_map($sub);
+$GLOBALS['FB_FS'] = form_settings($form);
 $errors = [];
 
 if (is_post()) {
@@ -60,7 +61,7 @@ $extraFoot = '<script>window.FB_FORM = ' . json_encode([
     'slug'     => $form['slug'],
     'submitUrl' => '',
     'apiUrl'   => url('api.php') . '?exclude=' . (int) $sub['id'],
-    'tickets'  => $hasTickets ? ['pool' => tickets_pool(), 'taken' => tickets_taken($sub['id']), 'mode' => 'disable'] : null,
+    'tickets'  => $hasTickets ? ['pools' => tickets_js_data($tree, $sub['id']), 'mode' => 'disable'] : null,
 ], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) . '; window.FB_EDIT_ERRORS = ' . json_encode((object) $errors, JSON_HEX_TAG) . ';</script>'
     . (tree_has_type($tree, 'richtext') ? '<script src="https://cdn.jsdelivr.net/npm/tinymce@6.8.3/tinymce.min.js" referrerpolicy="origin"></script>' : '')
     . '<script src="' . e(asset('js/form.js')) . '"></script>';

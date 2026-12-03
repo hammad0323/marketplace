@@ -48,12 +48,23 @@ $tree = load_form_fields($form['id']);
 $parsed = process_submission_input($form, $tree);
 
 // payment method (amount is calculated on the server from the number of groups)
-$payMethods = payment_enabled_methods($fs);
 $payMethod = '';
-if ($payMethods && payment_amount($fs, $parsed['core']['ticket_count']) > 0) {
-    $payMethod = post('payment_method');
-    if (!in_array($payMethod, $payMethods, true)) {
-        $parsed['errors']['payment_method'] = 'Please choose a payment method.';
+$payAmount = 0;
+if (payment_enabled_options($fs)) {
+    $valMap = [];
+    foreach ($parsed['values'] as $n => $it) {
+        $valMap[$n] = is_array($it['value']) ? '' : $it['value'];
+    }
+    $payAmount = payment_amount($fs, $parsed['core']['ticket_count'], $valMap);
+    $min = (float) ($fs['payment']['min_amount'] ?? 0);
+    if (($fs['payment']['amount_source'] ?? '') === 'field' && $min > 0 && $payAmount > 0 && $payAmount < $min) {
+        $parsed['errors']['f__' . $fs['payment']['amount_field']] = 'The minimum amount is ' . money($min, $fs['payment']['currency']) . '.';
+    }
+    if ($payAmount > 0) {
+        $payMethod = post('payment_method');
+        if (!payment_option($fs, $payMethod)) {
+            $parsed['errors']['payment_method'] = 'Please choose a payment method.';
+        }
     }
 }
 if ($parsed['errors']) {
@@ -64,7 +75,7 @@ $res = save_submission($form, $parsed, 0, 'public', $nonce);
 if (!$res['ok']) {
     $out = ['ok' => false, 'message' => $res['message'], 'errors' => $res['errors'] ?? []];
     if (!empty($res['ticket_conflict'])) {
-        $out['tickets'] = ['taken' => tickets_taken()];
+        $out['tickets'] = ['taken' => tickets_taken_map(tree_ticket_pools($tree))];
     }
     json_out($out, 409);
 }
@@ -76,7 +87,7 @@ try {
     log_error('notify: ' . $e->getMessage());
 }
 
-$pay = $payMethod ? payment_start($form, $fs, $res['id'], $payMethod) : [];
+$pay = $payMethod ? payment_start($form, $fs, $res['id'], $payMethod, $payAmount) : [];
 
 json_out($pay + [
     'ok'       => true,

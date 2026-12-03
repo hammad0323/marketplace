@@ -32,34 +32,131 @@ function money($amount, $cur)
     return $sym . number_format((float) $amount, payment_zero_decimal($cur) ? 0 : 2);
 }
 
-/** Is payment collection on for this form, and which methods are usable? */
-function payment_enabled_methods(array $fs)
+/** What can happen when a visitor picks a payment option. */
+function payment_actions()
+{
+    return [
+        'stripe'   => 'Open card payment (Stripe checkout)',
+        'paypal'   => 'Open PayPal checkout',
+        'message'  => 'Show a message (cash, cheque, bank transfer, pledge...)',
+        'redirect' => 'Redirect to a URL (your own payment link / page)',
+    ];
+}
+
+/** Default options for a new form. */
+function payment_default_options()
+{
+    return [
+        ['key' => 'card', 'label' => 'Credit / Debit Card', 'action' => 'stripe', 'hint' => 'You will be taken to a secure card payment page after submitting.', 'message' => '', 'url' => ''],
+        ['key' => 'paypal', 'label' => 'PayPal', 'action' => 'paypal', 'hint' => 'You will be taken to PayPal after submitting.', 'message' => '', 'url' => ''],
+        ['key' => 'bank', 'label' => 'Direct Bank Transfer', 'action' => 'message', 'hint' => '', 'message' => setting('bank_details'), 'url' => ''],
+        ['key' => 'cheque', 'label' => 'Cheque', 'action' => 'message', 'hint' => '', 'message' => setting('cheque_details'), 'url' => ''],
+        ['key' => 'cash', 'label' => 'Cash', 'action' => 'message', 'hint' => '', 'message' => "Thank you! Please pay {amount} in cash at our office and mention your reference {submission_id}.", 'url' => ''],
+    ];
+}
+
+/** All configured payment options of a form (converts the old 4-method format). */
+function payment_options(array $fs)
 {
     $p = $fs['payment'];
-    if (($p['enabled'] ?? '0') !== '1') {
-        return [];
+    if (!empty($p['options']) && is_array($p['options'])) {
+        $out = [];
+        foreach ($p['options'] as $o) {
+            if (!is_array($o) || trim($o['label'] ?? '') === '') {
+                continue;
+            }
+            $out[] = array_merge(['key' => keyify($o['label']), 'action' => 'message', 'hint' => '', 'message' => '', 'url' => ''], $o);
+        }
+        return $out;
+    }
+    // legacy: methods = [stripe, paypal, bank, cheque]
+    $map = ['stripe' => 'card', 'paypal' => 'paypal', 'bank' => 'bank', 'cheque' => 'cheque'];
+    $defaults = [];
+    foreach (payment_default_options() as $o) {
+        $defaults[$o['key']] = $o;
     }
     $out = [];
-    foreach ((array) $p['methods'] as $m) {
-        if ($m === 'stripe' && setting('stripe_secret_key') === '') {
-            continue;
-        }
-        if ($m === 'paypal' && (setting('paypal_client_id') === '' || setting('paypal_secret') === '')) {
-            continue;
-        }
-        if (isset(payment_method_labels()[$m])) {
-            $out[] = $m;
+    foreach ((array) ($p['methods'] ?? []) as $m) {
+        if (isset($map[$m])) {
+            $o = $defaults[$map[$m]];
+            $o['key'] = $m;
+            $out[] = $o;
         }
     }
     return $out;
 }
 
-/** Total = fixed amount + price per member x number of repeater groups (tickets). */
-function payment_amount(array $fs, $groupCount)
+function payment_gateway_ready($action)
+{
+    if ($action === 'stripe') {
+        return setting('stripe_secret_key') !== '';
+    }
+    if ($action === 'paypal') {
+        return setting('paypal_client_id') !== '' && setting('paypal_secret') !== '';
+    }
+    return true;
+}
+
+/** Options shown to visitors (payment on + gateway configured). */
+function payment_enabled_options(array $fs)
+{
+    if (($fs['payment']['enabled'] ?? '0') !== '1') {
+        return [];
+    }
+    return array_values(array_filter(payment_options($fs), function ($o) {
+        return payment_gateway_ready($o['action']);
+    }));
+}
+
+/** Backwards compatible name. */
+function payment_enabled_methods(array $fs)
+{
+    return array_column(payment_enabled_options($fs), 'key');
+}
+
+function payment_option(array $fs, $key)
+{
+    foreach (payment_enabled_options($fs) as $o) {
+        if ($o['key'] === $key) {
+            return $o;
+        }
+    }
+    return null;
+}
+
+/**
+ * Amount due.
+ *  amount_source = calculated : fixed amount + price per member x number of repeater groups
+ *  amount_source = field      : value of a Number field (e.g. Contribution Amount) + fixed amount
+ */
+function payment_amount(array $fs, $groupCount, array $values = [])
 {
     $p = $fs['payment'];
-    $total = (float) $p['base_amount'] + (float) $p['per_member'] * max(0, (int) $groupCount);
+    if (($p['amount_source'] ?? 'calculated') === 'field') {
+        $v = $values[$p['amount_field'] ?? ''] ?? 0;
+        $total = (float) (is_numeric($v) ? $v : 0) + (float) $p['base_amount'];
+    } else {
+        $total = (float) $p['base_amount'] + (float) $p['per_member'] * max(0, (int) $groupCount);
+    }
     return round(max(0, $total), 2);
+}
+
+/** Replace {submission_id} {amount} {name} {email} {method} in a text. */
+function payment_placeholders($text, array $sub, $amount, $cur, $label, $urlEncode = false)
+{
+    $vals = [
+        '{submission_id}' => $sub['submission_uid'],
+        '{amount}'        => $urlEncode ? number_format((float) $amount, 2, '.', '') : money($amount, $cur),
+        '{currency}'      => $cur,
+        '{name}'          => trim($sub['first_name'] . ' ' . $sub['last_name']),
+        '{email}'         => $sub['email'],
+        '{phone}'         => $sub['phone'],
+        '{method}'        => $label,
+    ];
+    if ($urlEncode) {
+        $vals = array_map('rawurlencode', $vals);
+    }
+    return strtr((string) $text, $vals);
 }
 
 /* ---------------- HTTP helper ---------------- */
@@ -97,12 +194,13 @@ function payment_http($method, $url, array $headers = [], $body = null, $basicAu
 
 /* ---------------- records ---------------- */
 
-function payment_create_record($submissionId, $method, $amount, $currency)
+function payment_create_record($submissionId, $method, $amount, $currency, $label = '')
 {
-    $id = db_exec('INSERT INTO payments (submission_id, method, amount, currency, status, created_at) VALUES (?, ?, ?, ?, ?, NOW())',
-        [(int) $submissionId, $method, (float) $amount, $currency, 'pending']);
+    $label = $label !== '' ? $label : (payment_method_labels()[$method] ?? ucfirst($method));
+    $id = db_exec('INSERT INTO payments (submission_id, method, method_label, amount, currency, status, created_at) VALUES (?, ?, ?, ?, ?, ?, NOW())',
+        [(int) $submissionId, $method, mb_substr($label, 0, 120), (float) $amount, $currency, 'pending']);
     db_exec("UPDATE form_submissions SET payment_status = 'pending', payment_method = ?, amount = ?, currency = ? WHERE id = ?",
-        [$method, (float) $amount, $currency, (int) $submissionId]);
+        [mb_substr($label, 0, 120), (float) $amount, $currency, (int) $submissionId]);
     return $id;
 }
 
@@ -122,7 +220,7 @@ function payment_set_status($paymentId, $status, $txn = '', $raw = null, $note =
     if ($status === 'paid') {
         db_exec("UPDATE form_submissions SET status = 'confirmed' WHERE id = ? AND status IN ('new','pending')", [(int) $p['submission_id']]);
     }
-    log_submission($p['submission_id'], 'payment_' . $status, ucfirst($p['method']) . ' payment ' . money($p['amount'], $p['currency']) . ' marked ' . $status . ($txn ? ' (ref ' . $txn . ')' : '') . ($note ? ' - ' . $note : ''));
+    log_submission($p['submission_id'], 'payment_' . $status, ($p['method_label'] ?? '' ?: ucfirst($p['method'])) . ' payment ' . money($p['amount'], $p['currency']) . ' marked ' . $status . ($txn ? ' (ref ' . $txn . ')' : '') . ($note ? ' - ' . $note : ''));
     return true;
 }
 
@@ -291,35 +389,46 @@ function paypal_capture(array $payment, $orderId)
     return 'error';
 }
 
-/** Start the chosen payment right after a submission was saved. Returns array for the JSON response. */
-function payment_start(array $form, array $fs, $submissionId, $method)
+/**
+ * Run the action of the chosen payment option right after a submission was saved.
+ * Returns extra keys for the JSON response.
+ */
+function payment_start(array $form, array $fs, $submissionId, $optionKey, $amount)
 {
+    $opt = payment_option($fs, $optionKey);
     $sub = db_row('SELECT * FROM form_submissions WHERE id = ?', [(int) $submissionId]);
-    $amount = payment_amount($fs, $sub['ticket_count']);
-    if ($amount <= 0) {
+    if (!$opt || !$sub || $amount <= 0) {
         return [];
     }
     $cur = strtoupper($fs['payment']['currency'] ?: 'USD');
-    $pid = payment_create_record($sub['id'], $method, $amount, $cur);
+    $action = $opt['action'];
+    $type = in_array($action, ['stripe', 'paypal'], true) ? $action : ($action === 'redirect' ? 'redirect' : 'manual');
+    $pid = payment_create_record($sub['id'], $type, $amount, $cur, $opt['label']);
     $payment = db_row('SELECT * FROM payments WHERE id = ?', [$pid]);
     $item = $fs['payment']['item_name'] !== '' ? $fs['payment']['item_name'] : $form['title'];
-    $out = ['payment' => ['method' => $method, 'label' => payment_method_labels()[$method], 'amount' => money($amount, $cur)]];
+    $out = ['payment' => ['method' => $opt['key'], 'label' => $opt['label'], 'amount' => money($amount, $cur)]];
+    $msg = trim((string) $opt['message']) !== '' ? payment_placeholders($opt['message'], $sub, $amount, $cur, $opt['label']) : '';
 
-    if ($method === 'stripe' || $method === 'paypal') {
-        list($urlOut, $err) = $method === 'stripe'
+    if ($type === 'stripe' || $type === 'paypal') {
+        list($urlOut, $err) = $type === 'stripe'
             ? stripe_create_checkout($form, $sub, $payment, $item)
             : paypal_create_order($form, $sub, $payment, $item);
         if ($urlOut) {
             $out['payment_url'] = $urlOut;
         } else {
             payment_set_status($pid, 'failed', '', null, $err);
-            $out['payment_error'] = $err . ' Your registration was saved (' . $sub['submission_uid'] . '). Please contact us to complete the payment.';
+            $out['payment_error'] = $err . ' Your submission was saved (' . $sub['submission_uid'] . '). Please contact us to complete the payment.';
         }
         return $out;
     }
-    $details = $method === 'bank' ? setting('bank_details') : setting('cheque_details');
-    $out['payment_instructions'] = '<div class="fb-pay-instructions"><h4>' . e(payment_method_labels()[$method]) . ' &mdash; ' . e(money($amount, $cur)) . '</h4><p>'
-        . nl2br(e(str_replace(['{submission_id}', '{amount}'], [$sub['submission_uid'], money($amount, $cur)], $details))) . '</p>'
-        . '<p class="fb-pay-ref">Payment reference: <strong>' . e($sub['submission_uid']) . '</strong></p></div>';
+    if ($type === 'redirect') {
+        $u = payment_placeholders($opt['url'], $sub, $amount, $cur, $opt['label'], true);
+        if (filter_var($u, FILTER_VALIDATE_URL) && preg_match('#^https?://#i', $u)) {
+            $out['payment_url'] = $u;
+        }
+    }
+    $out['payment_instructions'] = '<div class="fb-pay-instructions"><h4>' . e($opt['label']) . ' &mdash; ' . e(money($amount, $cur)) . '</h4>'
+        . ($msg !== '' ? '<p>' . nl2br(e($msg)) . '</p>' : '')
+        . '<p class="fb-pay-ref">Reference: <strong>' . e($sub['submission_uid']) . '</strong></p></div>';
     return $out;
 }

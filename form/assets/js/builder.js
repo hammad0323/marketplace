@@ -58,7 +58,8 @@
         var f = { uid: uid(), id: null, type: type, label: t.label, name: '', width: 100, config: { required: false }, options: [], children: [], _autoName: true };
         if (OPTION_TYPES.indexOf(type) !== -1) { f.options = [{ label: 'Option 1', value: 'Option 1' }, { label: 'Option 2', value: 'Option 2' }]; f.config.placeholder = type === 'select' ? 'Select an option' : ''; }
         if (['first_name', 'last_name', 'email', 'phone'].indexOf(type) !== -1) { f.width = 50; }
-        if (type === 'ticket') { f.label = 'Ticket Number'; f.config.placeholder = 'Ticket Number'; f.config.required = true; }
+        if (type === 'ticket') { f.label = 'Ticket Number'; f.config.placeholder = 'Ticket Number'; f.config.required = true; f.config.pool_id = String((B.pools[0] || { id: 1 }).id); }
+        if (type === 'payment') { f.label = 'Payment Method'; f.name = 'payment_method'; f.config = { required: true, display: 'select', placeholder: 'Select', show_total: true }; f.width = 50; }
         if (type === 'heading') { f.label = 'Section Heading'; f.config.heading_level = 'h3'; }
         if (type === 'paragraph') { f.label = 'Paragraph'; f.config.content = '<p>Write your description here.</p>'; }
         if (type === 'divider') { f.label = 'Divider'; }
@@ -67,7 +68,7 @@
             f.label = 'Repeater Group';
             f.config = { required: true, number_label: 'How many people?', rep_mode: 'number', layout: 'table', min_groups: '1', max_groups: '10', default_groups: '1', group_heading: 'Person {n}', allow_add_remove: true, add_button_text: 'Add Another', remove_button_text: 'Remove', position: 'inline', confirm_remove: true };
         }
-        f.name = uniqueName(keyify(f.label));
+        f.name = uniqueName(f.name || keyify(f.label));
         return f;
     }
 
@@ -79,6 +80,7 @@
             case 'paragraph': return '<div class="bf-prev-paragraph">' + (c.content || '') + '</div>';
             case 'divider': return '<hr class="my-1">';
             case 'textarea': case 'richtext': return '<div class="bf-prev-input bf-prev-area">' + ph + '</div>';
+            case 'payment': return '<div class="bf-prev-input d-flex justify-content-between"><span><i class="bi bi-credit-card me-1"></i>' + (c.display === 'cards' ? 'Payment cards' : esc(c.placeholder || 'Select')) + '</span><i class="bi bi-chevron-down"></i></div>';
             case 'select': case 'multiselect': case 'ticket':
                 return '<div class="bf-prev-input d-flex justify-content-between"><span>' + (ph || (f.type === 'ticket' ? 'Ticket Number' : esc((f.options[0] || {}).label || (c.options_source === 'range' ? (c.range_start || '') : '')))) + '</span><i class="bi bi-chevron-down"></i></div>';
             case 'radio': case 'checkbox':
@@ -145,7 +147,7 @@
                 var type = $item.data('type');
                 var inRepeater = $(evt.to).hasClass('bf-children');
                 if (type) { // from palette
-                    if (inRepeater && type === 'repeater') { $item.remove(); toast('warning', 'A repeater cannot be placed inside another repeater.'); return; }
+                    if (inRepeater && (type === 'repeater' || type === 'payment')) { $item.remove(); toast('warning', type === 'payment' ? 'The Payment Method field belongs in the main form, not inside a repeater.' : 'A repeater cannot be placed inside another repeater.'); return; }
                     var f = newField(type);
                     byUid[f.uid] = f;
                     $item.replaceWith('<div class="bf-item" data-uid="' + f.uid + '"></div>');
@@ -175,7 +177,7 @@
         var type = $(this).data('type');
         var f = newField(type);
         var sel = state.selected && byUid[state.selected];
-        if (sel && type !== 'repeater' && (sel.type === 'repeater' || sel._parent)) {
+        if (sel && type !== 'repeater' && type !== 'payment' && (sel.type === 'repeater' || sel._parent)) {
             var rep = sel.type === 'repeater' ? sel : byUid[sel._parent];
             rep.children.push(f);
         } else {
@@ -288,9 +290,9 @@
         if (!isLayout) {
             g += inp('Field name / database key', 'name', f.name, { help: 'Lowercase letters, numbers and _. Used in exports.' });
         }
-        if (!isLayout && ['hidden', 'repeater', 'radio', 'checkbox', 'file'].indexOf(t) === -1) { g += inp('Placeholder', 'config.placeholder', c.placeholder || ''); }
-        if (!isLayout && ['repeater', 'file', 'ticket'].indexOf(t) === -1) { g += inp(t === 'hidden' ? 'Value' : 'Default value', 'config.default', c.default || '', { help: OPTION_TYPES.indexOf(t) !== -1 && t !== 'select' && t !== 'radio' ? 'Comma separated values' : '' }); }
-        if (!isLayout && t !== 'hidden') { g += inp('Required', 'config.required', !!c.required, { type: 'check' }); }
+        if (!isLayout && ['hidden', 'repeater', 'radio', 'checkbox', 'file'].indexOf(t) === -1 && !(t === 'payment' && c.display === 'cards')) { g += inp('Placeholder', 'config.placeholder', c.placeholder || ''); }
+        if (!isLayout && ['repeater', 'file', 'ticket', 'payment'].indexOf(t) === -1) { g += inp(t === 'hidden' ? 'Value' : 'Default value', 'config.default', c.default || '', { help: OPTION_TYPES.indexOf(t) !== -1 && t !== 'select' && t !== 'radio' ? 'Comma separated values' : '' }); }
+        if (!isLayout && t !== 'hidden' && t !== 'payment') { g += inp('Required', 'config.required', !!c.required, { type: 'check' }); }
         if (t !== 'hidden') {
             g += inp('Field width', 'width', String(f.width || 100), { type: 'select', options: WIDTHS });
             g += inp('Always start on a new row', 'config.new_row', !!c.new_row, { type: 'check' });
@@ -329,11 +331,19 @@
             html += section('Options', o, true);
         }
         if (t === 'ticket') {
-            html += section('Ticket numbers', '<p class="small text-muted mb-2">Options come from the shared ticket pool (Ticket Management). Each ticket can only be registered once across all forms. Hide or disable registered tickets in <b>Form Settings &rarr; Tickets</b>.</p>', true);
+            html += section('Ticket numbers',
+                inp('Ticket pool (number range)', 'config.pool_id', String(c.pool_id || (B.pools[0] || { id: 1 }).id), { type: 'select', options: B.pools.map(function (p) { return [String(p.id), p.name + ' (' + p.range + ')']; }) })
+                + '<p class="small text-muted mb-0">Each pool has its own range; a ticket can only be registered once per pool. Create pools in <a href="' + B.ticketsUrl + '" target="_blank">Ticket Management</a>. Hide or disable registered tickets in <b>Form Settings &rarr; Tickets</b>.</p>', true);
+        }
+        if (t === 'payment') {
+            html += section('Payment options',
+                inp('Show as', 'config.display', c.display || 'select', { type: 'select', options: [['select', 'Dropdown (select box)'], ['cards', 'Cards / buttons']] })
+                + inp('Show total amount under the field', 'config.show_total', c.show_total !== false, { type: 'check' })
+                + '<p class="small text-muted mb-0">The options (Credit Card, PayPal, Cash, Cheque...), what happens after submit for each one, and the amount are set in <a href="' + B.paymentUrl + '" target="_blank">Form Settings &rarr; Payment</a>. Turn on "Collect payment" there.</p>', true);
         }
 
         // Validation
-        if (!isLayout && t !== 'repeater') {
+        if (!isLayout && t !== 'repeater' && t !== 'payment') {
             var v = '';
             if (TEXT_TYPES.indexOf(t) !== -1 || t === 'ticket') {
                 v += '<div class="row g-2">' + inp('Min length', 'config.min_length', c.min_length || '', { type: 'number', col: true }) + inp('Max length', 'config.max_length', c.max_length || '', { type: 'number', col: true }) + '</div>';

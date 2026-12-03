@@ -13,7 +13,8 @@ if ($action === 'tickets') {
     if (get('exclude') !== '' && current_admin()) {
         $exclude = (int) get('exclude');
     }
-    json_out(['ok' => true, 'taken' => tickets_taken($exclude)]);
+    $pools = array_filter(array_map('intval', explode(',', get('pools', '1'))));
+    json_out(['ok' => true, 'taken' => tickets_taken_map(array_slice($pools ?: [1], 0, 20), $exclude)]);
 }
 
 json_out(['ok' => false, 'message' => 'Unknown action'], 400);

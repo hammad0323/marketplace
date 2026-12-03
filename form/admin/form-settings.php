@@ -40,6 +40,7 @@ if (is_post()) {
         }
     }
     $d['form_shadow'] = !empty($_POST['design']['form_shadow']) ? '1' : '0';
+    $d['button_uppercase'] = !empty($_POST['design']['button_uppercase']) ? '1' : '0';
     $s['design'] = $d;
     $pay = $_POST['payment'] ?? [];
     $s['payment'] = [
@@ -47,7 +48,34 @@ if (is_post()) {
         'currency'    => in_array($pay['currency'] ?? '', payment_currencies(), true) ? $pay['currency'] : 'USD',
         'base_amount' => (string) max(0, round((float) ($pay['base_amount'] ?? 0), 2)),
         'per_member'  => (string) max(0, round((float) ($pay['per_member'] ?? 0), 2)),
-        'methods'     => array_values(array_intersect(array_keys(payment_method_labels()), (array) ($pay['methods'] ?? []))),
+        'methods'     => [],
+        'options'     => (function ($rows) {
+            $out = [];
+            $used = [];
+            foreach ((array) $rows as $o) {
+                $label = trim((string) ($o['label'] ?? ''));
+                if ($label === '') {
+                    continue;
+                }
+                $key = keyify($o['key'] ?? '') !== 'field_' && !empty($o['key']) ? keyify($o['key']) : keyify($label);
+                while (isset($used[$key])) {
+                    $key .= '_2';
+                }
+                $used[$key] = true;
+                $out[] = [
+                    'key'     => $key,
+                    'label'   => mb_substr($label, 0, 120),
+                    'action'  => array_key_exists($o['action'] ?? '', payment_actions()) ? $o['action'] : 'message',
+                    'hint'    => mb_substr(trim((string) ($o['hint'] ?? '')), 0, 1000),
+                    'message' => mb_substr(trim((string) ($o['message'] ?? '')), 0, 3000),
+                    'url'     => mb_substr(trim((string) ($o['url'] ?? '')), 0, 1000),
+                ];
+            }
+            return $out;
+        })($pay['options'] ?? []),
+        'amount_source' => ($pay['amount_source'] ?? '') === 'field' ? 'field' : 'calculated',
+        'amount_field'  => keyify($pay['amount_field'] ?? ''),
+        'min_amount'    => ($pay['min_amount'] ?? '') === '' ? '' : (string) max(0, round((float) $pay['min_amount'], 2)),
         'title'       => substr(trim((string) ($pay['title'] ?? 'Payment')), 0, 120),
         'item_name'   => substr(trim((string) ($pay['item_name'] ?? '')), 0, 200),
         'description' => sanitize_html($pay['description'] ?? ''),
@@ -145,22 +173,55 @@ function color_input($name, $label, $val)
       </div>
 
       <div class="tab-pane fade<?= $tab === 'payment' ? ' show active' : '' ?>" id="tab-payment">
-        <?php $pay = $fs['payment']; $gw = ['stripe' => setting('stripe_secret_key') !== '', 'paypal' => setting('paypal_client_id') !== '' && setting('paypal_secret') !== '', 'bank' => true, 'cheque' => true]; ?>
+        <?php
+        $pay = $fs['payment'];
+        $payOpts = payment_options($fs) ?: payment_default_options();
+        $numberFields = [];
+        foreach (load_form_fields($form['id']) as $ff) {
+            if (in_array($ff['type'], ['number', 'select', 'radio', 'hidden', 'text'], true)) {
+                $numberFields[$ff['name']] = ($ff['label'] ?: $ff['name']) . ' (' . $ff['name'] . ')';
+            }
+        }
+        ?>
         <div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" name="payment[enabled]" value="1" id="payOn"<?= $pay['enabled'] === '1' ? ' checked' : '' ?>><label class="form-check-label fw-semibold" for="payOn">Collect payment with this form</label></div>
-        <div class="row g-3">
+        <h3 class="h6 fw-bold">1. Amount</h3>
+        <div class="row g-3 mb-4">
           <div class="col-md-3"><label class="form-label">Currency</label><select class="form-select" name="payment[currency]"><?php foreach (payment_currencies() as $c): ?><option<?= $pay['currency'] === $c ? ' selected' : '' ?>><?= $c ?></option><?php endforeach; ?></select></div>
-          <div class="col-md-3"><label class="form-label">Price per ticket / member</label><input class="form-control" type="number" step="0.01" min="0" name="payment[per_member]" value="<?= e($pay['per_member']) ?>"></div>
-          <div class="col-md-3"><label class="form-label">Fixed amount</label><input class="form-control" type="number" step="0.01" min="0" name="payment[base_amount]" value="<?= e($pay['base_amount']) ?>"><div class="form-text">Added once per submission.</div></div>
-          <div class="col-md-3"><label class="form-label">Section title</label><input class="form-control" name="payment[title]" value="<?= e($pay['title']) ?>"></div>
-          <div class="col-12"><div class="alert alert-light border small mb-0"><i class="bi bi-calculator me-1"></i><b>Total = fixed amount + (price per member &times; number of repeater groups)</b>. Example: price 10, visitor enters 6 tickets &rarr; total 60. The total is recalculated on the server, so it cannot be changed by the visitor.</div></div>
-          <div class="col-12"><label class="form-label">Payment methods offered</label>
-            <div class="row g-2">
-              <?php foreach (payment_method_labels() as $k => $l): ?>
-                <div class="col-sm-6 col-lg-3"><label class="option-card"><input type="checkbox" name="payment[methods][]" value="<?= $k ?>"<?= in_array($k, $pay['methods'], true) ? ' checked' : '' ?>><span><b><?= e($l) ?></b><br><small class="<?= $gw[$k] ? 'text-success' : 'text-danger' ?>"><?= $gw[$k] ? ($k === 'bank' || $k === 'cheque' ? 'Manual confirmation' : 'Connected') : 'Not configured - add keys in Settings' ?></small></span></label></div>
-              <?php endforeach; ?>
+          <div class="col-md-9"><label class="form-label">How is the amount calculated?</label>
+            <div class="d-flex flex-wrap gap-3 pt-1">
+              <label class="form-check"><input class="form-check-input" type="radio" name="payment[amount_source]" value="calculated"<?= ($pay['amount_source'] ?? 'calculated') !== 'field' ? ' checked' : '' ?>> Price per ticket / member (repeater count)</label>
+              <label class="form-check"><input class="form-check-input" type="radio" name="payment[amount_source]" value="field"<?= ($pay['amount_source'] ?? '') === 'field' ? ' checked' : '' ?>> Amount entered by the visitor in a field (donation / pledge)</label>
+            </div></div>
+          <div class="col-md-3 js-src-calc"><label class="form-label">Price per ticket / member</label><input class="form-control" type="number" step="0.01" min="0" name="payment[per_member]" value="<?= e($pay['per_member']) ?>"></div>
+          <div class="col-md-4 js-src-field"><label class="form-label">Amount field</label><select class="form-select" name="payment[amount_field]"><option value="">— choose field —</option><?php foreach ($numberFields as $k => $l): ?><option value="<?= e($k) ?>"<?= ($pay['amount_field'] ?? '') === $k ? ' selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select><div class="form-text">e.g. Contribution Amount. Save fields in the builder first.</div></div>
+          <div class="col-md-2 js-src-field"><label class="form-label">Minimum amount</label><input class="form-control" type="number" step="0.01" min="0" name="payment[min_amount]" value="<?= e($pay['min_amount'] ?? '') ?>" placeholder="none"></div>
+          <div class="col-md-3"><label class="form-label">Fixed amount <span class="text-muted small">(added once)</span></label><input class="form-control" type="number" step="0.01" min="0" name="payment[base_amount]" value="<?= e($pay['base_amount']) ?>"></div>
+          <div class="col-12"><div class="alert alert-light border small mb-0"><i class="bi bi-calculator me-1"></i>The total is always recalculated on the server, so visitors cannot change it. When the total is 0, no payment is asked.</div></div>
+        </div>
+
+        <h3 class="h6 fw-bold">2. Payment options &amp; what happens after submit</h3>
+        <p class="small text-muted mb-2">Each option the visitor can choose has its own action. Placeholders for messages and URLs: <code>{submission_id}</code> <code>{amount}</code> <code>{name}</code> <code>{email}</code> <code>{phone}</code> <code>{method}</code>. Card / PayPal options only appear when their keys are set in <a href="<?= e(url('admin/settings.php#payments')) ?>">Settings &rarr; Payment gateways</a>.</p>
+        <div id="payOptions">
+          <?php foreach ($payOpts as $i => $o): ?>
+          <div class="pay-opt card card-soft mb-2"><div class="card-body p-3">
+            <input type="hidden" data-n="key" value="<?= e($o['key']) ?>">
+            <div class="row g-2 align-items-end">
+              <div class="col-md-3"><label class="form-label small mb-1">Option label (what the visitor sees)</label><input class="form-control form-control-sm" data-n="label" value="<?= e($o['label']) ?>" placeholder="e.g. Cash"></div>
+              <div class="col-md-4"><label class="form-label small mb-1">When selected and submitted</label><select class="form-select form-select-sm pay-action" data-n="action"><?php foreach (payment_actions() as $ak => $al): ?><option value="<?= $ak ?>"<?= $o['action'] === $ak ? ' selected' : '' ?>><?= e($al) ?><?= in_array($ak, ['stripe', 'paypal'], true) && !payment_gateway_ready($ak) ? ' (not configured)' : '' ?></option><?php endforeach; ?></select></div>
+              <div class="col-md-4 pay-url"><label class="form-label small mb-1">Redirect URL</label><input class="form-control form-control-sm" data-n="url" value="<?= e($o['url']) ?>" placeholder="https://example.com/pay?ref={submission_id}&amount={amount}"></div>
+              <div class="col-md-1 text-end"><button type="button" class="btn btn-sm btn-light pay-up" title="Move up"><i class="bi bi-arrow-up"></i></button> <button type="button" class="btn btn-sm btn-light text-danger pay-del" title="Remove"><i class="bi bi-trash"></i></button></div>
+              <div class="col-md-6"><label class="form-label small mb-1">Hint below the selector (before submit)</label><textarea class="form-control form-control-sm" rows="2" data-n="hint" placeholder="optional"><?= e($o['hint']) ?></textarea></div>
+              <div class="col-md-6 pay-msg"><label class="form-label small mb-1">Message after submit</label><textarea class="form-control form-control-sm" rows="2" data-n="message" placeholder="e.g. Thank you! Please pay {amount} in cash at our office."><?= e($o['message']) ?></textarea></div>
             </div>
-            <div class="form-text">Gateway keys and bank / cheque instructions are set once in <a href="<?= e(url('admin/settings.php#payments')) ?>">Settings &rarr; Payment gateways</a>. Methods that are not configured are hidden from the form automatically.</div>
-          </div>
+          </div></div>
+          <?php endforeach; ?>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-primary mb-4" id="payAdd"><i class="bi bi-plus-lg me-1"></i>Add payment option</button>
+
+        <h3 class="h6 fw-bold">3. Display</h3>
+        <div class="row g-3">
+          <div class="col-md-6"><label class="form-label">Section title <span class="text-muted small">(only when no Payment Method field is placed)</span></label><input class="form-control" name="payment[title]" value="<?= e($pay['title']) ?>"></div>
+          <div class="col-12 small text-muted"><i class="bi bi-info-circle me-1"></i>Add a <b>Payment Method</b> field in the Form Builder to place the selector anywhere (as a dropdown or cards). Without it, a payment section is shown above the submit button.</div>
           <div class="col-md-6"><label class="form-label">Item name on Stripe / PayPal</label><input class="form-control" name="payment[item_name]" value="<?= e($pay['item_name']) ?>" placeholder="<?= e($form['title']) ?>"></div>
           <div class="col-12"><label class="form-label">Text above the payment options</label><textarea class="form-control rich" name="payment[description]" rows="2"><?= e($pay['description']) ?></textarea></div>
         </div>
@@ -178,9 +239,28 @@ function color_input($name, $label, $val)
           <?= color_input('border_color', 'Input border colour', $d['border_color']) ?>
           <?= color_input('note_color', 'Field note colour', $d['note_color']) ?>
           <?= color_input('required_color', 'Required * colour', $d['required_color']) ?>
+          <?= color_input('heading_color', 'Heading colour', $d['heading_color']) ?>
+          <div class="col-12"><h3 class="h6 fw-bold mt-2 mb-0">Fields &amp; spacing</h3></div>
+          <div class="col-sm-6 col-lg-3"><label class="form-label small">Field height (px)</label><input class="form-control form-control-sm" type="number" min="30" max="120" name="design[field_height]" value="<?= e($d['field_height']) ?>"></div>
+          <div class="col-sm-6 col-lg-3"><label class="form-label small">Field inner padding left/right (px)</label><input class="form-control form-control-sm" type="number" min="0" max="60" name="design[field_padding_x]" value="<?= e($d['field_padding_x']) ?>"></div>
+          <div class="col-sm-6 col-lg-3"><label class="form-label small">Space between rows (px)</label><input class="form-control form-control-sm" type="number" min="0" max="120" name="design[field_spacing]" value="<?= e($d['field_spacing']) ?>"></div>
+          <div class="col-sm-6 col-lg-3"><label class="form-label small">Space between columns (px)</label><input class="form-control form-control-sm" type="number" min="0" max="120" name="design[column_gap]" value="<?= e($d['column_gap']) ?>"></div>
+          <div class="col-sm-6 col-lg-3"><label class="form-label small">Label font size (px)</label><input class="form-control form-control-sm" type="number" min="10" max="30" name="design[label_font_size]" value="<?= e($d['label_font_size']) ?>"></div>
+          <div class="col-sm-6 col-lg-3"><label class="form-label small">Heading font size (px)</label><input class="form-control form-control-sm" type="number" min="12" max="60" name="design[heading_size]" value="<?= e($d['heading_size']) ?>"></div>
+          <div class="col-12"><h3 class="h6 fw-bold mt-2 mb-0">Submit button</h3></div>
+          <div class="col-sm-6 col-lg-3"><label class="form-label small">Height (px)</label><input class="form-control form-control-sm" type="number" min="30" max="150" name="design[button_height]" value="<?= e($d['button_height']) ?>"></div>
+          <div class="col-sm-6 col-lg-3"><label class="form-label small">Width (% of form)</label><input class="form-control form-control-sm" type="number" min="10" max="100" name="design[button_width]" value="<?= e($d['button_width']) ?>"><div class="form-text">100 = full width</div></div>
+          <div class="col-sm-6 col-lg-3"><label class="form-label small">Font size (px)</label><input class="form-control form-control-sm" type="number" min="10" max="40" name="design[button_font_size]" value="<?= e($d['button_font_size']) ?>"></div>
+          <div class="col-sm-6 col-lg-3"><label class="form-label small">Corner radius (px)</label><input class="form-control form-control-sm" type="number" min="0" max="100" name="design[button_radius]" value="<?= e($d['button_radius']) ?>"></div>
+          <div class="col-sm-6 col-lg-3"><label class="form-label small">Alignment</label><select class="form-select form-select-sm" name="design[button_align]"><?php foreach (['left' => 'Left', 'center' => 'Center', 'right' => 'Right'] as $k => $v): ?><option value="<?= $k ?>"<?= $d['button_align'] === $k ? ' selected' : '' ?>><?= $v ?></option><?php endforeach; ?></select></div>
+          <div class="col-sm-6 col-lg-3"><label class="form-label small">Font weight</label><select class="form-select form-select-sm" name="design[button_weight]"><?php foreach (['400' => 'Normal', '500' => 'Medium', '600' => 'Semi-bold', '700' => 'Bold', '800' => 'Extra bold'] as $k => $v): ?><option value="<?= $k ?>"<?= (string) $d['button_weight'] === (string) $k ? ' selected' : '' ?>><?= $v ?></option><?php endforeach; ?></select></div>
+          <div class="col-sm-6 col-lg-3 d-flex align-items-end"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="design[button_uppercase]" value="1" id="bup"<?= $d['button_uppercase'] === '1' ? ' checked' : '' ?>><label class="form-check-label small" for="bup">UPPERCASE text</label></div></div>
+          <div class="col-12"><h3 class="h6 fw-bold mt-2 mb-0">"Add members" button (repeater)</h3></div>
+          <div class="col-sm-6 col-lg-3"><label class="form-label small">Height (px)</label><input class="form-control form-control-sm" type="number" min="30" max="150" name="design[add_button_height]" value="<?= e($d['add_button_height']) ?>"></div>
+          <div class="col-sm-6 col-lg-3"><label class="form-label small">Minimum width (% of form)</label><input class="form-control form-control-sm" type="number" min="0" max="100" name="design[add_button_width]" value="<?= e($d['add_button_width']) ?>"></div>
+          <div class="col-12"><h3 class="h6 fw-bold mt-2 mb-0">Form box</h3></div>
           <div class="col-sm-6 col-lg-4"><label class="form-label small">Form max width (px)</label><input class="form-control form-control-sm" type="number" name="design[form_width]" value="<?= e($d['form_width']) ?>"></div>
           <div class="col-sm-6 col-lg-4"><label class="form-label small">Border radius (px)</label><input class="form-control form-control-sm" type="number" name="design[border_radius]" value="<?= e($d['border_radius']) ?>"></div>
-          <div class="col-sm-6 col-lg-4"><label class="form-label small">Field spacing (px)</label><input class="form-control form-control-sm" type="number" name="design[field_spacing]" value="<?= e($d['field_spacing']) ?>"></div>
           <div class="col-sm-6 col-lg-4"><label class="form-label small">Font size (px)</label><input class="form-control form-control-sm" type="number" name="design[font_size]" value="<?= e($d['font_size']) ?>"></div>
           <div class="col-sm-6 col-lg-4"><label class="form-label small">Form padding (px)</label><input class="form-control form-control-sm" type="number" name="design[form_padding]" value="<?= e($d['form_padding']) ?>"></div>
           <div class="col-sm-6 col-lg-4"><label class="form-label small">Label position</label><select class="form-select form-select-sm" name="design[label_position]"><?php foreach (['top' => 'Above field', 'left' => 'Left of field', 'hidden' => 'Hidden (placeholders only)'] as $k => $v): ?><option value="<?= $k ?>"<?= $d['label_position'] === $k ? ' selected' : '' ?>><?= $v ?></option><?php endforeach; ?></select></div>
@@ -209,6 +289,16 @@ $extraFoot = '<script src="https://cdn.jsdelivr.net/npm/tinymce@6.8.3/tinymce.mi
 $(function(){
   if (window.tinymce) tinymce.init({selector:"textarea.rich", menubar:false, branding:false, promotion:false, height:220, plugins:"lists link autolink image code", toolbar:"bold italic underline | forecolor | bullist numlist | link image | alignleft aligncenter alignright | code removeformat", convert_urls:false});
   $("[data-tab]").on("shown.bs.tab", function(){ $("#tabInput").val($(this).data("tab")); });
+  function payNames(){ $("#payOptions .pay-opt").each(function(i){ $(this).find("[data-n]").each(function(){ this.name = "payment[options][" + i + "][" + $(this).data("n") + "]"; }); }); }
+  function payToggle($o){ var a = $o.find(".pay-action").val(); $o.find(".pay-url").toggle(a === "redirect"); $o.find(".pay-msg label").text(a === "stripe" || a === "paypal" ? "Message after submit (optional, shown before redirect)" : "Message after submit"); }
+  $("#payOptions .pay-opt").each(function(){ payToggle($(this)); });
+  $("#payOptions").on("change", ".pay-action", function(){ payToggle($(this).closest(".pay-opt")); });
+  $("#payOptions").on("click", ".pay-del", function(){ $(this).closest(".pay-opt").remove(); payNames(); });
+  $("#payOptions").on("click", ".pay-up", function(){ var $o = $(this).closest(".pay-opt"); $o.prev(".pay-opt").before($o); payNames(); });
+  $("#payAdd").on("click", function(){ var $c = $("#payOptions .pay-opt").first().clone(); $c.find("input,textarea").val(""); $c.find(".pay-action").val("message"); $("#payOptions").append($c); payToggle($c); payNames(); $c.find("[data-n=label]").focus(); });
+  function srcToggle(){ var f = $("[name=\'payment[amount_source]\']:checked").val() === "field"; $(".js-src-field").toggle(f); $(".js-src-calc").toggle(!f); }
+  $("[name=\'payment[amount_source]\']").on("change", srcToggle); srcToggle();
+  $("#settingsForm").on("submit", payNames); payNames();
   $("#resetDesign").on("click", function(){ var d = ' . $defaults . '; $.each(d, function(k,v){ var $i = $("[name=\'design["+k+"]\']"); if ($i.is(":checkbox")) $i.prop("checked", v==="1"); else { $i.val(v); $i.prev("input[type=color]").val(v); } }); });
 });</script>';
 require __DIR__ . '/_footer.php';

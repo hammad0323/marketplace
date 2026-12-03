@@ -31,6 +31,10 @@ function render_field(array $f, $key, $value = null, array $ctx = [])
     }
     $break = !empty($c['new_row']) ? '<div class="fb-break"></div>' : '';
 
+    if ($t === 'payment') {
+        return render_payment_field($f, 'payment_method', $value, $classes, $condAttr, $break);
+    }
+
     // Layout elements
     if ($t === 'heading') {
         $lvl = in_array($c['heading_level'] ?? 'h3', ['h2', 'h3', 'h4', 'h5'], true) ? $c['heading_level'] : 'h3';
@@ -127,7 +131,7 @@ function render_field(array $f, $key, $value = null, array $ctx = [])
             $html .= '</select>';
             break;
         case 'ticket':
-            $html .= '<select class="fb-input fb-select fb-ticket js-select2" id="' . e($id) . '" name="' . e($key) . '"' . $req . ' data-search="1" data-placeholder="' . e($ph !== '' ? $ph : 'Ticket Number') . '">'
+            $html .= '<select class="fb-input fb-select fb-ticket js-select2" id="' . e($id) . '" name="' . e($key) . '"' . $req . ' data-pool="' . ((int) ($c['pool_id'] ?? 1) ?: 1) . '" data-search="1" data-placeholder="' . e($ph !== '' ? $ph : 'Ticket Number') . '">'
                 . '<option value="">' . e($ph !== '' ? $ph : 'Ticket Number') . '</option>'
                 . ($sval !== '' ? '<option value="' . e($sval) . '" selected>' . e($sval) . '</option>' : '')
                 . '</select>';
@@ -366,10 +370,25 @@ function form_design_css(array $fs, $scope = '.fb-form')
         . '--fb-required:' . $clr($d['required_color'], '#e53935') . ';'
         . '--fb-form-bg:' . $clr($d['form_bg'], '#ffffff') . ';'
         . '--fb-radius:' . $num($d['border_radius'], 15) . 'px;'
-        . '--fb-gap:' . $num($d['field_spacing'], 20) . 'px;'
         . '--fb-font-size:' . $num($d['font_size'], 16) . 'px;'
         . '--fb-padding:' . $num($d['form_padding'], 30) . 'px;'
         . '--fb-max-width:' . $num($d['form_width'], 1000) . 'px;'
+        . '--fb-row-gap:' . $num($d['field_spacing'], 20) . 'px;'
+        . '--fb-gap:' . $num($d['column_gap'] ?? 20, 20) . 'px;'
+        . '--fb-field-h:' . $num($d['field_height'] ?? 52, 52) . 'px;'
+        . '--fb-field-px:' . $num($d['field_padding_x'] ?? 22, 22) . 'px;'
+        . '--fb-label-fs:' . $num($d['label_font_size'] ?? 16, 16) . 'px;'
+        . '--fb-heading:' . $clr($d['heading_color'] ?? '', '#011E5B') . ';'
+        . '--fb-heading-fs:' . $num($d['heading_size'] ?? 24, 24) . 'px;'
+        . '--fb-btn-h:' . $num($d['button_height'] ?? 66, 66) . 'px;'
+        . '--fb-btn-w:' . max(10, min(100, $num($d['button_width'] ?? 100, 100))) . '%;'
+        . '--fb-btn-fs:' . $num($d['button_font_size'] ?? 18, 18) . 'px;'
+        . '--fb-btn-radius:' . $num($d['button_radius'] ?? 15, 15) . 'px;'
+        . '--fb-btn-weight:' . (in_array((string) ($d['button_weight'] ?? '600'), ['400', '500', '600', '700', '800'], true) ? $d['button_weight'] : '600') . ';'
+        . '--fb-btn-align:' . (in_array($d['button_align'] ?? 'center', ['left', 'center', 'right'], true) ? ['left' => 'flex-start', 'center' => 'center', 'right' => 'flex-end'][$d['button_align'] ?? 'center'] : 'center') . ';'
+        . '--fb-btn-transform:' . (($d['button_uppercase'] ?? '0') === '1' ? 'uppercase' : 'none') . ';'
+        . '--fb-add-h:' . $num($d['add_button_height'] ?? 56, 56) . 'px;'
+        . '--fb-add-w:' . max(0, min(100, $num($d['add_button_width'] ?? 28, 28))) . '%;'
         . '--fb-font:' . $font . ';'
         . '}';
     return $css;
@@ -398,22 +417,92 @@ function form_is_open(array $form, array $fs)
     return [true, ''];
 }
 
-/** Payment section on the public form (amount summary + method choice). */
-function render_payment_block(array $fs)
+function payment_icon($action)
 {
-    $methods = payment_enabled_methods($fs);
-    if (!$methods) {
+    $svg = [
+        'stripe'   => '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>',
+        'paypal'   => '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M7.1 21H3.6L6.4 3h7.1c3.4 0 5.4 1.7 4.8 5-.6 3.6-3 5.3-6.6 5.3H9.4L8.3 21z" opacity=".55"/><path d="M9.6 21H6.8l.4-2.6h.1l1-6.2h2.5c3.6 0 6-1.7 6.6-5.3.1-.4.1-.8.1-1.1 1.6.8 2.3 2.4 1.9 4.6-.6 3.6-3 5.3-6.6 5.3h-2.3z"/></svg>',
+        'message'  => '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v6M18 9v6"/></svg>',
+        'redirect' => '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
+    ];
+    return $svg[$action] ?? $svg['message'];
+}
+
+/** Hints shown under the payment selector for the selected option. */
+function render_payment_hints(array $options)
+{
+    $html = '';
+    foreach ($options as $o) {
+        $hint = trim((string) $o['hint']);
+        if ($hint === '' && $o['action'] === 'message') {
+            $hint = str_replace(['{submission_id}', '{amount}', '{name}', '{email}', '{phone}', '{method}', '{currency}'], ['your reference number', 'the total amount', 'your name', 'your email', 'your phone', $o['label'], ''], (string) $o['message']);
+        }
+        if (trim($hint) !== '') {
+            $html .= '<div class="fb-pay-hint" data-for="' . e($o['key']) . '">' . nl2br(e($hint)) . '</div>';
+        }
+    }
+    return $html;
+}
+
+/** Payment Method field placed anywhere by the builder (dropdown or cards). */
+function render_payment_field(array $f, $key, $value, array $classes, $condAttr, $break)
+{
+    $fs = $GLOBALS['FB_FS'] ?? null;
+    $options = $fs ? payment_enabled_options($fs) : [];
+    if (!$options) {
+        return '';
+    }
+    $c = $f['config'];
+    $display = ($c['display'] ?? 'select') === 'cards' ? 'cards' : 'select';
+    $ph = ($c['placeholder'] ?? '') !== '' ? $c['placeholder'] : 'Select';
+    $sel = '';
+    foreach ($options as $o) {
+        if ($o['label'] === $value || $o['key'] === $value) {
+            $sel = $o['key'];
+        }
+    }
+    $classes[] = 'fb-payment-field';
+    $html = $break . '<div class="' . e(implode(' ', $classes)) . '" data-field="' . e($f['name']) . '" data-key="payment_method" data-type="' . ($display === 'cards' ? 'radio' : 'select') . '"' . $condAttr . '>';
+    if (empty($c['hide_label']) && $f['label'] !== '') {
+        $html .= '<label class="fb-label" for="fb_payment_method">' . e($f['label']) . ' <span class="fb-required">*</span></label>';
+    }
+    $html .= '<div class="fb-control">';
+    if ($display === 'cards') {
+        $html .= '<div class="fb-pay-methods">';
+        foreach ($options as $o) {
+            $html .= '<label class="fb-pay-method"><input type="radio" name="payment_method" value="' . e($o['key']) . '" required' . ($sel === $o['key'] || count($options) === 1 ? ' checked' : '') . '>'
+                . '<span class="fb-pay-card"><span class="fb-pay-icon">' . payment_icon($o['action']) . '</span><span class="fb-pay-name">' . e($o['label']) . '</span></span></label>';
+        }
+        $html .= '</div>';
+    } else {
+        $html .= '<select class="fb-input fb-select js-select2 fb-pay-select" id="fb_payment_method" name="payment_method" required data-search="0" data-placeholder="' . e($ph) . '"><option value="">' . e($ph) . '</option>';
+        foreach ($options as $o) {
+            $html .= '<option value="' . e($o['key']) . '"' . ($sel === $o['key'] ? ' selected' : '') . '>' . e($o['label']) . '</option>';
+        }
+        $html .= '</select>';
+    }
+    $html .= '</div>';
+    if (!isset($c['show_total']) || $c['show_total']) {
+        $html .= '<div class="fb-pay-inline-total">Total: <strong class="fb-pay-total"></strong> <small class="fb-pay-breakdown"></small></div>';
+    }
+    if (($c['note'] ?? '') !== '') {
+        $html .= '<div class="fb-note">' . nl2br(e($c['note'])) . '</div>';
+    }
+    $html .= render_payment_hints($options);
+    return $html . '<div class="fb-error" role="alert"></div></div>';
+}
+
+/** Stand-alone payment section (used when the form has no Payment Method field). */
+function render_payment_block(array $fs, array $tree = [])
+{
+    if ($tree && tree_has_type($tree, 'payment')) {
+        return '';
+    }
+    $options = payment_enabled_options($fs);
+    if (!$options) {
         return '';
     }
     $p = $fs['payment'];
-    $labels = payment_method_labels();
-    $icons = ['stripe' => 'card', 'paypal' => 'paypal', 'bank' => 'bank', 'cheque' => 'cheque'];
-    $svg = [
-        'card'   => '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>',
-        'paypal' => '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M7.1 21H3.6L6.4 3h7.1c3.4 0 5.4 1.7 4.8 5-.6 3.6-3 5.3-6.6 5.3H9.4L8.3 21z" opacity=".55"/><path d="M9.6 21H6.8l.4-2.6h.1l1-6.2h2.5c3.6 0 6-1.7 6.6-5.3.1-.4.1-.8.1-1.1 1.6.8 2.3 2.4 1.9 4.6-.6 3.6-3 5.3-6.6 5.3h-2.3z"/></svg>',
-        'bank'   => '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg>',
-        'cheque' => '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 14h5M14 14l4-4"/></svg>',
-    ];
     $html = '<div class="fb-col fb-w-100 fb-payment" data-key="payment_method" data-type="radio" data-field="payment_method">';
     $html .= '<h3 class="fb-pay-title">' . e($p['title'] ?: 'Payment') . '</h3>';
     if (trim(strip_tags($p['description'])) !== '') {
@@ -421,14 +510,10 @@ function render_payment_block(array $fs)
     }
     $html .= '<div class="fb-pay-summary"><span>Total amount</span><strong class="fb-pay-total">' . e(money($p['base_amount'], $p['currency'])) . '</strong><small class="fb-pay-breakdown"></small></div>';
     $html .= '<label class="fb-label">Payment method <span class="fb-required">*</span></label><div class="fb-pay-methods">';
-    foreach ($methods as $i => $m) {
-        $html .= '<label class="fb-pay-method"><input type="radio" name="payment_method" value="' . e($m) . '" required' . (count($methods) === 1 ? ' checked' : '') . '>'
-            . '<span class="fb-pay-card"><span class="fb-pay-icon">' . $svg[$icons[$m]] . '</span><span class="fb-pay-name">' . e($labels[$m]) . '</span></span></label>';
+    foreach ($options as $o) {
+        $html .= '<label class="fb-pay-method"><input type="radio" name="payment_method" value="' . e($o['key']) . '" required' . (count($options) === 1 ? ' checked' : '') . '>'
+            . '<span class="fb-pay-card"><span class="fb-pay-icon">' . payment_icon($o['action']) . '</span><span class="fb-pay-name">' . e($o['label']) . '</span></span></label>';
     }
-    $html .= '</div>';
-    $html .= '<div class="fb-pay-hint" data-for="stripe">You will be redirected to a secure Stripe page to pay by card after submitting.</div>';
-    $html .= '<div class="fb-pay-hint" data-for="paypal">You will be redirected to PayPal to complete the payment after submitting.</div>';
-    $html .= '<div class="fb-pay-hint" data-for="bank">' . nl2br(e(str_replace(['{submission_id}', '{amount}'], ['your Submission ID', 'the total amount'], setting('bank_details')))) . '</div>';
-    $html .= '<div class="fb-pay-hint" data-for="cheque">' . nl2br(e(str_replace(['{submission_id}', '{amount}'], ['your Submission ID', 'the total amount'], setting('cheque_details')))) . '</div>';
+    $html .= '</div>' . render_payment_hints($options);
     return $html . '<div class="fb-error" role="alert"></div></div>';
 }
