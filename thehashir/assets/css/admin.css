@@ -158,3 +158,9 @@ a:hover { text-decoration: underline; }
 .auth-card .bo-logo { height: 36px; }
 .auth-links { display: flex; flex-direction: column; gap: .4rem; margin-top: 1.5rem; padding-top: 1.2rem; border-top: 1px solid var(--line); font-size: .9rem; }
 .bo-auth > .alert { position: fixed; top: 1rem; left: 50%; transform: translateX(-50%); z-index: 10; min-width: 300px; }
+
+/* Digital screens */
+.signage-hero { display: flex; align-items: center; justify-content: space-between; gap: 2rem; background: linear-gradient(135deg, #00706d, #003b39); color: #fff; border-radius: 16px; padding: 2rem 2.2rem; }
+.signage-hero h2 { color: #fff; }
+.signage-hero-icon { font-size: 7rem; opacity: .35; }
+.step-n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--th); color: #fff; font-size: .8rem; margin-right: .4rem; }

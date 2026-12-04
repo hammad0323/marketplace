@@ -45,6 +45,9 @@ function bo_nav($area)
             $items[] = array('prayer', 'Prayer times', 'bi-clock', '');
             $items[] = array('jummah', 'Jumu\'ah', 'bi-people', '');
         }
+        if (signage_enabled()) {
+            $items[] = array('signage', 'Digital screens', 'bi-tv', '');
+        }
         $items[] = array('account', 'Password', 'bi-key', '');
         $base = PORTAL_PATH;
     }
@@ -364,4 +367,43 @@ function venues_by_ids_any($ids)
         }
     }
     return $out;
+}
+
+// ---------------------------------------------------------------------------
+// Digital signage single sign-on (Screen Studio)
+// ---------------------------------------------------------------------------
+function signage_enabled()
+{
+    return SIGNAGE_URL !== '' && strlen(SIGNAGE_SECRET) >= 32;
+}
+
+function b64url($s)
+{
+    return rtrim(strtr(base64_encode($s), '+/', '-_'), '=');
+}
+
+/**
+ * Signed, one-time, 2-minute link that opens Screen Studio signed in as the venue's linked signage account
+ * (created on first use). $next: page inside the signage web app, e.g. 'screens.php'.
+ */
+function signage_sso_url($venueId, $next = 'dashboard.php', $actor = 'venue')
+{
+    $v = get_venue_any($venueId);
+    if (!$v) {
+        return '';
+    }
+    $payload = b64url(json_encode(array(
+        'v' => (int)$venueId,
+        'n' => trim((string)$v['venue_title']),
+        'e' => filter_var(trim((string)$v['email_address']), FILTER_VALIDATE_EMAIL) ? trim($v['email_address']) : '',
+        'tz' => venue_timezone($v),
+        't' => (int)$v['role_id'] === 1 ? 'mosque' : 'organization',
+        'by' => $actor,
+        'iat' => time(),
+        'exp' => time() + 120,
+        'nonce' => bin2hex(random_bytes(12)),
+        'next' => preg_match('#^[a-z0-9_\-/]+\.php(\?[A-Za-z0-9=&_\-]*)?$#', $next) ? $next : 'dashboard.php',
+    )));
+    $sig = b64url(hash_hmac('sha256', $payload, SIGNAGE_SECRET, true));
+    return SIGNAGE_URL . '/web/sso.php?token=' . $payload . '.' . $sig;
 }

@@ -1,0 +1,7 @@
+config/config.local.php
+logs/*.log
+uploads/cache/
+uploads/images/2*/
+uploads/thumbnails/2*/
+uploads/videos/
+uploads/documents/

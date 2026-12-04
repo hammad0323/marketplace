@@ -80,6 +80,16 @@ define('LOGIN_URL', '/portal/login');
 define('REGISTER_URL', '/solution-mosque#get-started');
 
 // ---------------------------------------------------------------------------
+// Digital signage (Screen Studio, TV player and web display)
+// ---------------------------------------------------------------------------
+// Address of the signage backend folder (the one that contains /api and /web), no trailing slash,
+// e.g. 'https://screens.thehashir.com'. Leave '' to hide the "Digital screens" section.
+define('SIGNAGE_URL', getenv('TH_SIGNAGE_URL') !== false ? rtrim(getenv('TH_SIGNAGE_URL'), '/') : '');
+// Shared secret (at least 32 random characters). Must be identical to HASHIR_SECRET in the signage config.
+// Used to sign "open Screen Studio" links and "Sign in with The Hashir" checks. Never share it.
+define('SIGNAGE_SECRET', getenv('TH_SIGNAGE_SECRET') !== false ? getenv('TH_SIGNAGE_SECRET') : '');
+
+// ---------------------------------------------------------------------------
 // Passwords
 // ---------------------------------------------------------------------------
 // Existing passwords in th_venue / th_admin_table are stored as plain text. New and changed passwords are

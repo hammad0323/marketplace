@@ -129,6 +129,9 @@ switch (true) {
     case $path === '/api/newsletter':
         require __DIR__ . '/api/newsletter.php';
         exit;
+    case $first === 'api' && isset($seg[1]) && $seg[1] === 'signage' && $n === 3:
+        require __DIR__ . '/api/signage.php';
+        exit;
     case $path === '/api/map':
         require __DIR__ . '/api/map.php';
         exit;

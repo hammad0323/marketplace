@@ -11,7 +11,7 @@ header('X-Robots-Tag: noindex, nofollow', true);
 header('Cache-Control: no-store');
 
 $page = isset($BO_SEG[0]) && $BO_SEG[0] !== '' ? $BO_SEG[0] : 'dashboard';
-$pages = array('login', 'logout', 'forgot', 'reset', 'dashboard', 'profile', 'details', 'detail-edit', 'announcements', 'prayer', 'jummah', 'account');
+$pages = array('login', 'logout', 'forgot', 'reset', 'dashboard', 'profile', 'details', 'detail-edit', 'announcements', 'prayer', 'jummah', 'account', 'signage');
 if (!in_array($page, $pages, true) || count($BO_SEG) > 2) {
     http_response_code(404);
     bo_start('venue', 'Page not found', array('bare' => !current_venue()));

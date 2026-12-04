@@ -44,6 +44,9 @@ duplicate whole blogs; SEO title, meta description, canonical, share image, noin
 
 ---
 
+### Digital screens (signage)
+With `SIGNAGE_URL` and `SIGNAGE_SECRET` set, the portal shows **Digital screens**: mosques open Screen Studio with one click (single sign-on) and build TV screens with live prayer times, next-prayer countdown, Jumu'ah, announcements and events from their Hashir profile. Endpoints: `/api/signage/feed?venue=ID` (public JSON), `/api/signage/search?q=`, `/api/signage/verify` (HMAC-signed, server to server). Full guide: [`../signage/README-HASHIR.md`](../signage/README-HASHIR.md).
+
 ## 2. Folder structure
 
 ```
