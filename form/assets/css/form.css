@@ -308,3 +308,62 @@ h2.fb-heading { font-size: calc(var(--fb-heading-fs, 24px) * 1.15); } h3.fb-head
 .fb-pay-inline-total strong { color: var(--fb-primary, #011E5B); font-size: 16px; }
 .fb-payment-field .fb-pay-methods { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
 @media (max-width: 600px) { .fb-btn-submit { width: 100%; } }
+
+/* ==========================================================
+   v1.2 design options (all controlled from Form > Settings > Design)
+   ========================================================== */
+/* Additional members box */
+.fb-members-box {
+    background: var(--fb-members-bg, transparent);
+    padding: var(--fb-members-py, 24px) var(--fb-members-px, 30px);
+    margin-top: var(--fb-members-mt, 10px);
+    margin-bottom: var(--fb-members-mb, 0);
+    border-radius: var(--fb-members-radius, 0);
+}
+/* edge to edge: stretch over the form's own left/right padding */
+.fb-members-box.fb-members-edge {
+    flex: 0 0 calc(100% + 2 * var(--fb-padding, 30px));
+    max-width: none;
+    width: calc(100% + 2 * var(--fb-padding, 30px));
+    margin-left: calc(-1 * var(--fb-padding, 30px));
+    margin-right: calc(-1 * var(--fb-padding, 30px));
+}
+.fb-members-box .fb-rep-compact, .fb-members-box .fb-rep-groups { gap: var(--fb-members-gap, 18px); }
+body.fb-embed .fb-form { --fb-padding: 4px; }
+@media (max-width: 600px) {
+    body .fb-form { --fb-padding: 20px; }
+    body.fb-embed .fb-form { --fb-padding: 4px; }
+    .fb-members-box { padding-left: 16px; padding-right: 16px; }
+}
+
+/* "Add additional members" button */
+.fb-btn-add {
+    font-family: var(--fb-btn-font, inherit);
+    font-size: var(--fb-add-fs, 13px);
+    font-weight: var(--fb-add-weight, 700);
+    letter-spacing: var(--fb-add-ls, 3px);
+    text-transform: var(--fb-add-transform, uppercase);
+    border-radius: var(--fb-add-radius, 12px);
+    margin-top: var(--fb-add-mt, 16px);
+    margin-bottom: var(--fb-add-mb, 0);
+}
+.fb-rep-groups:empty + .fb-btn-add { margin-top: 0; }
+
+/* Submit button */
+.fb-btn-submit {
+    font-family: var(--fb-btn-font, inherit);
+    font-style: var(--fb-btn-style, normal);
+    letter-spacing: var(--fb-btn-ls, 0);
+}
+.fb-submit-row { margin-top: var(--fb-submit-mt, 40px); }
+
+/* Field notes */
+.fb-note {
+    font-size: var(--fb-note-fs, 17px);
+    font-weight: var(--fb-note-weight, 400);
+    font-style: var(--fb-note-style, normal);
+    margin-top: var(--fb-note-mt, 14px);
+}
+.fb-note.fb-note-bold { font-weight: 700; }
+.fb-note.fb-note-italic { font-style: italic; }
+.fb-group .fb-note { font-size: calc(var(--fb-note-fs, 17px) * .8); }

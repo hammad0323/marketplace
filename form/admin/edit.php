@@ -37,7 +37,7 @@ $pageTitle = 'Edit ' . $sub['submission_uid'];
 $activeNav = 'parents';
 $fs = form_settings($form);
 $hasTickets = tree_has_type($tree, 'ticket');
-$extraHead = '<link rel="stylesheet" href="' . e(asset('css/form.css')) . '"><style>' . form_design_css($fs) . '.fb-form{padding:24px;max-width:none;border-radius:16px}</style>';
+$extraHead = '<link rel="stylesheet" href="' . e(asset('css/form.css')) . '"><style>' . form_design_css($fs) . '.fb-form{--fb-padding:24px;padding:24px;max-width:none;border-radius:16px}</style>';
 require __DIR__ . '/_header.php';
 ?>
 <div class="d-flex flex-wrap gap-2 align-items-center mb-3">

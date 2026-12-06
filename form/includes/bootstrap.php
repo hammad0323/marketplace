@@ -3,7 +3,7 @@
  * Application bootstrap - included by every entry point.
  */
 define('APP_ROOT', dirname(__DIR__));
-define('APP_VERSION', '1.1.0');
+define('APP_VERSION', '1.2.0');
 
 require APP_ROOT . '/config.php';
 

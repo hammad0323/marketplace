@@ -372,6 +372,8 @@
         if (!isLayout && t !== 'hidden') {
             html += section('Note & help text',
                 inp('Field note (shown below the field)', 'config.note', c.note || '', { type: 'textarea', help: 'e.g. "Please enter your active phone number."' })
+                + '<div class="d-flex gap-3">' + inp('Bold note', 'config.note_bold', !!c.note_bold, { type: 'check' }) + inp('Italic note', 'config.note_italic', !!c.note_italic, { type: 'check' }) + '</div>'
+                + inp('Note colour (leave empty to use the form design colour)', 'config.note_color', c.note_color || '', { ph: '#e53935' })
                 + inp('Help text (small grey text)', 'config.help', c.help || '', { type: 'textarea' }), !!c.note);
         }
 
@@ -385,6 +387,11 @@
             + inp('Value', 'config.conditional.value', cond.value || ''), !!cond.enabled);
 
         // Advanced
+        html += section('Spacing',
+            '<div class="row g-2">' + inp('Space above (px)', 'config.space_above', c.space_above || '', { type: 'number', col: true, ph: 'auto' })
+            + inp('Space below (px)', 'config.space_below', c.space_below || '', { type: 'number', col: true, ph: 'auto' }) + '</div>'
+            + '<div class="form-text mt-0">Extra space for this field only' + (t === 'repeater' ? ' (applies to the members box)' : '') + '. Leave empty to use the form\'s spacing from Settings &rarr; Design.</div>',
+            !!(c.space_above || c.space_below));
         html += section('Advanced', inp('Custom CSS class', 'config.css_class', c.css_class || ''), false);
 
         $('#bSettings').html(html).data('uid', u);

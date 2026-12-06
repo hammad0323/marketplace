@@ -4,6 +4,30 @@
  * configuration - nothing here is hard-coded per form.
  */
 
+/** Inline style for per-field spacing (Space above / below in the builder). */
+function fb_space_style(array $c)
+{
+    $st = '';
+    if (isset($c['space_above']) && $c['space_above'] !== '' && is_numeric($c['space_above'])) {
+        $st .= 'margin-top:' . (int) $c['space_above'] . 'px;';
+    }
+    if (isset($c['space_below']) && $c['space_below'] !== '' && is_numeric($c['space_below'])) {
+        $st .= 'margin-bottom:' . (int) $c['space_below'] . 'px;';
+    }
+    return $st !== '' ? ' style="' . $st . '"' : '';
+}
+
+/** Field note with optional per-field bold / italic / colour. */
+function fb_note_html(array $c)
+{
+    if (($c['note'] ?? '') === '') {
+        return '';
+    }
+    $cls = 'fb-note' . (!empty($c['note_bold']) ? ' fb-note-bold' : '') . (!empty($c['note_italic']) ? ' fb-note-italic' : '');
+    $style = preg_match('/^#[0-9a-fA-F]{3,8}$/', (string) ($c['note_color'] ?? '')) ? ' style="color:' . $c['note_color'] . '"' : '';
+    return '<div class="' . $cls . '"' . $style . '>' . nl2br(e($c['note'])) . '</div>';
+}
+
 function fb_width_class($w)
 {
     $w = (int) $w;
@@ -38,13 +62,13 @@ function render_field(array $f, $key, $value = null, array $ctx = [])
     // Layout elements
     if ($t === 'heading') {
         $lvl = in_array($c['heading_level'] ?? 'h3', ['h2', 'h3', 'h4', 'h5'], true) ? $c['heading_level'] : 'h3';
-        return $break . '<div class="' . e(implode(' ', $classes)) . '" data-field="' . e($f['name']) . '"' . $condAttr . '><' . $lvl . ' class="fb-heading">' . e(($c['content'] ?? '') !== '' ? strip_tags($c['content']) : $f['label']) . '</' . $lvl . '></div>';
+        return $break . '<div class="' . e(implode(' ', $classes)) . '" data-field="' . e($f['name']) . '"' . $condAttr . fb_space_style($c) . '><' . $lvl . ' class="fb-heading">' . e(($c['content'] ?? '') !== '' ? strip_tags($c['content']) : $f['label']) . '</' . $lvl . '></div>';
     }
     if ($t === 'paragraph') {
-        return $break . '<div class="' . e(implode(' ', $classes)) . '" data-field="' . e($f['name']) . '"' . $condAttr . '><div class="fb-paragraph">' . sanitize_html($c['content'] ?? '') . '</div></div>';
+        return $break . '<div class="' . e(implode(' ', $classes)) . '" data-field="' . e($f['name']) . '"' . $condAttr . fb_space_style($c) . '><div class="fb-paragraph">' . sanitize_html($c['content'] ?? '') . '</div></div>';
     }
     if ($t === 'divider') {
-        return $break . '<div class="' . e(implode(' ', $classes)) . '"' . $condAttr . '><hr class="fb-divider"></div>';
+        return $break . '<div class="' . e(implode(' ', $classes)) . '"' . $condAttr . fb_space_style($c) . '><hr class="fb-divider"></div>';
     }
 
     if ($value === null || $value === '') {
@@ -73,7 +97,7 @@ function render_field(array $f, $key, $value = null, array $ctx = [])
         return '<input type="hidden" name="' . e($key) . '" value="' . e($sval) . '" data-field="' . e($f['name']) . '">';
     }
 
-    $html = $break . '<div class="' . e(implode(' ', $classes)) . '" data-field="' . e($f['name']) . '" data-key="' . e($key) . '" data-type="' . e($t) . '"' . $condAttr . '>';
+    $html = $break . '<div class="' . e(implode(' ', $classes)) . '" data-field="' . e($f['name']) . '" data-key="' . e($key) . '" data-type="' . e($t) . '"' . $condAttr . (empty($ctx['compact']) ? fb_space_style($c) : '') . '>';
     if (!empty($ctx['compact']) && $label !== '') {
         $html .= '<label class="fb-label fb-compact-label" for="' . e($id) . '">' . e($label) . ($required ? ' <span class="fb-required">*</span>' : '') . '</label>';
     } elseif (empty($c['hide_label']) && $label !== '') {
@@ -153,9 +177,7 @@ function render_field(array $f, $key, $value = null, array $ctx = [])
             $html .= '<input type="text" class="fb-input" autocomplete="' . $ac . '"' . $common . ' value="' . e($sval) . '">';
     }
     $html .= '</div>';
-    if (($c['note'] ?? '') !== '') {
-        $html .= '<div class="fb-note">' . nl2br(e($c['note'])) . '</div>';
-    }
+    $html .= fb_note_html($c);
     if (($c['help'] ?? '') !== '') {
         $html .= '<div class="fb-help">' . nl2br(e($c['help'])) . '</div>';
     }
@@ -260,9 +282,7 @@ function render_repeater_control(array $f, $count)
     $html .= '<label class="fb-label" for="' . e($id) . '">' . e($label) . ($req ? ' <span class="fb-required">*</span>' : '') . '</label>';
     $html .= '<div class="fb-control"><input type="number" inputmode="numeric" class="fb-input fb-rep-count" id="' . e($id) . '" name="' . e($key) . '" value="' . (int) $count . '" min="' . $min . '" max="' . $max . '" step="1"' . ($req ? ' required' : '')
         . ' data-rep="' . e($f['name']) . '" data-min="' . $min . '" data-max="' . $max . '"' . (($c['placeholder'] ?? '') !== '' ? ' placeholder="' . e($c['placeholder']) . '"' : '') . '></div>';
-    if (($c['note'] ?? '') !== '') {
-        $html .= '<div class="fb-note">' . nl2br(e($c['note'])) . '</div>';
-    }
+    $html .= fb_note_html($c);
     if (($c['help'] ?? '') !== '') {
         $html .= '<div class="fb-help">' . nl2br(e($c['help'])) . '</div>';
     } else {
@@ -278,7 +298,9 @@ function render_repeater_groups(array $f, $count, array $childValues = [])
     $condAttr = (!empty($c['conditional']['enabled']) && !empty($c['conditional']['field'])) ? ' data-cond="' . e(json_encode($c['conditional'])) . '"' : '';
     $mode = $c['rep_mode'] ?? 'number';
     $allowAdd = !empty($c['allow_add_remove']) || $mode === 'button';
-    $html = '<div class="fb-col fb-w-100 fb-repeater' . (repeater_compact($f) ? ' fb-repeater-compact' : '') . (!$count ? ' fb-rep-empty' : '') . '" data-rep-groups="' . e($f['name']) . '" data-field="' . e($f['name']) . '__groups"' . $condAttr . ' data-confirm="' . (!isset($c['confirm_remove']) || $c['confirm_remove'] ? '1' : '0') . '">';
+    $dz = ($GLOBALS['FB_FS']['design'] ?? []);
+    $boxCls = (($dz['members_full_width'] ?? '1') === '1' ? ' fb-members-edge' : ' fb-members-inset');
+    $html = '<div class="fb-col fb-w-100 fb-repeater fb-members-box' . $boxCls . (repeater_compact($f) ? ' fb-repeater-compact' : '') . (!$count ? ' fb-rep-empty' : '') . '" data-rep-groups="' . e($f['name']) . '" data-field="' . e($f['name']) . '__groups"' . $condAttr . ' data-confirm="' . (!isset($c['confirm_remove']) || $c['confirm_remove'] ? '1' : '0') . '"' . fb_space_style($c) . '>';
     if (($c['repeater_title'] ?? '') !== '') {
         $html .= '<h3 class="fb-rep-title">' . e($c['repeater_title']) . '</h3>';
     }
@@ -359,6 +381,10 @@ function form_design_css(array $fs, $scope = '.fb-form')
         return is_numeric($v) ? (float) $v : $def;
     };
     $font = preg_replace('/[^a-zA-Z0-9 ,\'"\-]/', '', $d['font_family'] ?? 'Helvetica, Arial, sans-serif');
+    $btnFont = preg_replace('/[^a-zA-Z0-9 ,\'"\-]/', '', $d['button_font_family'] ?? '');
+    $weight = function ($v, $def) {
+        return in_array((string) $v, ['300', '400', '500', '600', '700', '800', '900'], true) ? (string) $v : $def;
+    };
     $css = $scope . '{'
         . '--fb-primary:' . $clr($d['primary'], '#011E5B') . ';'
         . '--fb-primary-hover:' . $clr($d['primary_hover'], '#00143f') . ';'
@@ -389,6 +415,28 @@ function form_design_css(array $fs, $scope = '.fb-form')
         . '--fb-btn-transform:' . (($d['button_uppercase'] ?? '0') === '1' ? 'uppercase' : 'none') . ';'
         . '--fb-add-h:' . $num($d['add_button_height'] ?? 56, 56) . 'px;'
         . '--fb-add-w:' . max(0, min(100, $num($d['add_button_width'] ?? 28, 28))) . '%;'
+        . '--fb-add-fs:' . $num($d['add_button_font_size'] ?? 13, 13) . 'px;'
+        . '--fb-add-weight:' . $weight($d['add_button_weight'] ?? '700', '700') . ';'
+        . '--fb-add-ls:' . $num($d['add_button_letter_spacing'] ?? 3, 3) . 'px;'
+        . '--fb-add-transform:' . (($d['add_button_uppercase'] ?? '1') === '1' ? 'uppercase' : 'none') . ';'
+        . '--fb-add-radius:' . $num($d['add_button_radius'] ?? 12, 12) . 'px;'
+        . '--fb-add-mt:' . $num($d['add_button_margin_top'] ?? 16, 16) . 'px;'
+        . '--fb-add-mb:' . $num($d['add_button_margin_bottom'] ?? 0, 0) . 'px;'
+        . '--fb-btn-ls:' . $num($d['button_letter_spacing'] ?? 0, 0) . 'px;'
+        . '--fb-btn-font:' . ($btnFont !== '' ? $btnFont : 'inherit') . ';'
+        . '--fb-btn-style:' . (($d['button_font_style'] ?? 'normal') === 'italic' ? 'italic' : 'normal') . ';'
+        . '--fb-submit-mt:' . $num($d['submit_margin_top'] ?? 40, 40) . 'px;'
+        . '--fb-members-bg:' . $clr($d['members_bg'] ?? '', 'transparent') . ';'
+        . '--fb-members-py:' . $num($d['members_padding_y'] ?? 24, 24) . 'px;'
+        . '--fb-members-px:' . $num($d['members_padding_x'] ?? 30, 30) . 'px;'
+        . '--fb-members-mt:' . $num($d['members_margin_top'] ?? 10, 10) . 'px;'
+        . '--fb-members-mb:' . $num($d['members_margin_bottom'] ?? 0, 0) . 'px;'
+        . '--fb-members-radius:' . $num($d['members_radius'] ?? 0, 0) . 'px;'
+        . '--fb-members-gap:' . $num($d['members_row_gap'] ?? 18, 18) . 'px;'
+        . '--fb-note-fs:' . $num($d['note_size'] ?? 17, 17) . 'px;'
+        . '--fb-note-weight:' . $weight($d['note_weight'] ?? '400', '400') . ';'
+        . '--fb-note-style:' . (($d['note_style'] ?? 'normal') === 'italic' ? 'italic' : 'normal') . ';'
+        . '--fb-note-mt:' . $num($d['note_margin_top'] ?? 14, 14) . 'px;'
         . '--fb-font:' . $font . ';'
         . '}';
     return $css;
@@ -485,9 +533,7 @@ function render_payment_field(array $f, $key, $value, array $classes, $condAttr,
     if (!isset($c['show_total']) || $c['show_total']) {
         $html .= '<div class="fb-pay-inline-total">Total: <strong class="fb-pay-total"></strong> <small class="fb-pay-breakdown"></small></div>';
     }
-    if (($c['note'] ?? '') !== '') {
-        $html .= '<div class="fb-note">' . nl2br(e($c['note'])) . '</div>';
-    }
+    $html .= fb_note_html($c);
     $html .= render_payment_hints($options);
     return $html . '<div class="fb-error" role="alert"></div></div>';
 }

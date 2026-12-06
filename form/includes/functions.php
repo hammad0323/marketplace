@@ -620,6 +620,32 @@ function design_defaults()
         // add-members button
         'add_button_height' => '56',
         'add_button_width'  => '28',
+        'add_button_font_size' => '13',
+        'add_button_weight'    => '700',
+        'add_button_letter_spacing' => '3',
+        'add_button_uppercase' => '1',
+        'add_button_radius'    => '12',
+        'add_button_margin_top' => '16',
+        'add_button_margin_bottom' => '0',
+        // submit button typography / spacing
+        'button_letter_spacing' => '0',
+        'button_font_family'    => '',
+        'button_font_style'     => 'normal',
+        'submit_margin_top'     => '40',
+        // additional members (repeater) box
+        'members_bg'          => '#f3f6fb',
+        'members_full_width'  => '1',     // 1 = edge to edge of the form box
+        'members_padding_y'   => '24',
+        'members_padding_x'   => '30',
+        'members_margin_top'  => '10',
+        'members_margin_bottom' => '0',
+        'members_radius'      => '0',
+        'members_row_gap'     => '18',
+        // field notes
+        'note_size'   => '17',
+        'note_weight' => '400',
+        'note_style'  => 'normal',
+        'note_margin_top' => '14',
     ];
 }
 

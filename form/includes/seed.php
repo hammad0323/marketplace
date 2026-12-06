@@ -64,7 +64,7 @@ function prebuilt_tree($withTickets)
     if ($withTickets) {
         $tree[] = ['type' => 'ticket', 'label' => 'Ticket Number', 'name' => 'ticket_number', 'width' => 100,
             'config' => ['required' => true, 'placeholder' => 'Ticket Number',
-                'note' => 'If you do not have a ticket yet, kindly contact us to purchase one before completing this form.']];
+                'note' => 'If you do not have a ticket yet, kindly contact us to purchase one before completing this form.', 'note_bold' => true]];
     }
     $tree[] = ['type' => 'first_name', 'label' => 'First Name', 'name' => 'first_name', 'width' => 50, 'config' => ['required' => true]];
     $tree[] = ['type' => 'last_name', 'label' => 'Last Name', 'name' => 'last_name', 'width' => 50, 'config' => ['required' => true]];
