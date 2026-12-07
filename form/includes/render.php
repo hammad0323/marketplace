@@ -300,7 +300,10 @@ function render_repeater_groups(array $f, $count, array $childValues = [])
     $allowAdd = !empty($c['allow_add_remove']) || $mode === 'button';
     $dz = ($GLOBALS['FB_FS']['design'] ?? []);
     $boxCls = (($dz['members_full_width'] ?? '1') === '1' ? ' fb-members-edge' : ' fb-members-inset');
-    $html = '<div class="fb-col fb-w-100 fb-repeater fb-members-box' . $boxCls . (repeater_compact($f) ? ' fb-repeater-compact' : '') . (!$count ? ' fb-rep-empty' : '') . '" data-rep-groups="' . e($f['name']) . '" data-field="' . e($f['name']) . '__groups"' . $condAttr . ' data-confirm="' . (!isset($c['confirm_remove']) || $c['confirm_remove'] ? '1' : '0') . '"' . fb_space_style($c) . '>';
+    $btnOutside = ($dz['add_button_position'] ?? 'outside') !== 'inside';
+    $html = '<div class="fb-col fb-w-100 fb-repeater' . ($btnOutside ? ' fb-add-outside' : ' fb-add-inside') . (repeater_compact($f) ? ' fb-repeater-compact' : '') . (!$count ? ' fb-rep-empty' : '') . '" data-rep-groups="' . e($f['name']) . '" data-field="' . e($f['name']) . '__groups"' . $condAttr . ' data-confirm="' . (!isset($c['confirm_remove']) || $c['confirm_remove'] ? '1' : '0') . '"' . fb_space_style($c) . '>';
+    // coloured members box (rows); the add button sits inside or below it
+    $html .= '<div class="fb-members-box' . $boxCls . '">';
     if (($c['repeater_title'] ?? '') !== '') {
         $html .= '<h3 class="fb-rep-title">' . e($c['repeater_title']) . '</h3>';
     }
@@ -313,8 +316,14 @@ function render_repeater_groups(array $f, $count, array $childValues = [])
         $html .= render_repeater_group($f, $i, $childValues[$i] ?? []);
     }
     $html .= '</div>';
+    if ($btnOutside) {
+        $html .= '</div>'; // close members box before the button
+    }
     if ($allowAdd) {
         $html .= '<button type="button" class="fb-btn-add">' . e(($c['add_button_text'] ?? '') !== '' ? $c['add_button_text'] : 'Add Additional Members') . '</button>';
+    }
+    if (!$btnOutside) {
+        $html .= '</div>'; // close members box after the button
     }
     if ($mode === 'button') {
         $html .= '<div class="fb-error fb-rep-error" data-key="c__' . e($f['name']) . '__count" role="alert"></div>';

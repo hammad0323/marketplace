@@ -367,3 +367,8 @@ body.fb-embed .fb-form { --fb-padding: 4px; }
 .fb-note.fb-note-bold { font-weight: 700; }
 .fb-note.fb-note-italic { font-style: italic; }
 .fb-group .fb-note { font-size: calc(var(--fb-note-fs, 17px) * .8); }
+
+/* members box is now an inner wrapper; the add button can sit below it */
+.fb-repeater .fb-members-box.fb-members-edge { flex: none; width: auto; }
+.fb-add-outside.fb-rep-empty .fb-members-box,
+.fb-add-outside:has(.fb-rep-groups:empty) .fb-members-box:not(:has(.fb-rep-title)) { display: none; }

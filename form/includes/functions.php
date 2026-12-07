@@ -627,6 +627,7 @@ function design_defaults()
         'add_button_radius'    => '12',
         'add_button_margin_top' => '16',
         'add_button_margin_bottom' => '0',
+        'add_button_position'      => 'outside', // outside | inside the members box
         // submit button typography / spacing
         'button_letter_spacing' => '0',
         'button_font_family'    => '',
