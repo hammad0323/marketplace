@@ -438,7 +438,7 @@ class MasjidProfileView extends StatelessWidget {
           crossAxisAlignment: align == 'center' ? CrossAxisAlignment.center : (align == 'right' ? CrossAxisAlignment.end : CrossAxisAlignment.start),
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(asString(v['name']), style: ts.copyWith(fontWeight: FontWeight.w800, height: 1.1)),
+            if (asBool(c['show_name'], true)) Text(asString(v['name']), style: ts.copyWith(fontWeight: FontWeight.w800, height: 1.1)),
             for (final l in lines) Padding(padding: const EdgeInsets.only(top: 6), child: Text(l, style: ts.copyWith(fontSize: size * 0.45, color: accent))),
           ],
         );

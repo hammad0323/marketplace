@@ -42,12 +42,21 @@ $__defaults = [
     'MEDIA_XSENDFILE'  => '',                     // '' = PHP streams files | apache (mod_xsendfile) | nginx (X-Accel-Redirect)
     'WEATHER_PROVIDER' => 'open_meteo',
     'WEATHER_API_KEY'  => '',
-    // The Hashir integration (Masjid widgets, "Sign in with The Hashir", single sign-on from the portal)
-    'HASHIR_URL'       => 'https://www.thehashir.com',  // The Hashir website, no trailing slash
-    'HASHIR_SECRET'    => '',                     // same value as SIGNAGE_SECRET in The Hashir config (32+ random characters)
-    'HASHIR_PLAN_KEY'  => 'masjid',               // plan given to accounts created from The Hashir
-    'HASHIR_EMAIL_DOMAIN' => 'masjid.thehashir.com', // internal e-mail for linked accounts without a free profile e-mail
-    'HASHIR_FEED_TTL'  => '120',                  // seconds the masjid data is cached on this server
+    // The Hashir integration — reads the existing Hashir database directly (logins, mosque data, prayer times)
+    'HASHIR_DB_HOST'   => '127.0.0.1',
+    'HASHIR_DB_PORT'   => '3306',
+    'HASHIR_DB_NAME'   => '',                     // e.g. u925768674_thehashir   ('' = integration off)
+    'HASHIR_DB_USER'   => '',                     // needs SELECT, plus UPDATE on th_venue / th_admin_table for password changes
+    'HASHIR_DB_PASS'   => '',
+    'HASHIR_DB_SOCKET' => '',
+    'HASHIR_URL'       => 'https://www.thehashir.com',  // links to mosque profiles
+    'HASHIR_MEDIA_URL' => 'https://www.thehashir.com',  // where Hashir images (images/venue-images …) are served
+    'HASHIR_ROOT_DIR'  => '',                     // Hashir website folder on this server, to copy images of old display screens ('' = skip)
+    'HASHIR_SECRET'    => '',                     // same as SIGNAGE_SECRET in The Hashir config (portal "Open Screen Studio")
+    'HASHIR_PLAN_KEY'  => 'masjid',               // plan for mosque accounts
+    'HASHIR_EMAIL_DOMAIN' => 'masjid.thehashir.com', // internal address of linking rows (no contact data is copied)
+    'HASHIR_PASSWORD_MIGRATE' => '1',             // 1 = replace a plain-text Hashir password with a hash after a successful login (same as The Hashir)
+    'HASHIR_DEFAULT_TIMEZONE' => 'America/Toronto',
 ];
 
 foreach ($__defaults as $__k => $__v) {

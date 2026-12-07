@@ -7,35 +7,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     web_check_csrf();
     $email = strtolower(trim((string)($_POST['email'] ?? '')));
     $password = (string)($_POST['password'] ?? '');
-    $viaHashir = ($_POST['via'] ?? '') === 'hashir';
     // Same brute-force protection as the API (shared rate_limits table).
     $win = gmdate('Y-m-d H:i:s', intdiv(time(), 900) * 900);
     foreach (['login:ip:' . client_ip() => 30, 'login:email:' . $email => 10] as $bucket => $max) {
         db_run('INSERT INTO rate_limits (bucket_key, window_start, hits) VALUES (?, ?, 1) ON DUPLICATE KEY UPDATE hits = hits + 1', [$bucket, $win]);
         if ((int)db_val('SELECT hits FROM rate_limits WHERE bucket_key = ? AND window_start = ?', [$bucket, $win]) > $max) $error = 'Too many attempts. Please wait 15 minutes and try again.';
     }
-    if (!$error && $viaHashir) {
-        // "Sign in with The Hashir": The Hashir checks the portal username/password
-        $hu = trim((string)($_POST['hashir_username'] ?? ''));
-        $hp = (string)($_POST['hashir_password'] ?? '');
-        try {
-            if ($hu === '' || $hp === '') throw new RuntimeException('Enter your Hashir username and password.');
-            $res = hashir_http(HASHIR_URL . '/api/signage/verify', $body = json_encode(['username' => $hu, 'password' => $hp, 'ts' => time()]), ['X-Signature: ' . hash_hmac('sha256', $body, (string)HASHIR_SECRET)]);
-            $j = json_decode($res['body'], true);
-            if (!hashir_enabled()) throw new RuntimeException('Sign in with The Hashir is not configured.');
-            if ($res['status'] === 0) throw new RuntimeException('The Hashir is not reachable right now. Please try again.');
-            if ($res['status'] !== 200 || empty($j['ok'])) throw new RuntimeException(is_array($j) && !empty($j['message']) ? $j['message'] : 'The Hashir username or password is incorrect.');
-            $u = hashir_link_account($j['venue']);
-            if ($p = user_account_problem($u)) throw new RuntimeException($p[0]);
-            hashir_web_sign_in($u, 'web, The Hashir');
-            header('Location: ' . web_url('dashboard.php'));
-            exit;
-        } catch (RuntimeException $e) {
-            $error = $e->getMessage();
-        }
-    } elseif (!$error) {
+    if (!$error) {
         $u = db_one('SELECT u.*, r.role_key FROM users u JOIN roles r USING (role_id) WHERE u.email = ? AND u.deleted_at IS NULL', [$email]);
-        if (!$u || !password_verify($password, $u['password_hash'])) {
+        // Linking rows of Hashir accounts never sign in with their own (random) password
+        $ok = $u && !hashir_venue_of_user((int)$u['user_id']) && !hashir_admin_of_user((int)$u['user_id']) && password_verify($password, $u['password_hash']);
+        if (!$ok) {
+            // Hashir accounts: th_admin_table (admins) or th_venue (mosques); the password lives only there
+            $hu = hashir_try_login(trim((string)($_POST['email'] ?? '')), $password);
+            if ($hu) { $u = $hu; $ok = true; }
+        }
+        if (!$ok) {
             $error = 'Incorrect email or password';
             log_activity($u['user_id'] ?? null, 'auth.login_failed', 'user', $u['user_id'] ?? null, "Failed web login for {$email}");
         } elseif ($p = user_account_problem($u)) {
@@ -66,19 +53,10 @@ $base = web_base();
   <?php if (!empty($_GET['expired'])): ?><div class="alert">Your session expired. Please sign in again.</div><?php endif; ?>
   <?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif; ?>
   <input type="hidden" name="csrf" value="<?= h(web_csrf()) ?>">
-  <label>Email<input type="email" name="email" required value="<?= h($email) ?>" autofocus></label>
+  <label><?= hashir_enabled() ? 'Email or Hashir username' : 'Email' ?><input type="<?= hashir_enabled() ? 'text' : 'email' ?>" name="email" required value="<?= h($email) ?>" autocomplete="username" autofocus></label>
   <label>Password<input type="password" name="password" required></label>
   <button class="btn primary block" type="submit">Sign in</button>
-  <p class="muted small center">Accounts are created by your administrator.</p>
+  <p class="muted small center"><?= hashir_enabled() ? 'Mosques: use your Hashir portal username and password. Admins: your Hashir admin login.' : 'Accounts are created by your administrator.' ?></p>
 </form>
-<?php if (hashir_enabled()): ?>
-<form class="auth-card hashir-card" method="post" autocomplete="on">
-  <h2 style="margin:0 0 4px;font-size:20px">Masjid on The Hashir?</h2>
-  <p class="muted small" style="margin-top:0">Sign in with your Hashir portal username and password. Your mosque's prayer times are connected automatically.</p>
-  <input type="hidden" name="csrf" value="<?= h(web_csrf()) ?>"><input type="hidden" name="via" value="hashir">
-  <label>Hashir username<input name="hashir_username" autocomplete="username" required></label>
-  <label>Password<input type="password" name="hashir_password" autocomplete="current-password" required></label>
-  <button class="btn block" type="submit" style="background:#005957;color:#fff;border-color:#005957"><span class="ms">mosque</span> Sign in with The Hashir</button>
-</form>
-<?php endif; ?>
+
 </body></html>

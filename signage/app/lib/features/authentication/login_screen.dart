@@ -97,13 +97,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     TextFormField(
                       controller: email,
                       keyboardType: TextInputType.emailAddress,
-                      autofillHints: const [AutofillHints.email],
+                      autofillHints: const [AutofillHints.username],
                       decoration: const InputDecoration(
-                        labelText: 'Email',
-                        prefixIcon: Icon(Icons.mail_outline_rounded),
+                        labelText: 'Email or Hashir username',
+                        helperText: 'Mosques: your Hashir portal login',
+                        prefixIcon: Icon(Icons.person_outline_rounded),
                       ),
-                      validator: (v) => (v == null || !v.contains('@'))
-                          ? 'Enter your email address'
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Enter your email or Hashir username'
                           : null,
                     ),
                     const SizedBox(height: 14),
@@ -173,14 +174,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             )
                           : const Text('Sign in'),
                     ),
-                    const SizedBox(height: 10),
-                    // Mosques listed on The Hashir sign in with their portal username + password.
-                    OutlinedButton.icon(
-                      onPressed: busy ? null : () => showDialog<void>(context: context, builder: (_) => const HashirSignInDialog()),
-                      icon: const Icon(Icons.mosque_outlined),
-                      label: const Text('Sign in with The Hashir'),
-                      style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFF005957), side: const BorderSide(color: Color(0xFF005957))),
-                    ),
                     const SizedBox(height: 14),
                     // TVs, TV boxes and tablets: show content with a display code, no account needed.
                     OutlinedButton.icon(
@@ -212,73 +205,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ),
     );
   }
-}
-
-/// "Sign in with The Hashir": The Hashir checks the portal username/password; the mosque's
-/// signage account is created on first use and its prayer times are connected automatically.
-class HashirSignInDialog extends ConsumerStatefulWidget {
-  const HashirSignInDialog({super.key});
-  @override
-  ConsumerState<HashirSignInDialog> createState() => _HashirSignInDialogState();
-}
-
-class _HashirSignInDialogState extends ConsumerState<HashirSignInDialog> {
-  final user = TextEditingController();
-  final pass = TextEditingController();
-  bool busy = false, hide = true;
-  String? error;
-
-  Future<void> submit() async {
-    if (user.text.trim().isEmpty || pass.text.isEmpty) {
-      setState(() => error = 'Enter your Hashir username and password');
-      return;
-    }
-    setState(() {
-      busy = true;
-      error = null;
-    });
-    try {
-      await ref.read(sessionProvider.notifier).loginWithHashir(user.text.trim(), pass.text);
-      if (mounted) Navigator.of(context).pop();
-    } catch (e) {
-      if (mounted) setState(() => error = e.toString());
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Sign in with The Hashir'),
-        content: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('Use your Hashir portal username and password. Your mosque\'s prayer times, Jumu\'ah and announcements are connected automatically.',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.mediumGrey)),
-            const SizedBox(height: 16),
-            TextField(controller: user, autofillHints: const [AutofillHints.username], decoration: const InputDecoration(labelText: 'Hashir username', prefixIcon: Icon(Icons.person_outline))),
-            const SizedBox(height: 12),
-            TextField(
-              controller: pass,
-              obscureText: hide,
-              autofillHints: const [AutofillHints.password],
-              onSubmitted: (_) => submit(),
-              decoration: InputDecoration(
-                labelText: 'Password',
-                prefixIcon: const Icon(Icons.lock_outline_rounded),
-                suffixIcon: IconButton(icon: Icon(hide ? Icons.visibility_outlined : Icons.visibility_off_outlined), onPressed: () => setState(() => hide = !hide)),
-              ),
-            ),
-            if (error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: const TextStyle(color: AppColors.danger))),
-          ]),
-        ),
-        actions: [
-          TextButton(onPressed: busy ? null : () => Navigator.of(context).pop(), child: const Text('Cancel')),
-          FilledButton(
-            onPressed: busy ? null : submit,
-            child: busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)) : const Text('Sign in'),
-          ),
-        ],
-      );
 }
 
 class ForgotPasswordScreen extends ConsumerStatefulWidget {

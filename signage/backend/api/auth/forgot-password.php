@@ -2,6 +2,10 @@
 require __DIR__ . '/../../includes/bootstrap.php';
 require_method('POST');
 $in = input();
+$raw = trim((string)($in['email'] ?? ''));
+if (hashir_enabled() && $raw !== '' && strpos($raw, '@') === false) {
+    ok(null, 'Mosque accounts use their Hashir password. Reset it at ' . rtrim(HASHIR_URL, '/') . '/portal/forgot');
+}
 $email = v_email($in, 'email', true);
 rate_limit('reset:ip:' . client_ip(), 10, 3600);
 rate_limit('reset:email:' . $email, 3, 3600);
@@ -18,4 +22,4 @@ if ($u) {
         "Hi {$u['full_name']},\n\nYour password reset code is: {$code}\n\nIt expires in 30 minutes. If you did not request this, you can ignore this email.\n");
     log_activity((int)$u['user_id'], 'auth.reset_requested', 'user', (int)$u['user_id'], 'Password reset requested');
 }
-ok(null, 'If an account exists for that email, a reset code has been sent.');
+ok(null, 'If an account exists for that email, a reset code has been sent.' . (hashir_enabled() ? ' Mosques on The Hashir: reset your password at ' . rtrim(HASHIR_URL, '/') . '/portal/forgot' : ''));

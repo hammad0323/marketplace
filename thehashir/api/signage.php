@@ -5,17 +5,15 @@
  *   GET  /api/signage/feed?venue=ID[&days=7]   Public JSON: profile, prayer times (today + next days),
  *                                              Jumu'ah, announcements, events & programs. Read-only, cacheable.
  *   GET  /api/signage/search?q=                Public JSON: find mosques/organizations by name or city (widget picker).
- *   POST /api/signage/verify                   Server-to-server, HMAC-signed with SIGNAGE_SECRET: checks a portal
- *                                              username/password and returns the venue. Used for "Sign in with The Hashir".
  *
- * Nothing here changes the database except migrating a legacy password to a hash after a successful
- * verify (same rule as the portal login, PASSWORD_MIGRATE_ON_LOGIN).
+ * Read-only. The signage system itself reads the Hashir database directly (logins via th_venue /
+ * th_admin_table, prayer_timings, …); these public endpoints are for other apps and partners.
  */
 $action = isset($seg[2]) ? $seg[2] : '';
 
 header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, X-Signature');
+header('Access-Control-Allow-Methods: GET, OPTIONS');
+header('Access-Control-Allow-Headers: Content-Type');
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(204);
     exit;
@@ -149,50 +147,6 @@ if ($action === 'search') {
     }
     header('Cache-Control: public, max-age=300');
     json_out(array('ok' => true, 'results' => $out));
-}
-
-if ($action === 'verify') {
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST' || SIGNAGE_SECRET === '') {
-        json_out(array('ok' => false, 'message' => 'Not available.'), 404);
-    }
-    $raw = (string)file_get_contents('php://input');
-    $sig = isset($_SERVER['HTTP_X_SIGNATURE']) ? (string)$_SERVER['HTTP_X_SIGNATURE'] : '';
-    if (strlen($raw) > 4000 || !hash_equals(hash_hmac('sha256', $raw, SIGNAGE_SECRET), $sig)) {
-        json_out(array('ok' => false, 'message' => 'Bad signature.'), 401);
-    }
-    $in = json_decode($raw, true);
-    if (!is_array($in) || empty($in['ts']) || abs(time() - (int)$in['ts']) > 300) {
-        json_out(array('ok' => false, 'message' => 'Request expired.'), 401);
-    }
-    $user = trim((string)(isset($in['username']) ? $in['username'] : ''));
-    $pass = (string)(isset($in['password']) ? $in['password'] : '');
-    $block = login_blocked_message('venue', $user);
-    if ($block !== '') {
-        json_out(array('ok' => false, 'message' => $block), 429);
-    }
-    $found = null;
-    foreach (db_all('SELECT venue_id, venue_title, role_id, username, password, email_address, verify_status FROM th_venue WHERE username = ? ORDER BY venue_id LIMIT 5', 's', array($user)) as $r) {
-        $c = password_check($pass, $r['password']);
-        if ($c[0]) {
-            $found = $r;
-            if ($c[1] && PASSWORD_MIGRATE_ON_LOGIN) {
-                db_exec('UPDATE th_venue SET password = ? WHERE venue_id = ?', 'si', array(password_make($pass), (int)$r['venue_id']));
-            }
-            break;
-        }
-    }
-    if (!$found) {
-        login_failed('venue', $user);
-        json_out(array('ok' => false, 'message' => 'The Hashir username or password is incorrect.'), 401);
-    }
-    login_succeeded('venue', $user);
-    log_activity('venue', (int)$found['venue_id'], 'signage.sign_in', 'venue', (int)$found['venue_id']);
-    $full = get_venue_any_public((int)$found['venue_id']);
-    json_out(array('ok' => true, 'venue' => array(
-        'id' => (int)$found['venue_id'], 'name' => trim($found['venue_title']), 'type' => (int)$found['role_id'] === 1 ? 'mosque' : 'organization',
-        'email' => filter_var(trim((string)$found['email_address']), FILTER_VALIDATE_EMAIL) ? trim($found['email_address']) : '',
-        'timezone' => $full ? venue_timezone($full) : DEFAULT_TIMEZONE, 'verified' => (int)$found['verify_status'] === 1,
-    )));
 }
 
 json_out(array('ok' => false, 'message' => 'Unknown endpoint.'), 404);

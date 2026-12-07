@@ -1121,7 +1121,7 @@
       if (bool(c.show_contact, false) && v.phone) lines.push(v.phone);
       if (bool(c.show_website, false) && v.website) lines.push(String(v.website).replace(/^https?:\/\//, '').replace(/\/$/, ''));
       return fit(h('div', { display: 'flex', alignItems: 'center', justifyContent: align, gap: '28px', color: col, fontFamily: fam(c.font_family), textAlign: c.align === 'center' ? 'center' : c.align === 'right' ? 'right' : 'left' },
-        logo, h('div', null, h('div', { fontSize: num(c.name_size, 64) + 'px', fontWeight: '800', lineHeight: '1.1' }, str(v.name)), ...lines.filter(Boolean).map((l) => h('div', { fontSize: Math.round(num(c.name_size, 64) * 0.45) + 'px', color: accent, marginTop: '6px' }, l)))),
+        logo, h('div', null, bool(c.show_name, true) ? h('div', { fontSize: num(c.name_size, 64) + 'px', fontWeight: '800', lineHeight: '1.1' }, str(v.name)) : null, ...lines.filter(Boolean).map((l) => h('div', { fontSize: Math.round(num(c.name_size, 64) * 0.45) + 'px', color: accent, marginTop: '6px' }, l)))),
         { ax: c.align === 'center' ? 0.5 : c.align === 'right' ? 1 : 0 });
     });
   };
