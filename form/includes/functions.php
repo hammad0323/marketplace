@@ -644,6 +644,13 @@ function design_defaults()
         'members_row_gap'     => '18',
         // field notes
         'textarea_height' => '120',
+        // input field colours
+        'input_bg'           => '#ffffff',
+        'input_text_color'   => '#1a1a1a',
+        'placeholder_color'  => '#9a9a9a',
+        'focus_color'        => '',        // empty = button / accent colour
+        'input_border_width' => '1',
+        'members_input_bg'   => '',        // empty = same as input background
         'note_size'   => '17',
         'note_weight' => '400',
         'note_style'  => 'normal',

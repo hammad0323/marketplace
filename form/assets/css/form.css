@@ -372,3 +372,30 @@ body.fb-embed .fb-form { --fb-padding: 4px; }
 .fb-repeater .fb-members-box.fb-members-edge { flex: none; width: auto; }
 .fb-add-outside.fb-rep-empty .fb-members-box,
 .fb-add-outside:has(.fb-rep-groups:empty) .fb-members-box:not(:has(.fb-rep-title)) { display: none; }
+
+/* ---------- input field colours (Form > Settings > Design) ---------- */
+.fb-form .fb-input,
+.fb-form .select2-container--default .select2-selection--single,
+.fb-form .select2-container--default .select2-selection--multiple,
+.fb-form .fb-pay-card {
+    background-color: var(--fb-input-bg, #fff);
+    color: var(--fb-input-text, #1a1a1a);
+    border-width: var(--fb-input-bw, 1px);
+    border-color: var(--fb-border, #d5d5d5);
+}
+.fb-form select.fb-input:not(.select2-hidden-accessible) { background-color: var(--fb-input-bg, #fff); }
+.fb-form .select2-container--default .select2-selection--single .select2-selection__rendered,
+.fb-form .select2-container--default .select2-selection--single .select2-selection__placeholder { color: var(--fb-input-text, #1a1a1a); }
+.fb-form .fb-input::placeholder { color: var(--fb-placeholder, #9a9a9a); }
+.fb-form .select2-container--default .select2-selection--single .select2-selection__arrow b { border-color: var(--fb-input-text, #444); }
+.fb-form .fb-input:focus,
+.fb-form .select2-container--focus .select2-selection,
+.fb-form .select2-container--open .select2-selection {
+    border-color: var(--fb-focus, #011E5B) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--fb-focus, #011E5B) 18%, transparent);
+}
+.fb-form .fb-members-box .fb-input,
+.fb-form .fb-members-box .select2-container--default .select2-selection--single,
+.fb-form .fb-members-box .select2-container--default .select2-selection--multiple { background-color: var(--fb-members-input-bg, var(--fb-input-bg, #fff)); }
+.fb-form .fb-pay-method input:checked + .fb-pay-card { background: var(--fb-primary, #011E5B); color: #fff; border-color: var(--fb-primary, #011E5B); }
+.fb-form .fb-pay-method:hover .fb-pay-card { border-color: var(--fb-focus, #011E5B); }

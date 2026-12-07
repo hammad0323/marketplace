@@ -242,6 +242,13 @@ function color_input($name, $label, $val)
           <?= color_input('note_color', 'Field note colour', $d['note_color']) ?>
           <?= color_input('required_color', 'Required * colour', $d['required_color']) ?>
           <?= color_input('heading_color', 'Heading colour', $d['heading_color']) ?>
+          <div class="col-12"><h3 class="h6 fw-bold mt-2 mb-0">Input field colours</h3><div class="form-text mt-0">Text boxes, dropdowns, textareas and payment cards.</div></div>
+          <?= color_input('input_bg', 'Field background', $d['input_bg']) ?>
+          <?= color_input('input_text_color', 'Field text colour', $d['input_text_color']) ?>
+          <?= color_input('placeholder_color', 'Placeholder text colour', $d['placeholder_color']) ?>
+          <?= color_input('focus_color', 'Border when typing (empty = accent colour)', $d['focus_color']) ?>
+          <?= color_input('members_input_bg', 'Field background in members box (empty = same)', $d['members_input_bg']) ?>
+          <div class="col-sm-6 col-lg-4"><label class="form-label small">Border thickness (px)</label><input class="form-control form-control-sm" type="number" min="0" max="6" name="design[input_border_width]" value="<?= e($d['input_border_width']) ?>"><div class="form-text">Border colour = "Input border colour" above. 0 = no border.</div></div>
           <div class="col-12"><h3 class="h6 fw-bold mt-2 mb-0">Fields &amp; spacing</h3></div>
           <div class="col-sm-6 col-lg-3"><label class="form-label small">Field height (px)</label><input class="form-control form-control-sm" type="number" min="30" max="120" name="design[field_height]" value="<?= e($d['field_height']) ?>"></div>
           <div class="col-sm-6 col-lg-3"><label class="form-label small">Field inner padding left/right (px)</label><input class="form-control form-control-sm" type="number" min="0" max="60" name="design[field_padding_x]" value="<?= e($d['field_padding_x']) ?>"></div>
