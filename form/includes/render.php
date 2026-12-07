@@ -124,10 +124,12 @@ function render_field(array $f, $key, $value = null, array $ctx = [])
                 . (!empty($c['max_date']) ? ' max="' . e($c['max_date']) . '"' : '') . '>';
             break;
         case 'textarea':
-            $html .= '<textarea class="fb-input fb-textarea" rows="' . max(2, (int) ($c['rows'] ?? 4)) . '"' . $common . '>' . e($sval) . '</textarea>';
+            $taH = (int) ($c['height'] ?? 0);
+            $html .= '<textarea class="fb-input fb-textarea" rows="' . max(2, (int) ($c['rows'] ?? 4)) . '"' . ($taH >= 40 ? ' style="height:' . $taH . 'px;min-height:' . $taH . 'px"' : '') . $common . '>' . e($sval) . '</textarea>';
             break;
         case 'richtext':
-            $html .= '<textarea class="fb-input fb-textarea fb-richtext" rows="6"' . $common . '>' . e($sval) . '</textarea>';
+            $taH = (int) ($c['height'] ?? 0);
+            $html .= '<textarea class="fb-input fb-textarea fb-richtext" rows="6"' . ($taH >= 80 ? ' data-height="' . $taH . '" style="height:' . $taH . 'px"' : '') . $common . '>' . e($sval) . '</textarea>';
             break;
         case 'file':
             $accept = implode(',', array_map(function ($x) {
@@ -442,6 +444,7 @@ function form_design_css(array $fs, $scope = '.fb-form')
         . '--fb-members-mb:' . $num($d['members_margin_bottom'] ?? 0, 0) . 'px;'
         . '--fb-members-radius:' . $num($d['members_radius'] ?? 0, 0) . 'px;'
         . '--fb-members-gap:' . $num($d['members_row_gap'] ?? 18, 18) . 'px;'
+        . '--fb-textarea-h:' . $num($d['textarea_height'] ?? 120, 120) . 'px;'
         . '--fb-note-fs:' . $num($d['note_size'] ?? 17, 17) . 'px;'
         . '--fb-note-weight:' . $weight($d['note_weight'] ?? '400', '400') . ';'
         . '--fb-note-style:' . (($d['note_style'] ?? 'normal') === 'italic' ? 'italic' : 'normal') . ';'

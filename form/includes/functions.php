@@ -643,6 +643,7 @@ function design_defaults()
         'members_radius'      => '0',
         'members_row_gap'     => '18',
         // field notes
+        'textarea_height' => '120',
         'note_size'   => '17',
         'note_weight' => '400',
         'note_style'  => 'normal',

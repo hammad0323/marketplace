@@ -295,6 +295,9 @@
         if (!isLayout && t !== 'hidden' && t !== 'payment') { g += inp('Required', 'config.required', !!c.required, { type: 'check' }); }
         if (t !== 'hidden') {
             g += inp('Field width', 'width', String(f.width || 100), { type: 'select', options: WIDTHS });
+            if (t === 'textarea' || t === 'richtext') {
+                g += inp('Height (px)', 'config.height', c.height || '', { type: 'number', ph: t === 'textarea' ? 'default from Design (120)' : '220', help: 'Height of the text box. Visitors can still drag the corner to make it bigger.' });
+            }
             g += inp('Always start on a new row', 'config.new_row', !!c.new_row, { type: 'check' });
         }
         if (!isLayout && t !== 'hidden' && t !== 'repeater') { g += inp('Hide label', 'config.hide_label', !!c.hide_label, { type: 'check' }); }

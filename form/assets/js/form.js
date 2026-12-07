@@ -353,7 +353,7 @@
         $scope.find('textarea.fb-richtext').each(function () {
             if (!this.id || window.tinymce.get(this.id)) { return; }
             window.tinymce.init({
-                target: this, menubar: false, branding: false, promotion: false, height: 220,
+                target: this, menubar: false, branding: false, promotion: false, height: parseInt($(this).data('height'), 10) || 220,
                 plugins: 'lists link autolink', toolbar: 'bold italic underline | bullist numlist | link | removeformat',
                 setup: function (ed) { ed.on('change keyup', function () { ed.save(); }); ed.on('init', queueHeight); }
             });
