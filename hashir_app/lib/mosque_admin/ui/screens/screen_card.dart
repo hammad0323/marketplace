@@ -1,0 +1,114 @@
+import 'package:flutter/material.dart';
+import '../../core/constants.dart';
+import '../../core/theme/app_theme.dart';
+import '../../models/screen_models.dart';
+
+class ScreenCard extends StatelessWidget {
+  final ScreenSummary screen;
+  final VoidCallback onEdit;
+  final VoidCallback onPreview;
+  final VoidCallback onDuplicate;
+  final VoidCallback onDelete;
+  final VoidCallback onRename;
+  final VoidCallback onToggleActive;
+
+  const ScreenCard({
+    super.key,
+    required this.screen,
+    required this.onEdit,
+    required this.onPreview,
+    required this.onDuplicate,
+    required this.onDelete,
+    required this.onRename,
+    required this.onToggleActive,
+  });
+
+  Color get _statusColor {
+    switch (screen.status) {
+      case 'published':
+        return DisplayColors.primary;
+      case 'draft':
+        return DisplayColors.warning;
+      default:
+        return DisplayColors.textMuted;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onEdit,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AspectRatio(
+              aspectRatio: 16 / 9,
+              child: Container(
+                color: DisplayColors.canvasDark,
+                child: screen.thumbnail != null && screen.thumbnail!.isNotEmpty
+                    ? Image.network(DisplayAppConfig.resolveMediaUrl(screen.thumbnail), fit: BoxFit.cover, errorBuilder: (_, __, ___) => const _PlaceholderThumb())
+                    : const _PlaceholderThumb(),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 8, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(screen.name, style: const TextStyle(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ),
+                      PopupMenuButton<String>(
+                        onSelected: (value) {
+                          switch (value) {
+                            case 'preview': onPreview(); break;
+                            case 'duplicate': onDuplicate(); break;
+                            case 'rename': onRename(); break;
+                            case 'toggle': onToggleActive(); break;
+                            case 'delete': onDelete(); break;
+                          }
+                        },
+                        itemBuilder: (_) => [
+                          const PopupMenuItem(value: 'preview', child: Text('Preview / View')),
+                          const PopupMenuItem(value: 'rename', child: Text('Rename')),
+                          const PopupMenuItem(value: 'duplicate', child: Text('Duplicate')),
+                          PopupMenuItem(value: 'toggle', child: Text(screen.status == 'published' ? 'Deactivate' : 'Activate')),
+                          const PopupMenuItem(value: 'delete', child: Text('Delete', style: TextStyle(color: DisplayColors.danger))),
+                        ],
+                      ),
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      Container(
+                        width: 8, height: 8,
+                        decoration: BoxDecoration(color: _statusColor, shape: BoxShape.circle),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(screen.status, style: TextStyle(color: _statusColor, fontSize: 12, fontWeight: FontWeight.w600)),
+                      const Spacer(),
+                      if (screen.templateName != null)
+                        Flexible(child: Text(screen.templateName!, style: const TextStyle(color: DisplayColors.textMuted, fontSize: 12), overflow: TextOverflow.ellipsis)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PlaceholderThumb extends StatelessWidget {
+  const _PlaceholderThumb();
+  @override
+  Widget build(BuildContext context) {
+    return const Center(child: Icon(Icons.tv_rounded, color: Colors.white24, size: 40));
+  }
+}
