@@ -19,8 +19,19 @@ $hash = $u['password_hash'] ?? '$2y$10$usesomesillystringfore7hnbRJHxXVLeakoG8K3
 $native = $u && password_verify($password, $hash) && !hashir_venue_of_user((int)$u['user_id']) && !hashir_admin_of_user((int)$u['user_id']);
 if (!$native) {
     // Hashir accounts: checked against th_admin_table / th_venue (the password lives only there)
-    $hu = hashir_try_login(trim((string)($in['email'] ?? $in['login'] ?? '')), $password);
-    if ($hu) { $u = $hu; $native = true; }
+    $isEmail = strpos($email, '@') !== false;
+    if (!hashir_enabled()) {
+        // A masjid username can only be checked once the server can read the Hashir database.
+        if (!$isEmail) fail('Masjid login is not set up on the signage server yet (Hashir database settings missing in config/config.local.php).', 503, 'HASHIR_NOT_CONFIGURED');
+    } else {
+        try {
+            $hu = hashir_try_login(trim((string)($in['email'] ?? $in['login'] ?? '')), $password);
+        } catch (Throwable $e) {
+            error_log('Hashir login: ' . $e->getMessage());
+            fail('The signage server could not reach the Hashir database. Check HASHIR_DB_* in config/config.local.php and the database user\'s permissions.', 503, 'HASHIR_DB_ERROR');
+        }
+        if (!empty($hu)) { $u = $hu; $native = true; }
+    }
 }
 if (!$native || !$u) {
     log_activity($u['user_id'] ?? null, 'auth.login_failed', 'user', $u['user_id'] ?? null, "Failed login for {$email}");

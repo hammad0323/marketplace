@@ -56,7 +56,8 @@ No password, e-mail or contact detail is copied. The name and time zone are refr
 4. **Signage database:** run `backend/database/migrations/2026_12_hashir_masjid.sql` in phpMyAdmin. It only inserts rows (widget types, templates, the *Masjid* plan) and is safe to run twice.
 5. **The Hashir `config/config.php`:** `SIGNAGE_URL` (the signage backend address) and `SIGNAGE_SECRET` (same secret). The portal then shows *Digital screens*.
 6. Upload `backend/`. Keep your `config/config.local.php`, `uploads/` and `.htaccess` on the server.
-7. **Flutter app:** build as before with `--dart-define=API_BASE_URL=https://YOUR-SIGNAGE-DOMAIN/backend`.
+7. **Check the set-up:** open `https://YOUR-SIGNAGE-DOMAIN/backend/api/hashir/status.php` in a browser. `next_step` says what is still missing.
+8. **Flutter app:** build as before with `--dart-define=API_BASE_URL=https://YOUR-SIGNAGE-DOMAIN/backend`.
 
 ## Tested locally (with your SQL exports)
 
