@@ -5,4 +5,4 @@ if (!empty($_SESSION['api_token'])) db_run('UPDATE th_signage_api_tokens SET rev
 $wasAdmin = !empty($_SESSION['admin']);
 $_SESSION = [];
 session_regenerate_id(true);
-header('Location: ' . hashir_site_url(($wasAdmin ? ADMIN_PATH : PORTAL_PATH) . '/login'));
+header('Location: ' . (SIGNAGE_IN_HASHIR_SITE ? hashir_site_url(($wasAdmin ? ADMIN_PATH : PORTAL_PATH) . '/login') : web_url('login.php')));

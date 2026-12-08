@@ -11,23 +11,50 @@
 
 $__local = is_file(__DIR__ . '/config.local.php') ? (array)require __DIR__ . '/config.local.php' : [];
 
-// Digital signage is part of The Hashir: one database, one configuration. The database login, site address,
-// media folder and password rules all come from The Hashir's config/config.php (signage tables are th_signage_*).
-// The Hashir works out its folder (/beta, or '' in the web root) from the script path; from inside /signage that
-// would point at the signage folder, so tell it where the site is.
-if (getenv('TH_BASE_PATH') === false && isset($_SERVER['SCRIPT_NAME']) && ($__p = strpos(str_replace('\\', '/', $_SERVER['SCRIPT_NAME']), '/signage/')) !== false) {
-    putenv('TH_BASE_PATH=' . substr(str_replace('\\', '/', $_SERVER['SCRIPT_NAME']), 0, $__p));
-}
-unset($__p);
-require_once dirname(__DIR__, 2) . '/config/config.php';
-$__thMedia = (defined('MEDIA_URL') && MEDIA_URL !== '') ? MEDIA_URL : SITE_URL;
-
 function cfg_value(string $key, $default, array $local)
 {
     if (array_key_exists($key, $local)) return $local[$key];
     $env = getenv($key);
     return ($env === false || $env === '') ? $default : $env;
 }
+
+// Two ways to run (decided automatically):
+//  * Inside the new Hashir website (its folder has app_portal/): The Hashir's config/config.php supplies the
+//    database login, site address, media folder and password rules, and mosques use the portal login.
+//  * Standalone, e.g. public_html/signage next to the current live site: set the Hashir database login in
+//    config/config.local.php (see config.local.example.php); mosques sign in on signage's own page with their
+//    th_venue username and password. Either way the tables are th_signage_* in The Hashir database.
+define('SIGNAGE_IN_HASHIR_SITE', is_file(dirname(__DIR__, 2) . '/app_portal/index.php') && is_file(dirname(__DIR__, 2) . '/config/config.php'));
+// Folder that contains /signage ('' in the web root, '/beta' …), used for the login cookie and links.
+if (getenv('TH_BASE_PATH') === false && isset($_SERVER['SCRIPT_NAME']) && ($__p = strpos(str_replace('\\', '/', $_SERVER['SCRIPT_NAME']), '/signage/')) !== false) {
+    putenv('TH_BASE_PATH=' . substr(str_replace('\\', '/', $_SERVER['SCRIPT_NAME']), 0, $__p));
+}
+unset($__p);
+if (SIGNAGE_IN_HASHIR_SITE) {
+    require_once dirname(__DIR__, 2) . '/config/config.php';
+} else {
+    $__sa = [
+        'DB_HOST' => 'localhost', 'DB_PORT' => '3306', 'DB_NAME' => 'u925768674_thehashir', 'DB_USER' => '', 'DB_PASS' => '',
+        'SITE_URL' => 'https://www.thehashir.com',  // The Hashir website (links, mosque profiles)
+        'MEDIA_URL' => '',                         // where images/venue-images … are served ('' = SITE_URL)
+        'MEDIA_DIR' => '',                         // folder that contains images/ ('' = DOCUMENT_ROOT); to copy old display images
+        'SIGNAGE_SECRET' => '',                    // 64 random characters: login tokens and signed media links
+        'MAIL_FROM' => 'no-reply@thehashir.com',
+        'SESSION_IDLE_MINUTES' => '120',
+        'PORTAL_PATH' => '/portal', 'ADMIN_PATH' => '/manage',
+        'HASHIR_FORGOT_URL' => 'https://www.thehashir.com/sign-in',   // where mosques reset a forgotten password
+        // 0 = never rewrite th_venue / th_admin_table passwords (your current site compares them as plain text).
+        // Only set 1 when every system that checks these passwords uses password_verify().
+        'PASSWORD_MIGRATE_ON_LOGIN' => '0',
+    ];
+    foreach ($__sa as $__k => $__v) {
+        if (!defined($__k)) define($__k, cfg_value($__k, $__v, $__local));
+    }
+    if (!defined('BASE_PATH')) define('BASE_PATH', getenv('TH_BASE_PATH') !== false ? rtrim((string)getenv('TH_BASE_PATH'), '/') : '');
+    unset($__sa, $__k, $__v);
+}
+$__thMedia = (defined('MEDIA_URL') && MEDIA_URL !== '') ? MEDIA_URL : SITE_URL;
+
 
 $__defaults = [
     'APP_ENV'          => 'development',          // development | production
@@ -54,7 +81,7 @@ $__defaults = [
     'HASHIR_ROOT_DIR'  => (defined('MEDIA_DIR') && MEDIA_DIR !== '') ? MEDIA_DIR : (string)($_SERVER['DOCUMENT_ROOT'] ?? ''), // to copy images of old display screens
     'HASHIR_PLAN_KEY'  => 'masjid',               // plan for mosque accounts
     'HASHIR_EMAIL_DOMAIN' => 'masjid.thehashir.com', // internal address of linking rows (no contact data is copied)
-    'HASHIR_PASSWORD_MIGRATE' => PASSWORD_MIGRATE_ON_LOGIN ? '1' : '0', // same rule as The Hashir website
+    'HASHIR_PASSWORD_MIGRATE' => (PASSWORD_MIGRATE_ON_LOGIN && PASSWORD_MIGRATE_ON_LOGIN !== '0') ? '1' : '0', // same rule as The Hashir website
     'HASHIR_DEFAULT_TIMEZONE' => 'America/Toronto',
 ];
 

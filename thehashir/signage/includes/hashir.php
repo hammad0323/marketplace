@@ -44,6 +44,7 @@ function hashir_sso_enabled(): bool
 /** Absolute URL of a page of The Hashir portal on this server (signage lives in the site's /signage folder). */
 function hashir_portal_url(string $path = ''): string
 {
+    if (!SIGNAGE_IN_HASHIR_SITE) return $path === 'forgot' ? HASHIR_FORGOT_URL : rtrim(SITE_URL, '/');
     $site = preg_replace('#/signage$#', '', rtrim(base_url(), '/'));
     return $site . PORTAL_PATH . ($path !== '' ? '/' . ltrim($path, '/') : '');
 }

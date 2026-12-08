@@ -6,7 +6,11 @@ $in = input();
 rate_limit('chpw:user:' . $u['user_id'], 10, 900);
 $current = (string)($in['current_password'] ?? '');
 $new = v_password($in, 'new_password');
-// Hashir accounts: the password is changed in th_venue / th_admin_table
+// Hashir accounts: the password is changed in th_venue / th_admin_table — but only where hashes are allowed there.
+// While the Hashir website still compares plain-text passwords, a hash written from here would lock the mosque out of it.
+if ((hashir_venue_of_user((int)$u['user_id']) || hashir_admin_of_user((int)$u['user_id'])) && HASHIR_PASSWORD_MIGRATE !== '1') {
+    fail('Please change your password on The Hashir website, so the same password keeps working there and here.', 409, 'CHANGE_ON_HASHIR');
+}
 $h = hashir_change_password((int)$u['user_id'], $current, $new);
 if ($h !== null) {
     if ($h !== true) fail($h, 400, 'VALIDATION', ['current_password' => 'Incorrect password']);

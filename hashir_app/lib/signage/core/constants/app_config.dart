@@ -8,7 +8,7 @@ class AppConfig {
   /// build with --dart-define=API_BASE_URL=https://www.thehashir.com/signage
   static const String apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://www.thehashir.com/beta/signage',
+    defaultValue: 'https://www.thehashir.com/signage',
   );
 
   static const String appName = String.fromEnvironment(

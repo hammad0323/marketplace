@@ -23,7 +23,7 @@ function web_page_start(string $title, string $active, array $user, array $opts 
     // The Hashir side of the menu: the mosque portal, or Super Admin for Hashir admins
     $venueId = hashir_venue_of_user((int)$user['user_id']);
     $hashirNav = [];
-    if ($venueId) {
+    if ($venueId && SIGNAGE_IN_HASHIR_SITE) {
         $isMosque = (int)($_SESSION['venue']['role_id'] ?? 1) === 1;
         $hashirNav = array_values(array_filter([
             ['dashboard', 'space_dashboard', 'Dashboard'], ['profile', 'mosque', 'Profile'],
@@ -32,7 +32,7 @@ function web_page_start(string $title, string $active, array $user, array $opts 
         ]));
         $hashirBase = PORTAL_PATH;
         $hashirLabel = 'Portal';
-    } elseif (hashir_admin_of_user((int)$user['user_id'])) {
+    } elseif (SIGNAGE_IN_HASHIR_SITE && hashir_admin_of_user((int)$user['user_id'])) {
         $hashirNav = [['dashboard', 'space_dashboard', 'Dashboard'], ['venues?type=mosque', 'mosque', 'Mosques'], ['prayer', 'schedule', 'Prayer times']];
         $hashirBase = ADMIN_PATH;
         $hashirLabel = 'Super Admin';

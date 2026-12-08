@@ -48,9 +48,10 @@ function web_asset(string $file): string
     return web_base() . '/web/assets/' . $file . '?v=' . $v;
 }
 
-/** URL of a page of The Hashir website (same server), e.g. hashir_site_url('/portal/dashboard'). */
+/** URL of a page of The Hashir website, e.g. hashir_site_url('/portal/dashboard'). */
 function hashir_site_url(string $path = ''): string
 {
+    if (!SIGNAGE_IN_HASHIR_SITE) return rtrim(SITE_URL, '/') . '/' . ltrim($path, '/');
     return BASE_PATH . '/' . ltrim($path, '/');
 }
 
@@ -71,10 +72,19 @@ function hashir_session_account(): ?array
 }
 
 /** Current signed-in user (fresh from DB), or null. Follows the Hashir session; validates the stored API token. */
-function web_user(): ?array
+function web_user(bool $fresh = false): ?array
 {
     static $u = false;
+    if ($fresh) $u = false;
     if ($u !== false) return $u;
+    // Standalone only: an existing signage e-mail account (not a Hashir account) signed in on web/login.php
+    if (!SIGNAGE_IN_HASHIR_SITE && !empty($_SESSION['signage_user']) && !empty($_SESSION['api_token'])) {
+        $row = db_one('SELECT u.*, r.role_key FROM th_signage_api_tokens t JOIN th_signage_users u ON u.user_id = t.user_id JOIN th_signage_roles r ON r.role_id = u.role_id
+                        WHERE t.token_hash = ? AND t.revoked_at IS NULL AND t.expires_at > UTC_TIMESTAMP()', [sha256($_SESSION['api_token'])]);
+        if ($row && (int)$row['user_id'] === (int)$_SESSION['signage_user'] && !user_account_problem($row)) return $u = $row;
+        $_SESSION = [];
+        return $u = null;
+    }
     $acct = hashir_session_account();
     if (!$acct) { unset($_SESSION['api_token']); return $u = null; }
     [$kind, $id] = $acct;
@@ -108,6 +118,7 @@ function web_user(): ?array
 function web_require_login(bool $admin = false): array
 {
     $u = web_user();
+    if (!$u && !SIGNAGE_IN_HASHIR_SITE) { header('Location: ' . web_url('login.php')); exit; }
     if (!$u) {
         $back = $_SERVER['REQUEST_URI'] ?? web_url('dashboard.php');
         if ($admin) { $_SESSION['after_login'] = $back; header('Location: ' . hashir_site_url(ADMIN_PATH . '/login')); }

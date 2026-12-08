@@ -30,6 +30,30 @@ Digital signage is part of The Hashir. There is no separate signage server or da
 
 Each Hashir account that opens Digital screens gets one row in `th_signage_users`, plus a `th_signage_user_settings` row (`hashir_venue_id` or `hashir_admin_id`). That row holds the account's screens, TVs and limits. It has a random password that can never be used to sign in. No password, e-mail or contact detail is copied.
 
+## Two ways to install
+- **Standalone (signage only), for the live site today:** upload just this folder to `public_html/signage`, next to your current website. It has its own sign-in page at `https://www.thehashir.com/signage/web/login.php`, and mosques sign in with their usual Hashir username and password. See *Standalone install* below.
+- **Inside the new Hashir website:** once the rebuilt website is live, this folder sits in its `signage/` folder and shares the portal login and menu. See *Install (once)*.
+
+The folder detects which mode it is in by itself: it runs integrated when `../app_portal/` and `../config/config.php` exist.
+
+## Standalone install
+1. **Back up** the database and files.
+2. Import the database, one of:
+   - `u925768674_thehashir_with_signage.sql`: your full Hashir database plus the signage tables and your migrated screens, for a new or empty database; or
+   - `th_signage_tables_only.sql`: only the new `th_signage_*` tables (with your migrated screens), for importing into the live Hashir database. It doesn't touch any existing table.
+3. Upload this folder to `public_html/signage` (keep `.htaccess`).
+4. Copy `config/config.local.example.php` to `config/config.local.php`, then fill in:
+   - the database name, user and password;
+   - `SIGNAGE_SECRET` (64 random characters).
+5. Copy the old creatifty `uploads/` folder into `signage/uploads/`, so existing media keeps working.
+6. Make `uploads/` and `logs/` writable (755 or 775).
+7. Open `https://www.thehashir.com/signage/api/hashir/status.php`. It should say "All set".
+8. Set up the cron jobs as in step 8 below (paths under `public_html/signage/cron/`).
+
+Notes:
+- **Passwords:** mosque passwords in `th_venue` are left exactly as they are, plain text included, so the website and app keep working. Changing a password from signage tells the mosque to change it on The Hashir website. Set `PASSWORD_MIGRATE_ON_LOGIN` to `'1'` only once the website accepts hashed passwords.
+- **Demo accounts:** the old display database had demo accounts with publicly known passwords (`admin@signage.local`, `aisha@demo.local`, `bilal@demo.local`, and deleted demo users). The supplied SQL files lock them. Give your real admins access through Super Admin (`th_admin_table`) instead.
+
 ## Install (once)
 1. **Back up** The Hashir database and files.
 2. Upload the website files including this `signage/` folder. Keep the `.htaccess` in `signage/`; it protects `config`, `includes`, `database`, `logs` and uploads.
@@ -44,15 +68,14 @@ Each Hashir account that opens Digital screens gets one row in `th_signage_users
    - Ids stay the same, so paired TVs and display codes keep working once the TVs point to the new address.
 5. In The Hashir `config/config.php`, set `SIGNAGE_SECRET` to 64 random characters. It signs login tokens and media links.
 6. Make `signage/uploads/` and `signage/logs/` writable (755 or 775).
-7. Open `https://www.thehashir.com/beta/signage/api/hashir/status.php`. `next_step` says what is still missing, or "All set".
+7. Open `https://www.thehashir.com/signage/api/hashir/status.php` (or `/beta/signage/...` while the new site is under /beta). `next_step` says what is still missing, or "All set".
 8. **Cron** (cPanel → Cron Jobs), optional but recommended:
    - `php /home/…/public_html/beta/signage/cron/mark_offline_devices.php` every 5 minutes;
    - `cleanup.php` daily;
    - `optimize_videos.php` every 10 minutes (needs ffmpeg).
-9. **Apps:** the Hashir app and the signage/TV app now connect to `https://www.thehashir.com/beta/signage`.
-   - When the new website moves from `/beta` to the web root, the address becomes `/signage`.
-   - Build both apps again with `--dart-define=API_BASE_URL=https://www.thehashir.com/signage`.
-   - Existing TVs must then be pointed to the new address.
+9. **Apps:** the Hashir app and the signage/TV app connect to `https://www.thehashir.com/signage`.
+   - For another address, build with `--dart-define=API_BASE_URL=https://your-domain/signage`.
+   - Existing TVs must be pointed to the new address.
 
 ## The old creatifty signage server
 Once the steps above work, the creatifty `seperate_display` server and its database are no longer used.
