@@ -45,7 +45,13 @@ duplicate whole blogs; SEO title, meta description, canonical, share image, noin
 ---
 
 ### Digital screens (signage)
-With `SIGNAGE_URL` and `SIGNAGE_SECRET` set, the portal shows **Digital screens**: mosques open Screen Studio with one click (single sign-on) and build TV screens with live prayer times, next-prayer countdown, Jumu'ah, announcements and events from their Hashir profile. The signage server reads this database directly (logins via `th_venue` / `th_admin_table`, prayer times from `prayer_timings`); nothing is copied. Public read-only endpoints for other apps: `/api/signage/feed?venue=ID`, `/api/signage/search?q=`. Full guide: [`../signage/README-HASHIR.md`](../signage/README-HASHIR.md).
+Digital signage is part of this website: the `signage/` folder, tables `th_signage_*` in this database (import `signage/database/install.sql` once), and the same login as the portal.
+- **Mosques:** a **Digital screens** card on the portal dashboard and an item in the portal menu. They build TV screens with live prayer times, the next-prayer countdown, Jumu'ah, announcements and events from their profile.
+- **Admins:** reach it from Super Admin → Digital screens.
+- **Setting:** `SIGNAGE_SECRET` in `config/config.php`.
+- **Public read-only endpoints for other apps:** `/api/signage/feed?venue=ID`, `/api/signage/search?q=`.
+
+Full guide: [`signage/README.md`](signage/README.md).
 
 ## 2. Folder structure
 

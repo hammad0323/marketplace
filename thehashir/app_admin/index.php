@@ -14,7 +14,7 @@ $page = isset($BO_SEG[0]) && $BO_SEG[0] !== '' ? $BO_SEG[0] : 'dashboard';
 $pages = array(
     'login', 'logout', 'forgot', 'reset', 'dashboard', 'approvals', 'venues', 'venue-edit', 'details', 'detail-edit',
     'announcements', 'locations', 'prayer', 'jummah', 'blogs', 'blog-edit', 'pages', 'page-edit', 'users', 'settings',
-    'subscribers', 'logs', 'account', 'api',
+    'subscribers', 'logs', 'account', 'api', 'signage',
 );
 if (!in_array($page, $pages, true) || count($BO_SEG) > 2) {
     http_response_code(404);

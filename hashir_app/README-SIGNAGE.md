@@ -21,11 +21,13 @@ Its old screens are not lost: the signage server converts them the first time a 
 - **Leaving:** the back arrow on the login page, *Profile → Back to The Hashir* inside signage, or the phone's Back button on the first signage page.
 
 ## Build
-The signage server address defaults to the one in your signage app (`lib/signage/core/constants/app_config.dart`). To use another:
+Digital screens run on The Hashir website itself (`/signage` folder, The Hashir database). The app connects to
+`https://www.thehashir.com/beta/signage` (`lib/signage/core/constants/app_config.dart`). When the new website moves
+from /beta to the web root:
 ```
-flutter build apk --dart-define=API_BASE_URL=https://YOUR-SIGNAGE-DOMAIN/backend
+flutter build apk --dart-define=API_BASE_URL=https://www.thehashir.com/signage
 ```
-The server needs the Hashir set-up from `signage/README-HASHIR.md` (Hashir DB connection + migration).
+Server set-up: `thehashir/signage/README.md`.
 
 Copy `lib/`, `test/` and `pubspec.yaml` into your full project, which has the `android/` and `ios/` folders, then run `flutter pub get`.
 The signage packages need the same platform settings as your signage app:

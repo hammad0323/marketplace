@@ -8,8 +8,8 @@ if ($id && !$v) {
     bo_redirect('admin', 'venues');
 }
 if ($v && isset($_GET['studio']) && signage_enabled() && admin_can('users')) {
-    log_me('signage.open_studio_as_venue', 'venue', $id);
-    header('Location: ' . signage_sso_url($id, 'dashboard.php', 'admin'), true, 302);
+    // Admins are super admins in digital screens: open this mosque's account there
+    header('Location: ' . signage_url('admin/users.php?q=' . rawurlencode('venue-' . $id . '@')), true, 302);
     exit;
 }
 if (is_post()) {
@@ -66,7 +66,7 @@ if ($id):
   <a class="btn btn-sm btn-light" href="<?= e(bo_url('admin', 'details?gc=3&venue=' . $id)) ?>"><i class="bi bi-hand-thumbs-up me-1"></i>Services (<?= isset($counts[3]) ? $counts[3] : 0 ?>)</a>
   <a class="btn btn-sm btn-light" href="<?= e(bo_url('admin', 'details?gc=1&venue=' . $id)) ?>"><i class="bi bi-calendar-event me-1"></i>Events (<?= isset($counts[1]) ? $counts[1] : 0 ?>)</a>
   <a class="btn btn-sm btn-light" href="<?= e(bo_url('admin', 'announcements?venue=' . $id)) ?>"><i class="bi bi-megaphone me-1"></i>Announcements</a>
-  <?php if (signage_enabled()): ?><a class="btn btn-sm btn-light" href="<?= e(ADMIN_SELF . '?id=' . $id . '&studio=1') ?>" target="_blank" rel="noopener"><i class="bi bi-tv me-1"></i>Screen Studio</a><?php endif; ?>
+  <?php if (signage_enabled()): ?><a class="btn btn-sm btn-light" href="<?= e(ADMIN_SELF . '?id=' . $id . '&studio=1') ?>" target="_blank" rel="noopener"><i class="bi bi-tv me-1"></i>Digital screens</a><?php endif; ?>
   <?php if ($isMosque): ?>
   <a class="btn btn-sm btn-light" href="<?= e(bo_url('admin', 'prayer?venue=' . $id)) ?>"><i class="bi bi-clock me-1"></i>Prayer times</a>
   <a class="btn btn-sm btn-light" href="<?= e(bo_url('admin', 'jummah?venue=' . $id)) ?>"><i class="bi bi-people me-1"></i>Jumu'ah</a>

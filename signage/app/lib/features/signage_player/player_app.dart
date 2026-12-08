@@ -171,7 +171,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   Text('Connect this display', style: TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w700)),
                 ]),
                 const SizedBox(height: 28),
-                const Text('1.  Open the Signal Signage app on your phone', style: TextStyle(color: Colors.white70, fontSize: 24)),
+                const Text('1.  Open the The Hashir app on your phone', style: TextStyle(color: Colors.white70, fontSize: 24)),
                 const Text('2.  Go to Devices → Add device', style: TextStyle(color: Colors.white70, fontSize: 24)),
                 const Text('3.  Enter this code:', style: TextStyle(color: Colors.white70, fontSize: 24)),
                 const SizedBox(height: 22),

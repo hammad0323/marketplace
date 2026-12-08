@@ -29,6 +29,7 @@ $jCurrent = (int)db_val('SELECT COUNT(*) FROM th_jummah_prayers WHERE venue_id =
 $jUntil = db_val('SELECT MAX(to_date) FROM th_jummah_prayers WHERE venue_id = ?', 'i', array($id));
 $activity = db_all("SELECT action, created_at, actor_type FROM th_display_audit_logs WHERE venue_id = ? OR (entity_type IN ('venue') AND entity_id = ?) ORDER BY id DESC LIMIT 8", 'ii', array($id, $id));
 $pendingProfile = pending_profile($id);
+$sg = signage_enabled() ? signage_counts($id) : null;
 bo_start('venue', 'Dashboard');
 ?>
 <div class="portal-hero mb-4">
@@ -74,6 +75,21 @@ bo_start('venue', 'Dashboard');
         <a class="btn btn-sm btn-outline-primary" href="<?= e(bo_url('venue', 'jummah')) ?>">Manage Jumu'ah</a>
       </div></div></div>
     </div>
+    <?php endif; ?>
+    <?php if ($sg !== null): ?>
+    <div class="card bo-card mb-4 signage-card"><div class="card-body">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <h2 class="h6 m-0"><i class="bi bi-tv me-1" aria-hidden="true"></i> Digital screens</h2>
+        <span class="small text-muted">Prayer times, Jumu'ah and announcements on your TVs — updated from this portal automatically.</span>
+      </div>
+      <div class="stat-tiles mb-3">
+        <a class="stat-tile" href="<?= e(signage_url('screens.php')) ?>"><i class="bi bi-display"></i><span class="v"><?= (int)$sg['screens'] ?></span><span class="l">Screens<?= $sg['screens'] ? ' · ' . (int)$sg['published'] . ' live' : '' ?></span></a>
+        <a class="stat-tile" href="<?= e(signage_url('playlists.php')) ?>"><i class="bi bi-collection-play"></i><span class="v"><?= (int)$sg['playlists'] ?></span><span class="l">Playlists</span></a>
+        <a class="stat-tile" href="<?= e(signage_url('displays.php')) ?>"><i class="bi bi-tv"></i><span class="v"><?= (int)$sg['tvs'] + (int)$sg['codes'] ?></span><span class="l">TVs &amp; display codes<?= $sg['tvs'] ? ' · ' . (int)$sg['tvs_online'] . ' online' : '' ?></span></a>
+      </div>
+      <a class="btn btn-sm btn-primary" href="<?= e(signage_url($sg['screens'] ? 'dashboard.php' : 'screens.php?new=1')) ?>"><i class="bi bi-<?= $sg['screens'] ? 'grid-1x2' : 'plus-lg' ?> me-1" aria-hidden="true"></i><?= $sg['screens'] ? 'Manage screens' : 'Create your first screen' ?></a>
+      <a class="btn btn-sm btn-outline-primary" href="<?= e(signage_url('displays.php')) ?>">Show on a TV</a>
+    </div></div>
     <?php endif; ?>
     <div class="row g-4">
       <div class="col-md-6"><div class="card bo-card h-100"><div class="card-header d-flex"><h2 class="h6 m-0">Upcoming events</h2><a class="ms-auto small" href="<?= e(bo_url('venue', 'detail-edit?gc=1')) ?>">Add</a></div>

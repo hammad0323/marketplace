@@ -20,6 +20,7 @@ function bo_nav($area)
             array('-', 'Prayer'),
             array('prayer', 'Prayer times', 'bi-clock', 'prayer'),
             array('jummah', 'Jumu\'ah', 'bi-people', 'prayer'),
+            array('signage', 'Digital screens', 'bi-tv', 'settings'),
             array('-', 'Content'),
             array('blogs', 'Blogs', 'bi-newspaper', 'blogs'),
             array('pages', 'Pages', 'bi-file-earmark-text', 'pages'),
@@ -370,40 +371,41 @@ function venues_by_ids_any($ids)
 }
 
 // ---------------------------------------------------------------------------
-// Digital signage single sign-on (Screen Studio)
+// Digital screens (the signage system in this site's /signage folder, tables th_signage_*)
 // ---------------------------------------------------------------------------
 function signage_enabled()
 {
-    return SIGNAGE_URL !== '' && strlen(SIGNAGE_SECRET) >= 32;
+    return is_file(__DIR__ . '/../signage/web/dashboard.php');
 }
 
-function b64url($s)
+/** URL of a page of the digital screens app, e.g. signage_url('screens.php'). Same login as the portal. */
+function signage_url($page = 'dashboard.php')
 {
-    return rtrim(strtr(base64_encode($s), '+/', '-_'), '=');
+    return url('/signage/web/' . ltrim($page, '/'));
 }
 
 /**
- * Signed, one-time, 2-minute link that opens Screen Studio signed in as the venue's linked signage account
- * (created on first use). $next: page inside the signage web app, e.g. 'screens.php'.
+ * Screens, published screens, playlists and TVs of a mosque/organization (for the portal dashboard).
+ * Null when the signage tables are not installed yet.
  */
-function signage_sso_url($venueId, $next = 'dashboard.php', $actor = 'venue')
+function signage_counts($venueId)
 {
-    $v = get_venue_any($venueId);
-    if (!$v) {
-        return '';
+    try {
+        $uid = (int)db_val("SELECT user_id FROM th_signage_user_settings WHERE setting_key = 'hashir_venue_id' AND setting_value = ? LIMIT 1", 's', array((string)(int)$venueId));
+        $out = array('screens' => 0, 'published' => 0, 'playlists' => 0, 'tvs' => 0, 'tvs_online' => 0, 'codes' => 0);
+        if (!$uid) {
+            return $out;
+        }
+        $r = db_one("SELECT COUNT(*) n, SUM(status = 'published') p FROM th_signage_screens WHERE user_id = ? AND deleted_at IS NULL", 'i', array($uid));
+        $out['screens'] = (int)$r['n'];
+        $out['published'] = (int)$r['p'];
+        $out['playlists'] = (int)db_val('SELECT COUNT(*) FROM th_signage_playlists WHERE user_id = ? AND deleted_at IS NULL', 'i', array($uid));
+        $r = db_one("SELECT COUNT(*) n, SUM(last_heartbeat > UTC_TIMESTAMP() - INTERVAL 3 MINUTE) o FROM th_signage_devices WHERE user_id = ? AND deleted_at IS NULL", 'i', array($uid));
+        $out['tvs'] = (int)$r['n'];
+        $out['tvs_online'] = (int)$r['o'];
+        $out['codes'] = (int)db_val('SELECT COUNT(*) FROM th_signage_display_codes WHERE user_id = ?', 'i', array($uid));
+        return $out;
+    } catch (Exception $e) {
+        return null;
     }
-    $payload = b64url(json_encode(array(
-        'v' => (int)$venueId,
-        'n' => trim((string)$v['venue_title']),
-        'e' => filter_var(trim((string)$v['email_address']), FILTER_VALIDATE_EMAIL) ? trim($v['email_address']) : '',
-        'tz' => venue_timezone($v),
-        't' => (int)$v['role_id'] === 1 ? 'mosque' : 'organization',
-        'by' => $actor,
-        'iat' => time(),
-        'exp' => time() + 120,
-        'nonce' => bin2hex(random_bytes(12)),
-        'next' => preg_match('#^[a-z0-9_\-/]+\.php(\?[A-Za-z0-9=&_\-]*)?$#', $next) ? $next : 'dashboard.php',
-    )));
-    $sig = b64url(hash_hmac('sha256', $payload, SIGNAGE_SECRET, true));
-    return SIGNAGE_URL . '/web/sso.php?token=' . $payload . '.' . $sig;
 }

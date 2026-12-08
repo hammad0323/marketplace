@@ -17,7 +17,7 @@ if (is_post()) {
             $to = isset($_SESSION['after_login']) ? $_SESSION['after_login'] : '';
             unset($_SESSION['after_login']);
             $base = url(ADMIN_PATH);
-            header('Location: ' . ($to !== '' && strpos($to, $base) === 0 ? $to : $base . '/dashboard'), true, 303);
+            header('Location: ' . ($to !== '' && (strpos($to, $base) === 0 || strpos($to, url('/signage/web/')) === 0) ? $to : $base . '/dashboard'), true, 303);
             exit;
         }
     }

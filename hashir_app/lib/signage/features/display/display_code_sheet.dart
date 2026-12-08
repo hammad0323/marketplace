@@ -146,7 +146,7 @@ class _DisplayCodeSheetState extends ConsumerState<_DisplayCodeSheet> {
           Text('How to show it', style: t.titleSmall),
           const SizedBox(height: 6),
           for (final s in const [
-            '1.  Install Signal Signage on the TV, TV box or tablet.',
+            '1.  Install The Hashir on the TV, TV box or tablet.',
             '2.  On the sign-in page, tap "Show Display".',
             '3.  Enter the code above. That\'s it — it updates automatically when you publish changes.',
           ])
