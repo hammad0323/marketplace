@@ -8,6 +8,7 @@ import '../templates/template_picker_screen.dart';
 import '../editor/screen_editor_screen.dart';
 import '../display/display_mode_screen.dart';
 import 'screen_card.dart';
+import 'connect_tv_sheet.dart';
 
 class ScreensListScreen extends StatefulWidget {
   const ScreensListScreen({super.key});
@@ -111,7 +112,7 @@ class _ScreensListScreenState extends State<ScreensListScreen> {
                   )
                 : GridView.builder(
                     padding: const EdgeInsets.all(16),
-                    gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 320, mainAxisSpacing: 16, crossAxisSpacing: 16, childAspectRatio: 0.95),
+                    gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 320, mainAxisSpacing: 16, crossAxisSpacing: 16, childAspectRatio: 0.85),
                     itemCount: provider.screens.length,
                     itemBuilder: (context, index) {
                       final screen = provider.screens[index];
@@ -123,6 +124,8 @@ class _ScreensListScreenState extends State<ScreensListScreen> {
                         onDelete: () => _confirmDelete(screen),
                         onRename: () => _rename(screen),
                         onToggleActive: () => _run(() => context.read<ScreensProvider>().toggleActive(screen)),
+                        onConnect: () => showConnectTvSheet(context, screen),
+                        onPublish: () => _run(() => context.read<ScreensProvider>().publish(screen.id), successMessage: 'Published to TVs.'),
                       );
                     },
                   ),

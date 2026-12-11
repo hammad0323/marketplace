@@ -50,12 +50,15 @@ class ScreensService {
     return data['id'];
   }
 
-  Future<void> update(int id, {String? name, ScreenConfiguration? configuration, String? status}) async {
+  /// Saves the screen. With `saveAsDraft` the design is stored but TVs keep
+  /// showing the published version until [publish] (or status 'published').
+  Future<void> update(int id, {String? name, ScreenConfiguration? configuration, String? status, bool saveAsDraft = false}) async {
     await api.post('update_screen.php', body: {
       'id': id,
       if (name != null) 'name': name,
       if (configuration != null) 'configuration': configuration.toJson(),
       if (status != null) 'status': status,
+      if (saveAsDraft) 'save_as_draft': true,
     });
   }
 
@@ -70,5 +73,26 @@ class ScreensService {
 
   Future<void> setStatus(int id, String status) async {
     await api.post('publish_screen.php', body: {'id': id, 'status': status});
+  }
+
+  /// Sends the saved design to every TV showing this screen.
+  Future<void> publish(int id) => setStatus(id, 'published');
+
+  /// Issues a new 6-digit pairing code (the old code/QR stops working;
+  /// TVs that are already connected keep playing).
+  Future<ScreenConnection> rotatePairingCode(int id) async {
+    final data = await api.post('screen_pairing.php', body: {'id': id});
+    return ScreenConnection.fromJson(data);
+  }
+
+  /// Displays (TVs/browsers) paired with this mosque's screens.
+  Future<List<Map<String, dynamic>>> devices() async {
+    final data = await api.get('devices.php');
+    return ((data['devices'] as List?) ?? []).map((d) => Map<String, dynamic>.from(d as Map)).toList();
+  }
+
+  /// Connects a TV that shows a claim code on its pairing screen.
+  Future<void> claimDevice({required String code, required int screenId, String? name}) async {
+    await api.post('devices.php', body: {'action': 'claim', 'code': code, 'screen_id': screenId, if (name != null && name.isNotEmpty) 'name': name});
   }
 }

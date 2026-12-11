@@ -215,8 +215,16 @@ class EditorProvider extends ChangeNotifier {
     isSaving = true;
     notifyListeners();
     try {
-      await services.screens
-          .update(screenId!, configuration: configuration, status: asStatus);
+      // "Save Draft" stores the design without changing what TVs show (and
+      // without taking a live screen off air). Autosave / "Apply" keep the
+      // app's existing behaviour: a published screen updates live.
+      final draft = asStatus == 'draft';
+      await services.screens.update(
+        screenId!,
+        configuration: configuration,
+        status: draft ? null : asStatus,
+        saveAsDraft: draft,
+      );
       isDirty = false;
       lastSavedAt = DateTime.now();
       return true;

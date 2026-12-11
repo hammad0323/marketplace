@@ -319,6 +319,13 @@ class ScreenSummary {
   final String createdAt;
   final String updatedAt;
 
+  /// Signage upgrade: every screen has a permanent public code/URL and a
+  /// rotatable 6-digit pairing code (shown as a QR code to connect TVs).
+  final ScreenConnection connection;
+  final bool hasUnpublishedChanges;
+  final int? publishedVersion;
+  final int widgetsCount;
+
   ScreenSummary({
     required this.id,
     required this.name,
@@ -329,6 +336,10 @@ class ScreenSummary {
     this.gridId,
     required this.createdAt,
     required this.updatedAt,
+    this.connection = const ScreenConnection(),
+    this.hasUnpublishedChanges = false,
+    this.publishedVersion,
+    this.widgetsCount = 0,
   });
 
   factory ScreenSummary.fromJson(Map<String, dynamic> json) => ScreenSummary(
@@ -345,6 +356,50 @@ class ScreenSummary {
         gridId: _asIntOrNull(json['grid_id']),
         createdAt: _asString(json['created_at']),
         updatedAt: _asString(json['updated_at']),
+        connection: ScreenConnection.fromJson(json),
+        hasUnpublishedChanges: _asBool(json['has_unpublished_changes'], false),
+        publishedVersion: _asIntOrNull(json['published_version']),
+        widgetsCount: _asInt(json['widgets_count']),
+      );
+}
+
+/// How a TV finds this screen: the permanent display URL
+/// (https://…/display/{screenCode}) and the pairing code/QR link.
+class ScreenConnection {
+  final String? screenCode;
+  final String? pairingCode;
+  final String? publicUrl;
+  final String? pairingUrl;
+  final int devicesCount;
+  final int onlineDevices;
+
+  const ScreenConnection({
+    this.screenCode,
+    this.pairingCode,
+    this.publicUrl,
+    this.pairingUrl,
+    this.devicesCount = 0,
+    this.onlineDevices = 0,
+  });
+
+  factory ScreenConnection.fromJson(Map<String, dynamic> json) => ScreenConnection(
+        screenCode: _asStringOrNull(json['screen_code']),
+        pairingCode: _asStringOrNull(json['pairing_code']),
+        publicUrl: _asStringOrNull(json['public_url']),
+        pairingUrl: _asStringOrNull(json['pairing_url']),
+        devicesCount: _asInt(json['devices_count']),
+        onlineDevices: _asInt(json['online_devices']),
+      );
+
+  bool get hasCode => screenCode != null && screenCode!.isNotEmpty;
+
+  ScreenConnection copyWith({String? pairingCode, String? pairingUrl}) => ScreenConnection(
+        screenCode: screenCode,
+        pairingCode: pairingCode ?? this.pairingCode,
+        publicUrl: publicUrl,
+        pairingUrl: pairingUrl ?? this.pairingUrl,
+        devicesCount: devicesCount,
+        onlineDevices: onlineDevices,
       );
 }
 
@@ -356,6 +411,8 @@ class ScreenDetail {
   final int? gridId;
   final int currentVersion;
   final ScreenConfiguration configuration;
+  final ScreenConnection connection;
+  final bool hasUnpublishedChanges;
 
   ScreenDetail({
     required this.id,
@@ -365,6 +422,8 @@ class ScreenDetail {
     this.gridId,
     required this.currentVersion,
     required this.configuration,
+    this.connection = const ScreenConnection(),
+    this.hasUnpublishedChanges = false,
   });
 
   factory ScreenDetail.fromJson(Map<String, dynamic> json) => ScreenDetail(
@@ -375,5 +434,7 @@ class ScreenDetail {
         gridId: _asIntOrNull(json['grid_id']),
         currentVersion: _asInt(json['current_version'], 1),
         configuration: ScreenConfiguration.fromJson(_asStringMap(json['configuration'])),
+        connection: ScreenConnection.fromJson(json),
+        hasUnpublishedChanges: _asBool(json['has_unpublished_changes'], false),
       );
 }

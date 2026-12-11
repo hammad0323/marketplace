@@ -32,6 +32,13 @@ if (array_key_exists('settings', $body)) {
 
 $status = $body['status'] ?? null;
 $draftOnly = filter_var($body['save_as_draft'] ?? false, FILTER_VALIDATE_BOOLEAN);
+// Older app versions send status "draft" with the design for "Save Draft"
+// (a bare status "draft" is still "Deactivate"). On a screen that
+// is live on TVs that means "save without publishing", not "take it off air".
+if ($status === 'draft' && array_key_exists('configuration', $body) && $row['status'] === 'published' && $row['published_configuration_json'] !== null) {
+    $status = null;
+    $draftOnly = true;
+}
 if ($status !== null) {
     if (!in_array($status, ['draft', 'published', 'inactive'], true)) {
         ds_error('Invalid status.', ['status' => 'draft|published|inactive'], 422);

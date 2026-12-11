@@ -29,6 +29,11 @@ class CanvasView extends StatelessWidget {
   final String? selectedAreaKey;
   final void Function(String areaKey)? onSelectArea;
 
+  /// Display mode only: widgets currently hidden by playback rotation or
+  /// schedules (see PlaybackCanvas). They stay mounted and fade out, so
+  /// videos and images don't reload every time their turn comes round.
+  final Set<String> hiddenWidgetIds;
+
   const CanvasView({
     super.key,
     required this.configuration,
@@ -39,6 +44,7 @@ class CanvasView extends StatelessWidget {
     this.onGeometryChange,
     this.selectedAreaKey,
     this.onSelectArea,
+    this.hiddenWidgetIds = const {},
   });
 
   @override
@@ -161,6 +167,7 @@ class CanvasView extends StatelessWidget {
                         },
                         onGeometryChange: onGeometryChange,
                         renderContext: scaledRenderContext,
+                        hidden: !editable && hiddenWidgetIds.contains(w.id),
                       ),
                   ],
                 );
@@ -195,6 +202,7 @@ class _PositionedWidget extends StatefulWidget {
   final void Function(String id)? onSelect;
   final void Function(String id, {double? x, double? y, double? w, double? h})? onGeometryChange;
   final WidgetRenderContext renderContext;
+  final bool hidden;
 
   const _PositionedWidget({
     required this.widgetInstance,
@@ -207,6 +215,7 @@ class _PositionedWidget extends StatefulWidget {
     required this.onSelect,
     required this.onGeometryChange,
     required this.renderContext,
+    this.hidden = false,
   });
 
   @override
@@ -275,6 +284,29 @@ class _PositionedWidgetState extends State<_PositionedWidget> {
     Widget content = ClipRect(child: WidgetRenderer(instance: widgetInstance, context_: widget.renderContext));
 
     if (!editable) {
+      final anim = '${widgetInstance.properties['animation'] ?? 'fade'}';
+      final hidden = widget.hidden;
+      final d = anim == 'none' ? Duration.zero : const Duration(milliseconds: 600);
+      content = IgnorePointer(
+        ignoring: hidden,
+        child: AnimatedOpacity(
+          opacity: hidden ? 0 : 1,
+          duration: d,
+          curve: Curves.easeInOut,
+          child: AnimatedSlide(
+            offset: !hidden
+                ? Offset.zero
+                : anim == 'slide_up'
+                    ? const Offset(0, 0.06)
+                    : anim == 'slide_left'
+                        ? const Offset(0.06, 0)
+                        : Offset.zero,
+            duration: d,
+            curve: Curves.easeOut,
+            child: AnimatedScale(scale: hidden && anim == 'zoom' ? 0.94 : 1, duration: d, curve: Curves.easeOut, child: content),
+          ),
+        ),
+      );
       return AnimatedPositioned(
         duration: const Duration(milliseconds: 120),
         curve: Curves.easeOut,

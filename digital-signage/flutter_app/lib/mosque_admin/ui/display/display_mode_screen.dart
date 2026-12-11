@@ -9,7 +9,8 @@ import '../../models/catalog_models.dart';
 import '../../models/prayer_models.dart';
 import '../../models/screen_models.dart';
 import '../../models/venue_models.dart';
-import '../editor/canvas/canvas_view.dart';
+import '../../models/venue_bundle.dart';
+import 'playback_canvas.dart';
 import '../editor/canvas/render_context.dart';
 
 /// The actual mosque signage — true full-screen landscape, no chrome (spec
@@ -48,6 +49,7 @@ class _DisplayModeScreenState extends State<DisplayModeScreen> {
   PrayerTimes? _prayerTimes;
   List<JummahSlot>? _jummah;
   VenueProfile? _profile;
+  VenueBundle? _venue;
   Map<String, Map<String, Map<String, dynamic>>> _designDefaults = {};
   String? _error;
   Timer? _refreshTimer;
@@ -83,8 +85,15 @@ class _DisplayModeScreenState extends State<DisplayModeScreen> {
         services.profile.get(),
         services.catalog.allDesigns(),
       ]);
+      // Events, programs, services, announcements and the next days' prayer
+      // times for the new mosque widgets. Optional: older servers lack it.
+      VenueBundle? venue;
+      try {
+        venue = await services.prayer.bundle();
+      } catch (_) {}
       if (!mounted) return;
       setState(() {
+        _venue = venue ?? _venue;
         _screen = results[0] as ScreenDetail;
         _prayerTimes = results[1] as PrayerTimes;
         _jummah = results[2] as List<JummahSlot>;
@@ -102,7 +111,11 @@ class _DisplayModeScreenState extends State<DisplayModeScreen> {
     try {
       final prayerTimes = await services.prayer.today();
       final jummah = await services.prayer.jummah();
-      if (mounted) setState(() { _prayerTimes = prayerTimes; _jummah = jummah; });
+      VenueBundle? venue;
+      try {
+        venue = await services.prayer.bundle();
+      } catch (_) {}
+      if (mounted) setState(() { _prayerTimes = prayerTimes; _jummah = jummah; _venue = venue ?? _venue; });
     } catch (_) {
       // Silent — keep showing the last-known (cached) values rather than
       // interrupting the display with an error (spec §32).
@@ -195,7 +208,8 @@ class _DisplayModeScreenState extends State<DisplayModeScreen> {
     }
 
     final renderContext = WidgetRenderContext(
-      prayerTimes: _prayerTimes,
+      prayerTimes: _venue?.prayerFor(DateTime.now()) ?? _prayerTimes,
+      venue: _venue,
       jummah: _jummah,
       profile: _profile,
       venueLogoUrl: _profile?.profileImage,
@@ -204,10 +218,9 @@ class _DisplayModeScreenState extends State<DisplayModeScreen> {
     );
 
     return Center(
-      child: CanvasView(
+      child: PlaybackCanvas(
         configuration: _screen!.configuration,
         renderContext: renderContext,
-        editable: false,
       ),
     );
   }

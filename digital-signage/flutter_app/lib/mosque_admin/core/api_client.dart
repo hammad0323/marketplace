@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
@@ -60,6 +61,10 @@ class DisplayApiClient {
       return _handle(resp);
     } on SocketException {
       throw DisplayApiOfflineException();
+    } on TimeoutException {
+      throw DisplayApiOfflineException('The server took too long to respond.');
+    } on http.ClientException {
+      throw DisplayApiOfflineException();
     }
   }
 
@@ -70,6 +75,10 @@ class DisplayApiClient {
           .timeout(const Duration(seconds: 20));
       return _handle(resp);
     } on SocketException {
+      throw DisplayApiOfflineException();
+    } on TimeoutException {
+      throw DisplayApiOfflineException('The server took too long to respond.');
+    } on http.ClientException {
       throw DisplayApiOfflineException();
     }
   }
@@ -108,12 +117,21 @@ class DisplayApiClient {
 
     final success = body['success'] == true;
     if (!success) {
+      // `errors` is a list, but tolerate an object ({field: message}) too.
+      final rawErrors = body['errors'];
+      final errors = rawErrors is List
+          ? rawErrors
+          : rawErrors is Map
+              ? rawErrors.entries.map((e) => {'field': e.key, 'message': e.value}).toList()
+              : const <dynamic>[];
       throw DisplayApiException(
-        (body['message'] as String?) ?? 'Something went wrong.',
+        body['message']?.toString() ?? 'Something went wrong.',
         resp.statusCode,
-        (body['errors'] as List<dynamic>?) ?? const [],
+        errors,
       );
     }
-    return (body['data'] as Map<String, dynamic>?) ?? {};
+    // An empty PHP array can arrive as [] instead of {}.
+    final data = body['data'];
+    return data is Map<String, dynamic> ? data : (data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{});
   }
 }

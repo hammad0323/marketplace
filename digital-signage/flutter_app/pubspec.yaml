@@ -48,6 +48,7 @@ dependencies:
   flutter_colorpicker: ^1.1.0
   image_picker: ^1.2.4
   video_player: ^2.14.1
+  qr_flutter: ^4.1.0
 
   # Local (device-scheduled, NOT Firebase/push) prayer-time notifications —
   # fire at each prayer's azan time even if the app isn't open, without any

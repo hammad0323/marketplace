@@ -67,6 +67,18 @@ class ScreensProvider extends ChangeNotifier {
     }
   }
 
+  Future<bool> publish(int id) async {
+    try {
+      await services.screens.publish(id);
+      await loadAll();
+      return true;
+    } catch (e) {
+      error = e.toString();
+      notifyListeners();
+      return false;
+    }
+  }
+
   Future<bool> renameScreen(int id, String name) async {
     try {
       await services.screens.update(id, name: name);

@@ -1,6 +1,7 @@
 import '../../../models/catalog_models.dart';
 import '../../../models/prayer_models.dart';
 import '../../../models/venue_models.dart';
+import '../../../models/venue_bundle.dart';
 
 /// Everything a widget might need to render its *dynamic* content (spec §31
 /// — clock/prayer/jummah/mosque data always comes from here, never from the
@@ -13,6 +14,11 @@ class WidgetRenderContext {
   final String? venueLogoUrl;
   final String? venueName;
   final bool isEditorPreview;
+
+  /// Announcements, events, programs, services and several days of prayer
+  /// times (venue_data.php / the player manifest). Optional: widgets that
+  /// need it show a placeholder when it is missing.
+  final VenueBundle? venue;
 
   /// widgetType -> designKey -> that design's default `properties` overrides,
   /// built from CatalogService.allDesigns(). Applied beneath a widget
@@ -42,6 +48,7 @@ class WidgetRenderContext {
     this.isEditorPreview = false,
     this.designDefaults = const {},
     this.canvasScale = 1.0,
+    this.venue,
   });
 
   WidgetRenderContext withCanvasScale(double scale) => WidgetRenderContext(
@@ -53,6 +60,7 @@ class WidgetRenderContext {
         isEditorPreview: isEditorPreview,
         designDefaults: designDefaults,
         canvasScale: scale,
+        venue: venue,
       );
 
   Map<String, dynamic> designDefaultsFor(String widgetType, String designKey) {

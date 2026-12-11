@@ -191,6 +191,9 @@ class _PropertiesPanelState extends State<PropertiesPanel> {
                 ],
 
                 const Divider(height: 32),
+                ..._playbackSection(context, editor, props),
+
+                const Divider(height: 32),
                 const _SectionLabel('Position (% of area)'),
                 _numberRow('X', widget.selected.x, (v) => editor.updateWidgetGeometry(widget.selected.id, x: v)),
                 _numberRow('Y', widget.selected.y, (v) => editor.updateWidgetGeometry(widget.selected.id, y: v)),
@@ -257,6 +260,17 @@ class _PropertiesPanelState extends State<PropertiesPanel> {
           onChanged: set,
           maxLines: 4,
           decoration: const InputDecoration(isDense: true),
+        );
+      case 'rich_text':
+        return TextFormField(
+          initialValue: propString(props, field.key, ''),
+          onChanged: set,
+          maxLines: 6,
+          decoration: const InputDecoration(
+            isDense: true,
+            helperText: 'Basic formatting: <b>bold</b>, <i>italic</i>, <br> for a new line',
+            helperMaxLines: 2,
+          ),
         );
       case 'number':
         return TextFormField(
@@ -414,6 +428,107 @@ class _PropertiesPanelState extends State<PropertiesPanel> {
       default:
         return const SizedBox.shrink();
     }
+  }
+
+  static const _timeFormatTypes = {'clock', 'date_time', 'prayer_times', 'next_prayer', 'jummah'};
+  static const _dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+  /// Same playback options as the web Display Manager: how long the widget
+  /// shows when it shares its zone with others, how it appears, and on which
+  /// days / hours it is shown at all.
+  List<Widget> _playbackSection(BuildContext context, EditorProvider editor, Map<String, dynamic> props) {
+    final id = widget.selected.id;
+    final type = widget.selected.type;
+    final animation = propString(props, 'animation', 'fade');
+    final days = ((props['schedule_days'] as List?) ?? const []).map((e) => int.tryParse(e.toString()) ?? -1).where((d) => d >= 0 && d <= 6).toSet();
+    final start = propString(props, 'schedule_start', '');
+    final end = propString(props, 'schedule_end', '');
+
+    Future<void> pickTime(String key, String current) async {
+      final parts = current.split(':');
+      final initial = parts.length == 2
+          ? TimeOfDay(hour: int.tryParse(parts[0]) ?? 0, minute: int.tryParse(parts[1]) ?? 0)
+          : const TimeOfDay(hour: 9, minute: 0);
+      final picked = await showTimePicker(context: context, initialTime: initial);
+      if (picked == null) return;
+      final hh = picked.hour.toString().padLeft(2, '0');
+      final mm = picked.minute.toString().padLeft(2, '0');
+      editor.updateWidgetProperty(id, key, '$hh:$mm');
+    }
+
+    return [
+      const _SectionLabel('Playback'),
+      _sliderRow('Show for (s)', propDouble(props, 'duration_seconds', 10), 3, 120,
+          (v) => editor.updateWidgetProperty(id, 'duration_seconds', v.roundToDouble())),
+      const Text('Used when several widgets share one zone: they take turns.',
+          style: TextStyle(fontSize: 11, color: DisplayColors.textMuted)),
+      const SizedBox(height: 8),
+      DropdownButtonFormField<String>(
+        value: const ['fade', 'slide_up', 'slide_left', 'zoom', 'none'].contains(animation) ? animation : 'fade',
+        decoration: const InputDecoration(labelText: 'Animation'),
+        items: const [
+          DropdownMenuItem(value: 'fade', child: Text('Fade')),
+          DropdownMenuItem(value: 'slide_up', child: Text('Slide up')),
+          DropdownMenuItem(value: 'slide_left', child: Text('Slide left')),
+          DropdownMenuItem(value: 'zoom', child: Text('Zoom')),
+          DropdownMenuItem(value: 'none', child: Text('None')),
+        ],
+        onChanged: (v) => editor.updateWidgetProperty(id, 'animation', v),
+      ),
+      const SizedBox(height: 12),
+      const Text('Show on (none selected = every day)', style: TextStyle(fontSize: 12)),
+      Wrap(
+        spacing: 4,
+        children: [
+          for (int d = 0; d < 7; d++)
+            FilterChip(
+              label: Text(_dayNames[d], style: const TextStyle(fontSize: 11)),
+              selected: days.contains(d),
+              onSelected: (on) {
+                final next = {...days};
+                on ? next.add(d) : next.remove(d);
+                editor.updateWidgetProperty(id, 'schedule_days', (next.toList()..sort()));
+              },
+            ),
+        ],
+      ),
+      Row(
+        children: [
+          Expanded(child: OutlinedButton(onPressed: () => pickTime('schedule_start', start), child: Text(start.isEmpty ? 'From' : 'From $start'))),
+          const SizedBox(width: 6),
+          Expanded(child: OutlinedButton(onPressed: () => pickTime('schedule_end', end), child: Text(end.isEmpty ? 'Until' : 'Until $end'))),
+          if (start.isNotEmpty || end.isNotEmpty)
+            IconButton(
+              tooltip: 'All day',
+              icon: const Icon(Icons.close, size: 16),
+              onPressed: () {
+                editor.updateWidgetProperty(id, 'schedule_start', '');
+                editor.updateWidgetProperty(id, 'schedule_end', '');
+              },
+            ),
+        ],
+      ),
+      if (_timeFormatTypes.contains(type)) ...[
+        const SizedBox(height: 12),
+        DropdownButtonFormField<String>(
+          value: const ['12', '12ampm', '24'].contains(propString(props, 'time_format', '12')) ? propString(props, 'time_format', '12') : '12',
+          decoration: const InputDecoration(labelText: 'Time format'),
+          items: const [
+            DropdownMenuItem(value: '12', child: Text('12-hour (5:30)')),
+            DropdownMenuItem(value: '12ampm', child: Text('12-hour with AM/PM')),
+            DropdownMenuItem(value: '24', child: Text('24-hour (17:30)')),
+          ],
+          onChanged: (v) => editor.updateWidgetProperty(id, 'time_format', v),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          title: const Text('Grow text to fill the box'),
+          value: propBool(props, 'auto_fit', true),
+          onChanged: (v) => editor.updateWidgetProperty(id, 'auto_fit', v),
+        ),
+      ],
+    ];
   }
 
   Widget _numberRow(String label, double value, void Function(double) onChanged) {

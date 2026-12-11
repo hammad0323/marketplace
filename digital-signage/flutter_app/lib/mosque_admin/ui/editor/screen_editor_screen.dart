@@ -7,6 +7,7 @@ import '../../models/catalog_models.dart';
 import '../../models/prayer_models.dart';
 import '../../models/screen_models.dart';
 import '../../models/venue_models.dart';
+import '../../models/venue_bundle.dart';
 import '../../state/editor_provider.dart';
 import 'package:hashir_app/ui/common/loading_view.dart';
 import '../display/display_mode_screen.dart';
@@ -33,6 +34,7 @@ class _ScreenEditorScreenState extends State<ScreenEditorScreen> {
   PrayerTimes? _prayerTimes;
   List<JummahSlot>? _jummah;
   VenueProfile? _profile;
+  VenueBundle? _venue;
   Map<String, Map<String, Map<String, dynamic>>> _designDefaults = {};
   bool _loading = true;
   String? _error;
@@ -70,6 +72,11 @@ class _ScreenEditorScreenState extends State<ScreenEditorScreen> {
       _jummah = results[3] as List<JummahSlot>;
       _profile = results[4] as VenueProfile;
       _designDefaults = WidgetRenderContext.buildDesignDefaults(results[5] as List<WidgetDesignOption>);
+      // Events, programs, services, announcements and multi-day prayer times
+      // for the new mosque widgets. Optional: older servers don't have it.
+      try {
+        _venue = await services.prayer.bundle();
+      } catch (_) {}
     } catch (e) {
       _error = e.toString();
     } finally {
@@ -141,6 +148,7 @@ class _ScreenEditorScreenState extends State<ScreenEditorScreen> {
                 venueName: _profile?.venueTitle,
                 isEditorPreview: true,
                 designDefaults: _designDefaults,
+                venue: _venue,
               );
               final selected = editor.selectedWidget;
               final selectedDef = selected == null ? null : _findWidgetDefinition(selected.type);

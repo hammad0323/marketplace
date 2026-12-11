@@ -7,7 +7,8 @@ function ds_success($data = [], string $message = '', int $httpCode = 200): void
     echo json_encode([
         'success' => true,
         'message' => $message,
-        'data' => $data,
+        // The mobile app reads `data` as a JSON object: never send [] for it.
+        'data' => $data === [] ? (object) [] : $data,
     ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION);
     exit;
 }
@@ -19,9 +20,23 @@ function ds_error(string $message, array $errors = [], int $httpCode = 400): voi
         'success' => false,
         'message' => $message,
         'data' => null,
-        'errors' => $errors,
+        // The mobile app reads `errors` as a JSON list: field errors are sent
+        // as [{"field": "...", "message": "..."}].
+        'errors' => ds_error_list($errors),
     ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     exit;
+}
+
+function ds_error_list(array $errors): array
+{
+    if ($errors === [] || array_keys($errors) === range(0, count($errors) - 1)) {
+        return array_values($errors);
+    }
+    $out = [];
+    foreach ($errors as $field => $msg) {
+        $out[] = ['field' => (string) $field, 'message' => is_scalar($msg) ? (string) $msg : json_encode($msg)];
+    }
+    return $out;
 }
 
 /** JSON request body as an array ([] when empty or invalid). */

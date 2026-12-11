@@ -10,6 +10,7 @@ import 'carousel_widget.dart';
 import 'video_widget.dart';
 import 'ticker_widget.dart';
 import 'text_carousel_widget.dart';
+import 'signage_widgets.dart';
 
 /// Turns one WidgetInstance + live data into pixels. Used by BOTH the editor
 /// canvas (live preview, spec §20) and the full-screen DisplayModeScreen —
@@ -35,8 +36,15 @@ class WidgetRenderer extends StatelessWidget {
     'prayer_times',
     'jummah',
     'mosque_info',
-    'announcement'
+    'announcement',
+    'date_time',
+    'next_prayer',
   };
+
+  /// Information widgets grow to fill their box on large screens (signage
+  /// upgrade) unless the widget turns `auto_fit` off — then they only
+  /// shrink, as before. Matches the web/TV renderer.
+  static const _autoFitTypes = {'clock', 'date_time', 'prayer_times', 'next_prayer', 'jummah'};
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +63,8 @@ class WidgetRenderer extends StatelessWidget {
       // (spec §17 lets any widget be freely resized) — scale the content
       // down to fit rather than overflowing the box (never scales *up*
       // past natural size, so a tiny box just shows smaller text).
-      content = Center(child: FittedBox(fit: BoxFit.scaleDown, child: content));
+      final grow = _autoFitTypes.contains(instance.type) && propBool(props, 'auto_fit', true);
+      content = Center(child: FittedBox(fit: grow ? BoxFit.contain : BoxFit.scaleDown, child: content));
     }
 
     final padding = propDouble(props, 'padding', 0);
@@ -112,6 +121,29 @@ class WidgetRenderer extends StatelessWidget {
         return _buildTicker(props);
       case 'text_carousel':
         return _buildTextCarousel(props);
+      case 'rich_text':
+        return _buildRichText(props);
+      case 'date_time':
+        return DateTimeView(
+          props: props,
+          style: _fontStyle(props, defaultSize: 36),
+          venue: context_.venue,
+          today: context_.prayerTimes,
+          inline: instance.designKey == 'inline',
+        );
+      case 'next_prayer':
+        return NextPrayerView(
+          props: props,
+          style: _fontStyle(props, defaultSize: 40),
+          venue: context_.venue,
+          today: context_.prayerTimes,
+          design: instance.designKey,
+        );
+      case 'mosque_announcements':
+      case 'programs':
+      case 'events':
+      case 'services':
+        return _buildFeed(props);
       default:
         return Center(
             child: Text('Unknown widget: ${instance.type}',
@@ -326,14 +358,14 @@ class WidgetRenderer extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(pt[key]!.azan!,
+                  Text(_t(pt[key]!.azan),
                       style: style.copyWith(
                           fontWeight: key == nextKey
                               ? FontWeight.w800
                               : style.fontWeight)),
                   if (showIqama && !isBlankTime(pt[key]?.iqama)) ...[
                     const SizedBox(width: 12),
-                    Text('(${pt[key]!.iqama})',
+                    Text('(${_t(pt[key]!.iqama)})',
                         style: style.copyWith(
                             fontSize: (style.fontSize ?? 24) * 0.75,
                             color: Colors.white70)),
@@ -372,12 +404,12 @@ class WidgetRenderer extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                       letterSpacing: 1.5)),
               const SizedBox(height: 4),
-              Text(pt[heroKey]!.azan!,
+              Text(_t(pt[heroKey]!.azan),
                   style: style.copyWith(
                       fontSize: (style.fontSize ?? 24) * 1.4,
                       fontWeight: FontWeight.w800)),
               if (showIqama && !isBlankTime(pt[heroKey]?.iqama))
-                Text('Iqama ${pt[heroKey]!.iqama}',
+                Text('Iqama ${_t(pt[heroKey]!.iqama)}',
                     style: style.copyWith(
                         fontSize: (style.fontSize ?? 24) * 0.6,
                         color: accent.withOpacity(0.75))),
@@ -435,13 +467,13 @@ class WidgetRenderer extends StatelessWidget {
                   letterSpacing: 1),
               textAlign: TextAlign.center),
           const SizedBox(height: 6),
-          Text(pt[key]!.azan!,
+          Text(_t(pt[key]!.azan),
               style: style.copyWith(
                   fontSize: (style.fontSize ?? 24) * (highlighted ? 0.8 : 0.7),
                   fontWeight: highlighted ? FontWeight.w800 : style.fontWeight),
               textAlign: TextAlign.center),
           if (showIqama && !isBlankTime(pt[key]?.iqama))
-            Text('Iqama ${pt[key]!.iqama}',
+            Text('Iqama ${_t(pt[key]!.iqama)}',
                 style: style.copyWith(
                     fontSize: (style.fontSize ?? 24) * 0.4,
                     color: accent.withOpacity(0.7)),
@@ -473,7 +505,7 @@ class WidgetRenderer extends StatelessWidget {
                       fontSize: (style.fontSize ?? 22) * 0.4,
                       letterSpacing: 1,
                       color: (style.color ?? Colors.white).withOpacity(0.6))),
-              Text(pt[keys[i]]!.azan!,
+              Text(_t(pt[keys[i]]!.azan),
                   style: style.copyWith(
                       fontWeight: keys[i] == nextKey
                           ? FontWeight.w800
@@ -499,12 +531,12 @@ class WidgetRenderer extends StatelessWidget {
                 fontSize: (style.fontSize ?? 30) * 0.55,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 2)),
-        Text(pt[heroKey]!.azan!,
+        Text(_t(pt[heroKey]!.azan),
             style: style.copyWith(
                 fontSize: (style.fontSize ?? 30) * 1.8,
                 fontWeight: FontWeight.w800)),
         if (showIqama && !isBlankTime(pt[heroKey]?.iqama))
-          Text('Iqama ${pt[heroKey]!.iqama}',
+          Text('Iqama ${_t(pt[heroKey]!.iqama)}',
               style: style.copyWith(
                   fontSize: (style.fontSize ?? 30) * 0.7,
                   color: (style.color ?? Colors.white).withOpacity(0.8))),
@@ -516,7 +548,7 @@ class WidgetRenderer extends StatelessWidget {
             runSpacing: 4,
             children: [
               for (final k in rest)
-                Text('${_prayerLabels[k] ?? k} ${pt[k]!.azan}',
+                Text('${_prayerLabels[k] ?? k} ${_t(pt[k]!.azan)}',
                     style: style.copyWith(
                         fontSize: (style.fontSize ?? 30) * 0.42,
                         color: (style.color ?? Colors.white).withOpacity(0.7)))
@@ -564,11 +596,11 @@ class WidgetRenderer extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        column('Azan', (k) => pt[k]!.azan!),
+        column('Azan', (k) => _t(pt[k]!.azan)),
         const SizedBox(width: 16),
         if (showIqama)
           column(
-              'Iqama', (k) => isBlankTime(pt[k]?.iqama) ? '—' : pt[k]!.iqama!),
+              'Iqama', (k) => isBlankTime(pt[k]?.iqama) ? '—' : _t(pt[k]!.iqama)),
       ],
     );
   }
@@ -597,8 +629,8 @@ class WidgetRenderer extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 2),
             child: Text(
-              '${slot.azanTime}'
-              '${isBlankTime(slot.iqamaTime) ? "" : " (Iqama ${slot.iqamaTime})"}'
+              '${_t(slot.azanTime)}'
+              '${isBlankTime(slot.iqamaTime) ? "" : " (Iqama ${_t(slot.iqamaTime)})"}'
               '${showImam && slot.imamName != null && slot.imamName!.isNotEmpty ? " — ${slot.imamName}" : ""}',
               style: style.copyWith(fontSize: (style.fontSize ?? 22) * 0.8),
               textAlign: TextAlign.center,
@@ -747,6 +779,56 @@ class WidgetRenderer extends StatelessWidget {
         return false;
     }
     return true;
+  }
+
+  /// Display a stored 24-hour time in the widget's chosen format.
+  String _t(String? value) {
+    final f = instance.properties['time_format'] ??
+        context_.designDefaultsFor(instance.type, instance.designKey)['time_format'] ??
+        '12';
+    return fmtTime(value, f.toString());
+  }
+
+  Widget _buildRichText(Map<String, dynamic> props) {
+    final html = _interpolate(propString(props, 'html', ''));
+    final align = parseTextAlign(propString(props, 'align', 'center'));
+    final v = propString(props, 'vertical_align', 'middle');
+    return Align(
+      alignment: Alignment(
+        align == TextAlign.left ? -1 : (align == TextAlign.right ? 1 : 0),
+        v == 'top' ? -1 : (v == 'bottom' ? 1 : 0),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: ConstrainedBox(
+          // Wrap at a sensible width before scaling, like the web renderer.
+          constraints: BoxConstraints(maxWidth: 1200 * context_.canvasScale.clamp(0.1, 4.0)),
+          child: RichTextView(
+            html: html,
+            style: _fontStyle(props, defaultSize: 28),
+            align: align,
+            lineHeight: propDouble(props, 'line_height', 1.4),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFeed(Map<String, dynamic> props) {
+    const titles = {
+      'mosque_announcements': 'Announcements',
+      'programs': 'Upcoming Programs',
+      'events': 'Upcoming Events',
+      'services': 'Our Services',
+    };
+    return FeedView(
+      items: context_.venue?.feed(instance.type) ?? const [],
+      props: props,
+      style: _fontStyle(props, defaultSize: 22),
+      defaultTitle: titles[instance.type] ?? '',
+      isEditorPreview: context_.isEditorPreview,
+      resolveImage: (u) => DisplayAppConfig.resolveMediaUrl(u),
+    );
   }
 
   String _interpolate(String text) {
