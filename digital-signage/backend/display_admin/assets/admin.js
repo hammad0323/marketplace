@@ -261,7 +261,6 @@
   };
   /** Small dropdown anchored to a button. items: [{label, icon, onclick, danger}|'-'] */
   DS.menu = function (anchor, items) {
-    var wrap = anchor.parentNode;
     var old = document.querySelector('.menu'); if (old) old.remove();
     var m = h('div', { class: 'menu', role: 'menu' });
     items.forEach(function (it) {
@@ -269,9 +268,15 @@
       if (it === '-') { m.appendChild(h('hr')); return; }
       m.appendChild(h('button', { type: 'button', role: 'menuitem', class: it.danger ? 'danger' : '', onclick: function () { m.remove(); it.onclick(); } }, icon(it.icon || 'chevron_right', 'ic'), it.label));
     });
-    wrap.appendChild(m);
-    var r = m.getBoundingClientRect();
-    if (r.bottom > window.innerHeight - 8) { m.style.top = 'auto'; m.style.bottom = '100%'; m.style.marginBottom = '4px'; }
+    // Fixed to the viewport so it is never clipped by a card or the window edge.
+    document.body.appendChild(m);
+    var a = anchor.getBoundingClientRect(), mr = m.getBoundingClientRect();
+    var top = a.bottom + 4;
+    if (top + mr.height > window.innerHeight - 8) top = Math.max(8, a.top - mr.height - 4);
+    var left = Math.max(8, Math.min(a.right - mr.width, window.innerWidth - mr.width - 8));
+    m.style.position = 'fixed'; m.style.top = top + 'px'; m.style.left = left + 'px'; m.style.right = 'auto'; m.style.marginTop = '0';
+    var closeOnScroll = function () { m.remove(); window.removeEventListener('scroll', closeOnScroll, true); };
+    window.addEventListener('scroll', closeOnScroll, true);
     setTimeout(function () {
       document.addEventListener('mousedown', function off(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('mousedown', off); } });
     }, 0);
