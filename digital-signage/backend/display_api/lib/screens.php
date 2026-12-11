@@ -19,6 +19,8 @@ const DS_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I, easy
 const DS_SCREEN_CODE_LENGTH = 8;
 const DS_MAX_CONFIG_BYTES = 2097152; // 2 MB
 const DS_MAX_WIDGETS = 120;
+/** Design columns joined onto screen rows (alias d = th_display_designs). */
+const DS_SCREEN_DESIGN_COLUMNS = 'd.name AS design_name, d.version AS design_version, d.published_version AS design_published_version, d.orientation AS design_orientation';
 
 function ds_random_code(int $length, string $alphabet = DS_CODE_ALPHABET): string
 {
@@ -104,8 +106,9 @@ function ds_owned_screen(int $venueId, ?int $id): array
         ds_error('id is required.', ['id' => 'Required'], 422);
     }
     $row = db_one(
-        'SELECT s.*, t.name AS template_name FROM th_display_screens s
+        'SELECT s.*, t.name AS template_name, ' . DS_SCREEN_DESIGN_COLUMNS . ' FROM th_display_screens s
            LEFT JOIN th_display_templates t ON t.id = s.template_id
+           LEFT JOIN th_display_designs d ON d.id = s.design_id AND d.deleted_at IS NULL
           WHERE s.id = ? AND s.venue_id = ? AND s.deleted_at IS NULL LIMIT 1',
         'ii',
         [$id, $venueId]
@@ -138,6 +141,9 @@ function ds_device_counts(int $venueId): array
 
 function ds_has_unpublished_changes(array $row): bool
 {
+    if (!empty($row['design_id']) && array_key_exists('design_version', $row) && $row['design_version'] !== null) {
+        return $row['design_published_version'] === null || (int) $row['design_published_version'] !== (int) $row['design_version'];
+    }
     if ($row['published_configuration_json'] === null) {
         return true;
     }
@@ -161,6 +167,10 @@ function ds_screen_summary(array $row, array $deviceCounts = []): array
         'published_version' => $row['published_version'] !== null ? (int) $row['published_version'] : null,
         'published_at' => $row['published_at'],
         'has_unpublished_changes' => ds_has_unpublished_changes($row),
+        'design_id' => !empty($row['design_id']) && ($row['design_name'] ?? null) !== null ? (int) $row['design_id'] : null,
+        'design_name' => $row['design_name'] ?? null,
+        'design_orientation' => $row['design_orientation'] ?? null,
+        'layout' => !empty($row['design_id']) && ($row['design_name'] ?? null) !== null ? 'design' : 'classic',
         'widgets_count' => count($cfg['widgets'] ?? []),
         'canvas' => $cfg['canvas'] ?? ['width' => 1920, 'height' => 1080],
         'screen_code' => $row['screen_code'],
@@ -195,6 +205,10 @@ function ds_screen_settings(array $row): array
         'show_offline_badge' => (bool) ($s['show_offline_badge'] ?? true),
         'cursor_hidden' => (bool) ($s['cursor_hidden'] ?? true),
         'transition_ms' => max(0, min(3000, (int) ($s['transition_ms'] ?? 600))),
+        // The TV's resolution, as chosen when the screen was created (informational:
+        // designs scale to fit any screen).
+        'width' => isset($s['width']) ? max(320, min(7680, (int) $s['width'])) : null,
+        'height' => isset($s['height']) ? max(320, min(7680, (int) $s['height'])) : null,
     ];
 }
 

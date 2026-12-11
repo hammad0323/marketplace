@@ -1,6 +1,8 @@
 <?php
 /**
- * POST create_screen.php {name, template_id?, grid_id?, widgets?, configuration?, canvas?, settings?}
+ * POST create_screen.php {name, design_id?, orientation?, width?, height?,
+ *                         template_id?, grid_id?, widgets?, configuration?, canvas?, settings?}
+ * With design_id the screen plays that design (published now if it never was).
  *   -> {id, screen_code, pairing_code, public_url, pairing_url}
  * Every new screen gets a unique screen code (public URL) and pairing code.
  */
@@ -44,8 +46,28 @@ if ($canvas !== null) {
 }
 $cfg = ds_normalize_configuration($cfg);
 
-$row = ds_insert_screen($venueId, $name, $templateId, $gridId, $cfg, is_array($body['settings'] ?? null) ? ds_clean_settings($body['settings']) : null);
-ds_audit('screen.create', 'screen', (int) $row['id'], null, ['name' => $name, 'template_id' => $templateId, 'grid_id' => $gridId]);
+$settings = is_array($body['settings'] ?? null) ? $body['settings'] : [];
+if (in_array($body['orientation'] ?? '', ['landscape', 'portrait', 'auto'], true)) {
+    $settings['orientation'] = $body['orientation'];
+}
+foreach (['width', 'height'] as $k) {
+    if (ds_int($body[$k] ?? null) !== null) {
+        $settings[$k] = ds_int($body[$k]);
+    }
+}
+$design = null;
+if (ds_int($body['design_id'] ?? null) !== null) {
+    $design = ds_owned_design($venueId, ds_int($body['design_id']));
+}
+$row = ds_insert_screen($venueId, $name, $templateId, $gridId, $cfg, $settings ? ds_clean_settings($settings) : null);
+if ($design !== null) {
+    if ($design['published_document_json'] === null) {
+        ds_publish_design($design);
+    }
+    db_exec("UPDATE th_display_screens SET design_id = ?, status = 'published', published_at = NOW() WHERE id = ?", 'ii', [(int) $design['id'], (int) $row['id']]);
+    $row = ds_owned_screen($venueId, (int) $row['id']);
+}
+ds_audit('screen.create', 'screen', (int) $row['id'], null, ['name' => $name, 'template_id' => $templateId, 'grid_id' => $gridId, 'design_id' => $design ? (int) $design['id'] : null]);
 
 ds_success([
     'id' => (int) $row['id'],
@@ -53,4 +75,5 @@ ds_success([
     'pairing_code' => $row['pairing_code'],
     'public_url' => ds_public_url($row['screen_code']),
     'pairing_url' => ds_pairing_url($row),
+    'screen' => ds_screen_detail($row),
 ], 'Screen created.', 201);

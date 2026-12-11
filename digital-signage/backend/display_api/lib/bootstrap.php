@@ -54,3 +54,4 @@ require_once __DIR__ . '/audit.php';
 require_once __DIR__ . '/screens.php';
 require_once __DIR__ . '/venue_data.php';
 require_once __DIR__ . '/devices.php';
+require_once __DIR__ . '/designs.php';

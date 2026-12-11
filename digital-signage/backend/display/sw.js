@@ -7,7 +7,7 @@
  *    and caches web fonts.
  * The manifest API is never cached here: the player keeps its own copy.
  */
-var SHELL = 'ds-shell-v1';
+var SHELL = 'ds-shell-v2';
 var MEDIA = 'ds-media-v1';
 var FONTS = 'ds-fonts-v1';
 var SHELL_FILES = [
@@ -16,6 +16,16 @@ var SHELL_FILES = [
   'assets/player.js',
   'assets/config.js',
   'assets/signage-renderer.js',
+  'assets/design-renderer.js',
+  'assets/design-icons.js',
+  'assets/fonts/fonts.css',
+  'assets/fonts/poppins-latin-400-normal.woff2',
+  'assets/fonts/poppins-latin-600-normal.woff2',
+  'assets/fonts/poppins-latin-700-normal.woff2',
+  'assets/art/pattern-stars.svg',
+  'assets/art/pattern-lattice.svg',
+  'assets/art/pattern-diamonds.svg',
+  'assets/art/pattern-arabesque.svg',
   'assets/vendor/qrcode.min.js',
   'assets/vendor/jsQR.min.js',
   'assets/icon.svg',

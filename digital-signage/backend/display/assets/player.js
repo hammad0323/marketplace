@@ -227,16 +227,29 @@
     this.syncing = false;
   }
 
+  /** Site-root paths ("/display/assets/art/...") belong to this site; others are relative to the media base. */
+  function absUrl(u, base) {
+    if (/^(https?:|blob:|data:)/.test(u)) return u;
+    if (u.charAt(0) === '/') return location.origin + u;
+    return base + u;
+  }
+
   Player.prototype.mediaList = function (m) {
     var base = m.media_base_url || (location.origin + '/');
-    return (m.media || []).map(function (u) { return /^https?:\/\//.test(u) ? u : base + u.replace(/^\//, ''); });
+    var list = (m.media || []).slice();
+    // Designs (version 2) also need their built-in art, patterns and the mosque logo offline.
+    if (window.DesignRenderer && DesignRenderer.isDesign(m.configuration)) {
+      DesignRenderer.mediaUrls(m.configuration, m.venue).forEach(function (u) { if (list.indexOf(u) < 0) list.push(u); });
+    }
+    return list.filter(Boolean).map(function (u) { return absUrl(u, base); })
+      .filter(function (u, i, a) { return a.indexOf(u) === i; });
   };
 
   Player.prototype.resolver = function (m) {
     var base = (m && m.media_base_url) || (location.origin + '/');
     return function (u) {
       if (!u) return u;
-      var abs = /^(https?:|blob:|data:)/.test(u) ? u : base + String(u).replace(/^\//, '');
+      var abs = absUrl(String(u), base);
       return MediaStore.resolve(abs);
     };
   };
@@ -366,7 +379,9 @@
     // New design: build it on a hidden layer, wait until it is painted, cross-fade.
     var layer = $('div', 'pl-stage pl-behind');
     app.appendChild(layer);
-    var stage = new window.SignageRenderer.Stage(layer, { mode: 'player', resolveMedia: this.resolver(m) });
+    // Template designs use the design renderer; screens built with the classic layout editor keep theirs.
+    var R = window.DesignRenderer && DesignRenderer.isDesign(m.configuration) ? window.DesignRenderer : window.SignageRenderer;
+    var stage = new R.Stage(layer, { mode: 'player', resolveMedia: this.resolver(m) });
     stage.setData(data);
     var oldStage = this.stage, oldLayer = this.layer;
     this.stage = stage;

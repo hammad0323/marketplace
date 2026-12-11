@@ -49,12 +49,19 @@ if ($screen === null) {
 
 // ---- screen state -----------------------------------------------------------
 $venueId = (int) $screen['venue_id'];
+// A screen with an assigned design plays the design's published version
+// (template-based designer); otherwise its own classic layout.
+$design = null;
+if (!empty($screen['design_id'])) {
+    $design = db_one('SELECT id, name, published_document_json, published_version, published_at FROM th_display_designs WHERE id = ? AND venue_id = ? AND deleted_at IS NULL', 'ii', [(int) $screen['design_id'], $venueId]);
+}
+$publishedJson = $design !== null ? $design['published_document_json'] : $screen['published_configuration_json'];
 [, , $enabled] = ds_venue_limits($venueId);
 if ($screen['deleted_at'] !== null) {
     $state = 'deleted';
 } elseif (!$enabled || $screen['status'] === 'inactive') {
     $state = 'inactive';
-} elseif ($screen['published_configuration_json'] === null) {
+} elseif ($publishedJson === null) {
     $state = 'not_published';
 } else {
     $state = 'playing';
@@ -71,8 +78,10 @@ $payload = [
         'id' => (int) $screen['id'],
         'code' => $screen['screen_code'],
         'name' => $screen['name'],
-        'version' => $screen['published_version'] !== null ? (int) $screen['published_version'] : null,
-        'published_at' => $screen['published_at'],
+        'version' => $design !== null ? ($design['published_version'] !== null ? (int) $design['published_version'] : null) : ($screen['published_version'] !== null ? (int) $screen['published_version'] : null),
+        'published_at' => $design !== null ? $design['published_at'] : $screen['published_at'],
+        'design_id' => $design !== null ? (int) $design['id'] : null,
+        'design_name' => $design !== null ? $design['name'] : null,
         'settings' => ds_screen_settings($screen),
     ],
     'media_base_url' => rtrim(DS_SITE_BASE_URL, '/') . '/',
@@ -83,7 +92,7 @@ $payload = [
 ];
 
 if ($state === 'playing') {
-    $cfg = ds_json_decode($screen['published_configuration_json']);
+    $cfg = ds_json_decode($publishedJson);
     $payload['configuration'] = $cfg;
 
     $defaults = [];
@@ -104,7 +113,7 @@ if ($state === 'playing') {
     $walk = function ($node) use (&$walk, &$urls) {
         if (is_array($node) || is_object($node)) {
             foreach ($node as $k => $v) {
-                if (is_string($v) && $v !== '' && in_array($k, ['media_url', 'image_url'], true)) {
+                if (is_string($v) && $v !== '' && in_array($k, ['media_url', 'image_url', 'src', 'poster'], true)) {
                     $urls[] = ds_site_url($v);
                 } else {
                     $walk($v);
@@ -116,6 +125,20 @@ if ($state === 'playing') {
     $types = [];
     foreach (($cfg->widgets ?? []) as $w) {
         $types[$w->type ?? ''] = true;
+    }
+    // Designs (version 2): feeds name their source; images may show the logo.
+    $feedTypes = ['announcements' => 'mosque_announcements', 'events' => 'events', 'programs' => 'programs', 'services' => 'services'];
+    foreach (($cfg->elements ?? []) as $el) {
+        $p = $el->props ?? new stdClass();
+        if (($el->type ?? '') === 'feed' && isset($feedTypes[$p->source ?? ''])) {
+            $types[$feedTypes[$p->source]] = true;
+        }
+        if (($p->bind ?? '') === 'mosque.logo') {
+            $types['mosque_logo'] = true;
+        }
+        if (($p->bind ?? '') === 'mosque.cover' && !empty($payload['venue']['profile']['cover_image_url'])) {
+            $urls[] = $payload['venue']['profile']['cover_image_url'];
+        }
     }
     $v = $payload['venue'];
     if (isset($types['mosque_logo']) && $v['profile']['profile_image_url']) {
