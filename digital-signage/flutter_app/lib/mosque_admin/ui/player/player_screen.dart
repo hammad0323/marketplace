@@ -49,6 +49,8 @@ class _SignagePlayerScreenState extends State<SignagePlayerScreen> {
   Timer? _minuteTimer;
   int _syncSeconds = 60;
   bool _syncing = false;
+  int _mediaTotal = 0;
+  int _mediaCached = 0;
   bool _showControls = false;
   Timer? _controlsTimer;
 
@@ -164,7 +166,12 @@ class _SignagePlayerScreenState extends State<SignagePlayerScreen> {
         code,
         token: _token,
         since: _manifest?['content_hash']?.toString(),
-        cacheStatus: {'cached': (_manifest?['media'] as List?)?.length ?? 0, 'total': (_manifest?['media'] as List?)?.length ?? 0, 'offline_ready': _manifest != null},
+        cacheStatus: {
+          'cached': _mediaCached,
+          'total': _mediaTotal,
+          'sw': true,
+          'offline_ready': _manifest != null && _mediaCached >= _mediaTotal,
+        },
       );
       final device = data['device'];
       if (device is Map && device['revoked'] == true) {
@@ -296,7 +303,8 @@ class _SignagePlayerScreenState extends State<SignagePlayerScreen> {
     // Same URL the logo widget asks for, so it is served from the cache.
     final logo = _venue?.profile?.profileImage;
     if (logo != null && logo.isNotEmpty) images.add(DisplayAppConfig.resolveVenueImageUrl(logo));
-    SignageMediaCache.instance.prefetch(images: images, videoUrls: videos);
+    _mediaTotal = images.length + videos.length;
+    SignageMediaCache.instance.prefetch(images: images, videoUrls: videos).then((n) => _mediaCached = n);
   }
 
   // ---- UI --------------------------------------------------------------------
