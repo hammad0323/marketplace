@@ -153,7 +153,9 @@
     this.stage.setData({ document: this.doc, venue: this.venue });
     this.bindCanvas();
     this.bindKeys();
-    this.showTab(this.tab);
+    if (narrow()) this.panel.classList.add('closed');
+    this.overlay.addEventListener('pointerdown', function () { if (narrow()) self.panel.classList.add('closed'); });
+    this.showTab(this.tab, true);
     this.setZoom('fit');
     this._onResize = function () { if (self.fitZoom) self.setZoom('fit'); };
     window.addEventListener('resize', this._onResize);
@@ -965,7 +967,13 @@
 
   /* ============================================================ left panel */
 
-  E.showTab = function (tab) {
+  function narrow() { return window.innerWidth <= 900; }
+  E.showTab = function (tab, init) {
+    // On small screens the panel slides over the canvas: tapping the open tab closes it.
+    if (narrow() && !init) {
+      var open = !this.panel.classList.contains('closed');
+      this.panel.classList.toggle('closed', open && tab === this.tab);
+    }
     this.tab = tab;
     S.lsSet('sg_ed_tab', tab);
     Array.prototype.forEach.call(this.rail.children, function (b) { b.classList.toggle('on', b.dataset.tab === tab); });
@@ -1404,6 +1412,7 @@
     var keep = p.scrollTop;
     S.clear(p);
     var els = this.selected();
+    p.classList.toggle('closed', narrow() && !els.length);
     if (!els.length) this.inspectPage(p);
     else if (els.length > 1) this.inspectMulti(p, els);
     else this.inspectElement(p, els[0]);
