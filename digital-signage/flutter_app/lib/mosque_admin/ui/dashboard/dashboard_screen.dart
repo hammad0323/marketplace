@@ -9,6 +9,7 @@ import 'package:hashir_app/ui/common/loading_view.dart';
 import 'package:hashir_app/ui/common/empty_state.dart';
 import '../templates/template_picker_screen.dart';
 import '../screens/screens_list_screen.dart';
+import '../player/player_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -33,6 +34,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       appBar: AppBar(
         title: const Text('Dashboard'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.tv_rounded),
+            tooltip: 'Use this device as a display',
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SignagePlayerScreen())),
+          ),
           IconButton(
             icon: const Icon(Icons.logout),
             tooltip: 'Log out',

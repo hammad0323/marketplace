@@ -26,6 +26,18 @@ class VenueBundle {
     this.services = const [],
   });
 
+  /// Parses each entry on its own: one malformed row is skipped instead of
+  /// losing the whole bundle (and with it every mosque widget).
+  static List<T> _safe<T>(dynamic list, T Function(Map<String, dynamic>) parse) {
+    final out = <T>[];
+    for (final m in (list is List ? list : const []).whereType<Map>()) {
+      try {
+        out.add(parse(Map<String, dynamic>.from(m)));
+      } catch (_) {}
+    }
+    return out;
+  }
+
   static List<FeedItem> _items(dynamic list) =>
       (list is List ? list : const []).whereType<Map>().map((m) => FeedItem.fromJson(Map<String, dynamic>.from(m))).toList();
 
@@ -34,14 +46,8 @@ class VenueBundle {
     return VenueBundle(
       profile: profileJson == null ? null : VenueProfile.fromJson({'read_only': profileJson}),
       logoUrl: profileJson?['profile_image_url']?.toString() ?? profileJson?['profile_image']?.toString(),
-      prayerDays: (json['prayer_days'] is List ? json['prayer_days'] as List : const [])
-          .whereType<Map>()
-          .map((m) => PrayerTimes.fromJson(Map<String, dynamic>.from(m)))
-          .toList(),
-      jummah: (json['jummah'] is List ? json['jummah'] as List : const [])
-          .whereType<Map>()
-          .map((m) => JummahSlot.fromJson(Map<String, dynamic>.from(m)))
-          .toList(),
+      prayerDays: _safe(json['prayer_days'], PrayerTimes.fromJson),
+      jummah: _safe(json['jummah'], JummahSlot.fromJson),
       announcements: _items(json['announcements']),
       events: _items(json['events']),
       programs: _items(json['programs']),

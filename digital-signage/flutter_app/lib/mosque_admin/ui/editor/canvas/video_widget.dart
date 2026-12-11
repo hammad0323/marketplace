@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
+import '../../player/media_cache.dart';
 
 class VideoWidgetView extends StatefulWidget {
   final String url;
@@ -35,7 +36,16 @@ class _VideoWidgetViewState extends State<VideoWidgetView> {
 
   Future<void> _init() async {
     if (widget.url.isEmpty) return;
-    final controller = VideoPlayerController.networkUrl(Uri.parse(widget.url));
+    final url = widget.url;
+    // Play from the device when the file was downloaded before (offline
+    // playback, no re-download, instant start); otherwise stream it and
+    // store it in the background for next time.
+    final local = await SignageMediaCache.instance.cachedVideo(url);
+    if (!mounted || url != widget.url) return;
+    final controller = local != null
+        ? VideoPlayerController.file(local, videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true))
+        : VideoPlayerController.networkUrl(Uri.parse(url), videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true));
+    if (local == null) SignageMediaCache.instance.prefetch(videoUrls: [url]);
     _controller = controller;
     try {
       await controller.initialize();

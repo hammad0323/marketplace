@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../player/player_screen.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../state/auth_provider.dart';
@@ -86,6 +87,16 @@ class _LoginScreenState extends State<MosqueLoginScreen> {
                       'Use the same username/password as your mosque\'s The Hashir account.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: DisplayColors.textMuted, fontSize: 12),
+                    ),
+                    const SizedBox(height: 28),
+                    const Divider(),
+                    const SizedBox(height: 8),
+                    // A TV / tablet that only plays a screen doesn't sign in:
+                    // it pairs with the code from "Connect a TV".
+                    OutlinedButton.icon(
+                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SignagePlayerScreen())),
+                      icon: const Icon(Icons.tv_rounded),
+                      label: const Text('Use this device as a display'),
                     ),
                   ],
                 ),
