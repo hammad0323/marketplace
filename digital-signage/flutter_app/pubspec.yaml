@@ -50,6 +50,9 @@ dependencies:
   video_player: ^2.14.1
   qr_flutter: ^4.1.0
   flutter_cache_manager: ^3.6.0
+  # Designer: the visual editor and design previews run the same web
+  # renderer as the TV player, inside the app.
+  webview_flutter: ^4.10.0
 
   # Local (device-scheduled, NOT Firebase/push) prayer-time notifications —
   # fire at each prayer's azan time even if the app isn't open, without any

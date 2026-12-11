@@ -38,6 +38,9 @@ class DisplayApiClient {
     _token = token;
   }
 
+  /// The signed-in session token (handed to the embedded web editor).
+  String? get token => _token;
+
   Map<String, String> get _headers => {
         'Content-Type': 'application/json',
         'Accept': 'application/json',

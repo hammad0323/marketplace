@@ -10,6 +10,14 @@ class DisplayAppConfig {
 
   static const mediaBaseUrl = 'https://www.thehashir.com';
 
+  /// The web Display Management app (template gallery + visual editor).
+  /// The mobile app opens the same editor in an embedded browser, so a
+  /// design looks and edits exactly the same on the web and on the phone.
+  static const signageWebUrl = 'https://www.thehashir.com/signage/';
+
+  /// Public TV player: {playerBaseUrl}{SCREEN_CODE}.
+  static const playerBaseUrl = 'https://www.thehashir.com/display/';
+
   /// Resolves a relative media path (as returned by the API, e.g.
   /// "display_api/uploads/display/12/abc.jpg" — the API computes this prefix
   /// from where it's actually deployed, see display_deployed_url_path() in

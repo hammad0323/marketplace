@@ -720,6 +720,14 @@
     var code = screenCodeFromPath();
     var params = new URLSearchParams(location.search);
     var pair = params.get('pair');
+    // The Android/Flutter app embeds this player and passes the device it
+    // already paired, so the TV stays one device (not a second registration).
+    var dt = params.get('device_token');
+    if (dt && /^[A-Za-z0-9]{16,128}$/.test(dt)) {
+      store(LS.token, dt);
+      if (code) store(LS.screen, code);
+      history.replaceState(null, '', location.pathname);
+    }
 
     if (code && pair) {
       // Opened from the dashboard QR: pair this device with exactly this screen.

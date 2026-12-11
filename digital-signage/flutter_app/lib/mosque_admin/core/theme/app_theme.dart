@@ -6,8 +6,8 @@ import 'package:flutter/material.dart';
 class DisplayColors {
   DisplayColors._();
 
-  static const primary = Color(0xFF145A32);
-  static const primaryDark = Color(0xFF0E3D22);
+  static const primary = Color(0xFF015957); // The Hashir teal
+  static const primaryDark = Color(0xFF01403E);
   static const background = Color(0xFFF5F7FA);
   static const surface = Color(0xFFFFFFFF);
   static const border = Color(0xFFE2E8F0);

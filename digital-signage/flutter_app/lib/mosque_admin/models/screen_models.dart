@@ -326,6 +326,12 @@ class ScreenSummary {
   final int? publishedVersion;
   final int widgetsCount;
 
+  /// Designer: the design this screen plays (null for classic widget screens).
+  final int? designId;
+  final String? designName;
+  final String? designOrientation;
+  bool get usesDesign => designId != null;
+
   ScreenSummary({
     required this.id,
     required this.name,
@@ -340,6 +346,9 @@ class ScreenSummary {
     this.hasUnpublishedChanges = false,
     this.publishedVersion,
     this.widgetsCount = 0,
+    this.designId,
+    this.designName,
+    this.designOrientation,
   });
 
   factory ScreenSummary.fromJson(Map<String, dynamic> json) => ScreenSummary(
@@ -360,6 +369,9 @@ class ScreenSummary {
         hasUnpublishedChanges: _asBool(json['has_unpublished_changes'], false),
         publishedVersion: _asIntOrNull(json['published_version']),
         widgetsCount: _asInt(json['widgets_count']),
+        designId: _asIntOrNull(json['design_id']),
+        designName: _asStringOrNull(json['design_name']),
+        designOrientation: _asStringOrNull(json['design_orientation']),
       );
 }
 

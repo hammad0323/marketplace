@@ -13,6 +13,7 @@ class ScreenCard extends StatelessWidget {
   final VoidCallback onToggleActive;
   final VoidCallback? onConnect;
   final VoidCallback? onPublish;
+  final VoidCallback? onChooseDesign;
 
   const ScreenCard({
     super.key,
@@ -25,6 +26,7 @@ class ScreenCard extends StatelessWidget {
     required this.onToggleActive,
     this.onConnect,
     this.onPublish,
+    this.onChooseDesign,
   });
 
   Color get _statusColor {
@@ -76,10 +78,12 @@ class ScreenCard extends StatelessWidget {
                             case 'delete': onDelete(); break;
                             case 'connect': onConnect?.call(); break;
                             case 'publish': onPublish?.call(); break;
+                            case 'design': onChooseDesign?.call(); break;
                           }
                         },
                         itemBuilder: (_) => [
                           if (onConnect != null) const PopupMenuItem(value: 'connect', child: Text('Connect a TV')),
+                          if (onChooseDesign != null) PopupMenuItem(value: 'design', child: Text(screen.usesDesign ? 'Change design' : 'Show a design')),
                           if (onPublish != null && screen.hasUnpublishedChanges)
                             const PopupMenuItem(value: 'publish', child: Text('Publish changes')),
                           const PopupMenuItem(value: 'preview', child: Text('Preview / View')),
@@ -105,8 +109,8 @@ class ScreenCard extends StatelessWidget {
                           child: Text('• unpublished edits', style: TextStyle(color: DisplayColors.warning, fontSize: 11)),
                         ),
                       const Spacer(),
-                      if (screen.templateName != null)
-                        Flexible(child: Text(screen.templateName!, style: const TextStyle(color: DisplayColors.textMuted, fontSize: 12), overflow: TextOverflow.ellipsis)),
+                      if (screen.designName != null || screen.templateName != null)
+                        Flexible(child: Text(screen.designName ?? screen.templateName!, style: const TextStyle(color: DisplayColors.textMuted, fontSize: 12), overflow: TextOverflow.ellipsis)),
                     ],
                   ),
                   if (screen.connection.hasCode)

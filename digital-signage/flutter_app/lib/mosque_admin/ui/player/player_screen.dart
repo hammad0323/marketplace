@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 import '../../core/constants.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/screen_models.dart';
@@ -53,6 +54,21 @@ class _SignagePlayerScreenState extends State<SignagePlayerScreen> {
   int _mediaCached = 0;
   bool _showControls = false;
   Timer? _controlsTimer;
+
+  /// Screens that play a design (template designer) run in the same web
+  /// player as Smart TVs, so they look exactly like the editor preview. That
+  /// player keeps its own offline copy (service worker + browser storage)
+  /// and syncs by itself; this device stays the same paired device.
+  WebViewController? _web;
+  bool _designMode = false;
+
+  WebViewController _designPlayer() {
+    final q = _token != null ? '?device_token=${Uri.encodeComponent(_token!)}' : '';
+    return WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setBackgroundColor(Colors.black)
+      ..loadRequest(Uri.parse('${DisplayAppConfig.playerBaseUrl}${Uri.encodeComponent(_code ?? '')}$q'));
+  }
 
   @override
   void initState() {
@@ -141,6 +157,8 @@ class _SignagePlayerScreenState extends State<SignagePlayerScreen> {
       _token = null;
       _manifest = null;
       _config = null;
+      _designMode = false;
+      _web = null;
       _pairError = message;
     });
   }
@@ -209,6 +227,18 @@ class _SignagePlayerScreenState extends State<SignagePlayerScreen> {
     final screen = m['screen'] is Map ? Map<String, dynamic>.from(m['screen'] as Map) : const <String, dynamic>{};
     final settings = screen['settings'] is Map ? Map<String, dynamic>.from(screen['settings'] as Map) : const <String, dynamic>{};
     final interval = int.tryParse('${settings['sync_interval_seconds'] ?? 60}') ?? 60;
+    final raw = m['configuration'];
+    if (state == 'playing' && raw is Map && '${raw['version']}' == '2') {
+      // A design: hand playback to the web player (see _designPlayer).
+      _syncTimer?.cancel();
+      setState(() {
+        _manifest = m;
+        _notice = null;
+        _designMode = true;
+        _web ??= _designPlayer();
+      });
+      return;
+    }
 
     ScreenConfiguration? cfg;
     if (m['configuration'] is Map) {
@@ -399,7 +429,9 @@ class _SignagePlayerScreenState extends State<SignagePlayerScreen> {
     final cfg = _config;
     final venue = _venue;
     Widget body;
-    if (cfg != null) {
+    if (_designMode && _web != null) {
+      body = WebViewWidget(controller: _web!);
+    } else if (cfg != null) {
       final renderContext = WidgetRenderContext(
         prayerTimes: venue?.prayerFor(DateTime.now()),
         venue: venue,

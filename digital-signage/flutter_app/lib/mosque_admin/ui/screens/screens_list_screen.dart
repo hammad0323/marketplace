@@ -9,6 +9,8 @@ import '../editor/screen_editor_screen.dart';
 import '../display/display_mode_screen.dart';
 import 'screen_card.dart';
 import 'connect_tv_sheet.dart';
+import '../designs/design_web_screen.dart';
+import '../designs/my_designs_screen.dart';
 
 class ScreensListScreen extends StatefulWidget {
   const ScreensListScreen({super.key});
@@ -89,9 +91,15 @@ class _ScreensListScreenState extends State<ScreensListScreen> {
     final provider = context.watch<ScreensProvider>();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Screens')),
+      appBar: AppBar(title: const Text('Screens'), actions: [
+        IconButton(
+          tooltip: 'New classic widget screen',
+          icon: const Icon(Icons.widgets_outlined),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TemplatePickerScreen())),
+        ),
+      ]),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TemplatePickerScreen())),
+        onPressed: () => showCreateScreenSheet(context),
         icon: const Icon(Icons.add),
         label: const Text('New Screen'),
       ),
@@ -105,7 +113,7 @@ class _ScreensListScreenState extends State<ScreensListScreen> {
                     title: 'No screens yet',
                     subtitle: 'Create your first digital signage screen for this mosque.',
                     action: ElevatedButton.icon(
-                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TemplatePickerScreen())),
+                      onPressed: () => showCreateScreenSheet(context),
                       icon: const Icon(Icons.add),
                       label: const Text('Create New Screen'),
                     ),
@@ -118,8 +126,13 @@ class _ScreensListScreenState extends State<ScreensListScreen> {
                       final screen = provider.screens[index];
                       return ScreenCard(
                         screen: screen,
-                        onEdit: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ScreenEditorScreen(screenId: screen.id))),
-                        onPreview: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DisplayModeScreen(screenId: screen.id))),
+                        onEdit: () => screen.usesDesign
+                            ? openDesignEditor(context, screen.designId!).then((_) => provider.loadAll())
+                            : Navigator.of(context).push(MaterialPageRoute(builder: (_) => ScreenEditorScreen(screenId: screen.id))),
+                        onPreview: () => screen.usesDesign
+                            ? openDesignPreview(context, screen.designId!, portrait: screen.designOrientation == 'portrait')
+                            : Navigator.of(context).push(MaterialPageRoute(builder: (_) => DisplayModeScreen(screenId: screen.id))),
+                        onChooseDesign: () => showPickDesignForScreen(context, screen),
                         onDuplicate: () => _run(() => context.read<ScreensProvider>().duplicateScreen(screen.id), successMessage: 'Screen duplicated.'),
                         onDelete: () => _confirmDelete(screen),
                         onRename: () => _rename(screen),
