@@ -1,0 +1,8 @@
+<?php
+// Copy to config.local.php on the server and fill in. config.local.php is git-ignored.
+define('DS_DB_HOST', 'localhost');
+define('DS_DB_NAME', 'your_database_name');
+define('DS_DB_USER', 'your_database_user');
+define('DS_DB_PASS', 'your-database-password');
+// define('DS_SITE_BASE_URL', 'https://www.thehashir.com');
+// define('DS_TIMEZONE', 'America/Toronto');

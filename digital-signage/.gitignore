@@ -1,0 +1,9 @@
+backend/display_api/config.local.php
+backend/display_api/uploads/display/*
+!backend/display_api/uploads/display/.gitkeep
+.DS_Store
+__MACOSX/
+flutter_app/build/
+flutter_app/.dart_tool/
+flutter_app/.flutter-plugins*
+flutter_app/pubspec.lock

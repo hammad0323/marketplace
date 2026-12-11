@@ -1,0 +1,29 @@
+# Public player: https://www.thehashir.com/display/{SCREEN_CODE}
+Options -Indexes
+DirectoryIndex index.html
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Adjust if the player is not deployed at /display/
+  RewriteBase /display/
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^ index.html [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  # The page and the service worker must always be fresh so updates roll out.
+  <FilesMatch "^(index\.html|sw\.js|config\.js)$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+  <FilesMatch "\.(js|css|svg|webmanifest)$">
+    Header append Vary "Accept-Encoding"
+  </FilesMatch>
+  Header set X-Content-Type-Options "nosniff"
+  Header set Referrer-Policy "same-origin"
+  # The camera is used only for scanning the pairing QR code.
+  Header set Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+</IfModule>
+<IfModule mod_mime.c>
+  AddType application/manifest+json .webmanifest
+</IfModule>

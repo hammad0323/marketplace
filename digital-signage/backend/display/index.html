@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Change this if the player is deployed somewhere other than /display/ -->
+  <base href="/display/">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#000000">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="robots" content="noindex">
+  <title>The Hashir Display</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Amiri:wght@400;700&display=swap">
+  <link rel="stylesheet" href="assets/player.css">
+</head>
+<body>
+  <div id="app" aria-live="polite"></div>
+  <noscript>This display needs JavaScript enabled.</noscript>
+  <script src="assets/config.js"></script>
+  <script src="assets/signage-renderer.js"></script>
+  <script src="assets/vendor/qrcode.min.js"></script>
+  <script src="assets/player.js"></script>
+</body>
+</html>
