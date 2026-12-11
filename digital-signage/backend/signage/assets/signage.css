@@ -611,3 +611,30 @@ select.input { appearance: none; padding-right: 30px; background: #fff url("data
 .pn-pat { background-color: #0F3A38; background-size: 64px; background-repeat: repeat; font-size: 12px; font-weight: 600; color: var(--text-2); }
 .pn-pat:first-child { background-color: #fff; }
 .pn-bgimg img { width: 100%; height: 100%; object-fit: cover; }
+
+/* Phones: Canva-style editor with a bottom tab bar and bottom sheets. */
+.ed-body { position: relative; }
+@media (max-width: 600px) {
+  .ed-top { gap: 2px; padding: 0 6px; height: 54px; }
+  .ed-sep, .ed-zoom, .ed-status { display: none; }
+  .ed-name { width: 100%; max-width: 120px; font-size: 14px; }
+  .ed-title { flex: 1; min-width: 0; }
+  .ed-top > .grow { display: none; }
+  .ed-top > .btn:not(.icon) { width: 38px; padding: 0; }
+  .ed-top > .btn:not(.icon) span, .split > .btn.primary span { display: none; }
+  .split > .btn.primary { width: 40px; padding: 0; }
+  .ed-body { flex-direction: column; }
+  .ed-main { order: 1; flex: 1; min-height: 0; }
+  .ed-rail { order: 2; width: 100%; height: 60px; flex-direction: row; padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); overflow-x: auto; gap: 0; }
+  .ed-tab { flex: 1 0 52px; padding: 6px 0 4px; font-size: 9.5px; }
+  .ed-tab span { display: block; }
+  .ed-tab .ic { width: 21px; height: 21px; }
+  .ed-panel, .ed-inspector { position: absolute; left: 0; right: 0; top: auto; bottom: 60px; width: auto; max-height: 52vh; border: 0; border-radius: 18px 18px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, .18); z-index: 26; }
+  .ed-panel::before, .ed-inspector::before { content: ''; display: block; width: 40px; height: 4px; border-radius: 4px; background: var(--line-2); margin: 0 auto 8px; }
+  .ed-inspector::before { margin: 8px auto 0; }
+  .ed-ctx { max-width: calc(100% - 16px); overflow-x: auto; }
+  .ed-pad { padding: 16px; align-items: flex-start; }
+  .ed-panel, .ed-inspector { max-height: 46vh; }
+  .modal { border-radius: 18px; }
+  .preview-full .pv-bar { opacity: 1; }
+}

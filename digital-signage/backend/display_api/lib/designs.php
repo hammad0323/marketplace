@@ -241,6 +241,19 @@ function ds_design_screens(int $venueId, int $designId): array
     return $out;
 }
 
+function ds_design_template_thumb(?int $templateId): ?string
+{
+    static $cache = [];
+    if ($templateId === null) {
+        return null;
+    }
+    if (!array_key_exists($templateId, $cache)) {
+        $r = db_one('SELECT thumbnail FROM th_display_design_templates WHERE id = ?', 'i', [$templateId]);
+        $cache[$templateId] = $r ? ds_thumbnail_url($r['thumbnail']) : null;
+    }
+    return $cache[$templateId];
+}
+
 function ds_design_json(array $d, bool $withDocument = true, ?array $screens = null): array
 {
     $out = [
@@ -255,6 +268,8 @@ function ds_design_json(array $d, bool $withDocument = true, ?array $screens = n
         'is_published' => $d['published_document_json'] !== null,
         'has_unpublished_changes' => $d['published_version'] === null || (int) $d['published_version'] !== (int) $d['version'],
         'source_template_id' => $d['source_template_id'] !== null ? (int) $d['source_template_id'] : null,
+        // Picture of the template the design started from (the apps use it as a quick thumbnail).
+        'template_thumbnail_url' => ds_design_template_thumb($d['source_template_id'] !== null ? (int) $d['source_template_id'] : null),
         'screens' => $screens ?? ds_design_screens((int) $d['venue_id'], (int) $d['id']),
         'created_at' => $d['created_at'],
         'updated_at' => $d['updated_at'],

@@ -16,8 +16,9 @@
     ['devices', 'TVs & players', 'television'],
     ['media', 'Media library', 'image-multiple-outline']
   ];
-  var PUBLIC = { login: 1, sso: 1 };
-  var FULL = { editor: 1 }; // pages without the sidebar
+  var PUBLIC = { login: 1, sso: 1, handoff: 1 };
+  var FULL = { editor: 1, preview: 1 }; // pages without the sidebar
+  S.embedded = S.lsGet('sg_embedded') === '1'; // inside the mobile app
 
   function parse() {
     var parts = (location.hash || '').replace(/^#\/?/, '').split('/').map(decodeURIComponent);

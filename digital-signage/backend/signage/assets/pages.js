@@ -42,6 +42,7 @@
         S.api(admin ? 'admin_login.php' : 'login.php', { body: { username: user.value.trim(), password: pass.value, device_label: 'Signage web' } })
           .then(function (d) {
             S.setSession(d);
+            S.embedded = false; S.lsSet('sg_embedded', null);
             S.go(admin ? '#/venues' : (S.afterLogin || '#/dashboard'));
           }, function (e2) { err.textContent = e2.message; submit.disabled = false; pass.select(); });
       }
@@ -69,6 +70,36 @@
       S.clear(root);
       root.appendChild(h('div', { class: 'center-screen' }, empty('lock-outline', 'This link has expired', e.message + ' Please sign in.', btn('Sign in', { cls: 'primary', onclick: function () { S.go('#/login'); } }))));
     });
+  };
+
+  /**
+   * #/handoff/{token}/{route...}: the mobile app opens the editor in an
+   * embedded browser with the session it already has (no second sign-in).
+   * The token stays in the URL fragment, which is never sent to the server.
+   */
+  P.handoff = function (root, arg) {
+    var parts = String(arg || '').split('/');
+    var token = parts.shift(), next = parts.join('/') || 'dashboard';
+    root.appendChild(h('div', { class: 'center-screen' }, S.loading()));
+    S.setSession({ token: token, role: 'venue' });
+    S.embedded = true;
+    S.lsSet('sg_embedded', '1');
+    S.api('me.php').then(function (d) {
+      S.setSession({ token: token, role: d.role, venue: d.venue, admin: d.admin });
+      location.replace('#/' + next);
+    }, function (e) {
+      S.clear(root);
+      root.appendChild(h('div', { class: 'center-screen' }, empty('lock-outline', 'Could not open the editor', e.message)));
+    });
+  };
+
+  /** #/preview/{designId}: full-screen live preview of a design (used by the mobile app). */
+  P.preview = function (root, id) {
+    var host = h('div', { class: 'pv-stage' });
+    root.appendChild(h('div', { class: 'preview-full' }, host));
+    S.api('design.php', { query: { id: id } }).then(function (d) {
+      S.renderDesign(host, d.document, { mode: 'preview' });
+    }, function (e) { root.appendChild(h('div', { class: 'center-screen' }, h('p', { style: { color: '#fff' } }, e.message))); });
   };
 
   P.venues = function (root) {

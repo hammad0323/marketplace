@@ -173,13 +173,22 @@
     document.removeEventListener('keydown', this._onKey, true);
     if (this.saveState !== 'saved') this.saveNow(true);
   };
-  E.leave = function (hash) { S.go(hash); };
+  E.leave = function (hash) {
+    // Inside the mobile app, "back" returns to the app's own screens.
+    if (S.embedded && window.SignageApp && window.SignageApp.postMessage) {
+      var self = this;
+      Promise.resolve(this.saveNow()).then(function () { window.SignageApp.postMessage('close'); });
+      return;
+    }
+    S.go(hash);
+  };
 
   E.setZoom = function (z) {
     var W = this.doc.canvas.width, H = this.doc.canvas.height;
     if (z === 'fit') {
       this.fitZoom = true;
-      var aw = Math.max(200, this.work.clientWidth - 80), ah = Math.max(200, this.work.clientHeight - 80);
+      var padd = window.innerWidth <= 600 ? 32 : 80;
+      var aw = Math.max(120, this.work.clientWidth - padd), ah = Math.max(120, this.work.clientHeight - padd);
       z = Math.min(aw / W, ah / H);
     } else this.fitZoom = false;
     this.zoom = clamp(z, 0.05, 4);
@@ -973,6 +982,7 @@
     if (narrow() && !init) {
       var open = !this.panel.classList.contains('closed');
       this.panel.classList.toggle('closed', open && tab === this.tab);
+      if (!this.panel.classList.contains('closed')) this.inspector.classList.add('closed');
     }
     this.tab = tab;
     S.lsSet('sg_ed_tab', tab);
