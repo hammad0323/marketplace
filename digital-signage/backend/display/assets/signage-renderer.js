@@ -263,7 +263,10 @@
       '.sr-rich ul,.sr-rich ol{margin:0 0 .35em;padding-left:1.3em}',
       '.sr-muted{opacity:.7}'
     ].join('\n');
-    (document.head || document.documentElement).appendChild(s);
+    // First in <head>, so the page's own stylesheets win at equal specificity
+    // (e.g. a host that the page positions absolutely).
+    var head = document.head || document.documentElement;
+    head.insertBefore(s, head.firstChild);
   }
 
   /* ------------------------------------------------------------ fitting */

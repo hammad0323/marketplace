@@ -366,12 +366,34 @@ function ds_grid_config_for(int $venueId, int $gridId): ?array
 function ds_save_configuration(array $row, array $cfg, ?string $name = null): int
 {
     $json = ds_json_encode($cfg);
-    $version = (int) $row['current_version'] + 1;
-    db_exec(
-        'INSERT INTO th_display_screen_versions (screen_id, version_number, configuration_json) VALUES (?,?,?)',
-        'iis',
-        [(int) $row['id'], $version, $json]
+    $current = (int) $row['current_version'];
+    if ($json === $row['configuration_json']) {
+        if ($name !== null) {
+            db_exec('UPDATE th_display_screens SET name = ? WHERE id = ?', 'si', [$name, (int) $row['id']]);
+        }
+        return $current;
+    }
+    // Autosaves seconds apart fold into one version, so history stays readable:
+    // the latest version is updated in place while it is unpublished and recent.
+    $latest = db_one(
+        'SELECT id, created_at FROM th_display_screen_versions WHERE screen_id = ? AND version_number = ?',
+        'ii',
+        [(int) $row['id'], $current]
     );
+    $foldable = $latest !== null
+        && $current !== (int) ($row['published_version'] ?? 0)
+        && strtotime($latest['created_at']) > time() - 120;
+    if ($foldable) {
+        $version = $current;
+        db_exec('UPDATE th_display_screen_versions SET configuration_json = ? WHERE id = ?', 'si', [$json, (int) $latest['id']]);
+    } else {
+        $version = $current + 1;
+        db_exec(
+            'INSERT INTO th_display_screen_versions (screen_id, version_number, configuration_json) VALUES (?,?,?)',
+            'iis',
+            [(int) $row['id'], $version, $json]
+        );
+    }
     db_exec(
         'UPDATE th_display_screens SET configuration_json = ?, current_version = ?, name = COALESCE(?, name), updated_at = NOW() WHERE id = ?',
         'sisi',
