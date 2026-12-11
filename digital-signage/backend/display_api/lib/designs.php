@@ -261,6 +261,8 @@ function ds_design_json(array $d, bool $withDocument = true, ?array $screens = n
     ];
     if ($withDocument) {
         $out['document'] = ds_json_decode($d['document_json']) ?? (object) [];
+        // What the screens show right now (null until the first publish).
+        $out['published_document'] = $d['published_document_json'] !== null ? ds_json_decode($d['published_document_json']) : null;
     }
     return $out;
 }
