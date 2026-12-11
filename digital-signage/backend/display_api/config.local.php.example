@@ -6,3 +6,8 @@ define('DS_DB_USER', 'your_database_user');
 define('DS_DB_PASS', 'your-database-password');
 // define('DS_SITE_BASE_URL', 'https://www.thehashir.com');
 // define('DS_TIMEZONE', 'America/Toronto');
+
+// Optional: single sign-on from the existing mosque dashboard into
+// /signage/ (see docs/INSTALL.md, step 6). A random string of 32+ characters,
+// e.g. the output of: php -r "echo bin2hex(random_bytes(32));"
+// define('DS_SSO_SECRET', 'paste-a-long-random-secret-here');

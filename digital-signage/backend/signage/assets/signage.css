@@ -435,7 +435,7 @@ select.input { appearance: none; padding-right: 30px; background: #fff url("data
 .pn-layer-ic { width: 28px; height: 28px; border-radius: 7px; background: var(--bg); display: flex; align-items: center; justify-content: center; color: var(--text-2); flex: none; }
 .pn-layer-ic .ic { width: 17px; height: 17px; }
 .pn-layer .grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pn-layer.hidden-el .grow { opacity: .45; }
+.pn-layer.off .grow { opacity: .45; }
 .lyr-btn { width: 26px; height: 26px; border: 0; background: transparent; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--text-3); padding: 0; flex: none; }
 .lyr-btn:hover { background: rgba(16, 24, 40, .07); color: var(--text); }
 .lyr-btn.on { color: var(--teal); }

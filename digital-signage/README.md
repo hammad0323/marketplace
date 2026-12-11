@@ -4,11 +4,21 @@ This folder holds the upgrade of the existing Display Management system for
 web and mobile. The web panel, the TV player and the mobile app all use the
 same database and the same API (`display_api`).
 
+> **New: template-based visual designer.** Display Management now opens on a
+> gallery of 39 ready-made templates. You customise one in a free-position
+> editor (like Canva), publish it and scan a QR code on the TV.
+> **Install it with [`docs/INSTALL.md`](docs/INSTALL.md)**;
+> [`docs/DESIGNER.md`](docs/DESIGNER.md) explains the editor, the design
+> format and the live mosque-data fields.
+
 | Folder | What it is | Live URL (default) |
 |---|---|---|
 | `database/2026_12_signage_upgrade.sql` | Additive, re-runnable DB migration | n/a |
+| `database/2027_01_signage_designer.sql` | Designer tables (templates, designs, `screens.design_id`) | n/a |
+| `database/2027_01_signage_templates.sql` | The 39 ready-made templates | n/a |
+| `backend/signage/` | **Display Management web app**: templates, editor, designs, screens | `/signage/` |
 | `backend/display_api/` | PHP API shared by web, TVs and the app | `/display_api/` |
-| `backend/display_admin/` | Web Display Manager (no build step) | `/display_admin/` |
+| `backend/display_admin/` | Classic widget-based Display Manager (still works) | `/display_admin/` |
 | `backend/display/` | Full-screen TV / browser player (offline-capable) | `/display/{SCREEN_CODE}` |
 | `flutter_app/` | The existing `hashir_app`, upgraded | n/a |
 
@@ -104,6 +114,12 @@ already paired keep playing.
 
 ### Mobile app
 
+- **Designer** (Mosque Login → tabs Dashboard · Templates · Designs · Screens · Profile):
+  - template gallery with categories, search and landscape/portrait filters;
+  - My designs: edit, preview, publish, show on a screen, rename, duplicate, save as template, reset, delete;
+  - create a screen with a design and connect a TV by QR code.
+  - The editor is the web editor running inside the app, already signed in. On phones it uses a bottom tab bar and bottom sheets.
+  - "Use this device as a display" plays design screens through the same web player, so they look the same as on a Smart TV.
 - **Screens list:**
   - each screen shows its code and how many TVs are online;
   - the menu adds **Connect a TV** (QR, code, link) and **Publish changes**.
