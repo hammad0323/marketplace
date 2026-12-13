@@ -171,7 +171,14 @@ function ds_thumbnail_url(?string $thumb): ?string
     if ($thumb === null || $thumb === '') {
         return null;
     }
-    return preg_match('#^https?://#', $thumb) ? $thumb : rtrim(DS_SITE_BASE_URL, '/') . '/' . ltrim($thumb, '/');
+    if (preg_match('#^https?://#', $thumb)) {
+        return $thumb;
+    }
+    // Built-in template pictures live in signage/, next to display_api/.
+    $thumb = ltrim($thumb, '/');
+    return strpos($thumb, 'signage/') === 0
+        ? DS_FOLDER_URL . '/' . $thumb
+        : rtrim(DS_SITE_BASE_URL, '/') . '/' . $thumb;
 }
 
 /** Template list/detail JSON. */

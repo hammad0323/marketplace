@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <!-- Change this if the player is deployed somewhere other than /display/ -->
-  <base href="/display/">
+  <!-- Works wherever the display/ folder is uploaded (e.g. /thehashirapi/display/CODE). -->
+  <script>document.write('<base href="' + location.pathname.replace(/\/display(\/.*)?$/, '') + '/display/">');</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#000000">
   <meta name="mobile-web-app-capable" content="yes">

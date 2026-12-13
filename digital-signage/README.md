@@ -1,5 +1,8 @@
 # The Hashir: Digital Signage upgrade
 
+
+> On thehashir.com the website folders go inside `public_html/thehashirapi/` (see `UPLOAD-GUIDE.md`). If anything shows a 500 error, open `.../thehashirapi/display_api/check.php`.
+
 > **Uploading to your server? Start with [`UPLOAD-GUIDE.md`](UPLOAD-GUIDE.md).**
 > It shows where every folder goes. `public_html/` here is your hosting's `public_html/`, next to
 > `thehashirapi/`, and `flutter_app/` has the same layout as your `signage.zip`.

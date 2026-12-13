@@ -32,15 +32,29 @@ date_default_timezone_set(DS_TIMEZONE);
 defined('DS_SITE_BASE_URL') || define('DS_SITE_BASE_URL', 'https://www.thehashir.com');
 
 // URL path (relative to the site root) where this display_api folder is
-// deployed. Uploaded media is stored as "<this>/uploads/display/<venue>/<file>",
-// the same format the existing records already use.
-defined('DS_API_URL_PATH') || define('DS_API_URL_PATH', 'display_api');
+// deployed, e.g. "thehashirapi/display_api" when it was uploaded inside
+// public_html/thehashirapi/. Worked out automatically from the server's
+// document root; define DS_API_URL_PATH in config.local.php to override.
+// Uploaded media is stored as "<this>/uploads/display/<venue>/<file>".
+if (!defined('DS_API_URL_PATH')) {
+    $dsHere = str_replace('\\', '/', (string) realpath(__DIR__));
+    $dsDocRoot = rtrim(str_replace('\\', '/', (string) realpath($_SERVER['DOCUMENT_ROOT'] ?? '')), '/');
+    $dsPath = ($dsDocRoot !== '' && strpos($dsHere, $dsDocRoot . '/') === 0)
+        ? trim(substr($dsHere, strlen($dsDocRoot)), '/')
+        : 'display_api';
+    define('DS_API_URL_PATH', $dsPath);
+    unset($dsHere, $dsDocRoot, $dsPath);
+}
+// The folder that holds display_api/, display/, signage/ ("" = site root).
+defined('DS_ROOT_URL_PATH') || define('DS_ROOT_URL_PATH', trim((string) preg_replace('~/?display_api$~', '', DS_API_URL_PATH), '/'));
+// e.g. "https://www.thehashir.com/thehashirapi"
+define('DS_FOLDER_URL', rtrim(DS_SITE_BASE_URL, '/') . (DS_ROOT_URL_PATH !== '' ? '/' . DS_ROOT_URL_PATH : ''));
 
-// Public display URL prefix: https://www.thehashir.com/display/{SCREEN_CODE}
-defined('DS_DISPLAY_URL_BASE') || define('DS_DISPLAY_URL_BASE', DS_SITE_BASE_URL . '/display');
+// Public display URL prefix: https://www.thehashir.com/thehashirapi/display/{SCREEN_CODE}
+defined('DS_DISPLAY_URL_BASE') || define('DS_DISPLAY_URL_BASE', DS_FOLDER_URL . '/display');
 
 // Web management panel URL (used in the claim QR shown on unpaired TVs).
-defined('DS_ADMIN_URL_BASE') || define('DS_ADMIN_URL_BASE', DS_SITE_BASE_URL . '/display_admin');
+defined('DS_ADMIN_URL_BASE') || define('DS_ADMIN_URL_BASE', DS_FOLDER_URL . '/display_admin');
 
 // Folder of existing Hashir venue images (th_venue.profile_image holds a bare filename).
 defined('DS_VENUE_IMAGE_BASE_URL') || define('DS_VENUE_IMAGE_BASE_URL', DS_SITE_BASE_URL . '/images/venue-images/');

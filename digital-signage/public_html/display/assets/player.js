@@ -22,6 +22,8 @@
 
   var CFG = window.SIGNAGE_CONFIG || {};
   var API = (CFG.apiBase || '/display_api').replace(/\/$/, '');
+  // "/thehashirapi/display/" when the player lives inside thehashirapi/.
+  var PLAYER_PATH = location.pathname.replace(/\/display(\/.*)?$/, '') + '/display/';
   var MEDIA_CACHE = 'ds-media-v1';
   var LS = {
     uid: 'ds_device_uid',
@@ -306,12 +308,12 @@
     }).catch(function (e) {
       if (e && e.network) {
         self.setOnline(false);
-        if (!self.manifest) self.show(message('Waiting for connection…', ['This display will start as soon as it is online.', 'Address: ' + location.host + '/display/' + self.code], { spinner: true }));
+        if (!self.manifest) self.show(message('Waiting for connection…', ['This display will start as soon as it is online.', 'Address: ' + location.host + PLAYER_PATH + self.code], { spinner: true }));
       } else if (e && e.status === 404) {
         store(LS.manifest(self.code), null);
         if (load(LS.screen) === self.code) store(LS.screen, null);
         self.manifest = null;
-        self.show(message('Screen not found', ['The address ' + location.host + '/display/' + self.code + ' does not match any screen.', 'Check the address, or open ' + location.host + '/display/ to pair this display.']));
+        self.show(message('Screen not found', ['The address ' + location.host + PLAYER_PATH + self.code + ' does not match any screen.', 'Check the address, or open ' + location.host + PLAYER_PATH + ' to pair this display.']));
       }
     }).then(function () {
       self.syncing = false;
@@ -360,7 +362,7 @@
       var texts = {
         not_published: ['Waiting for content', ['“' + m.screen.name + '” has not been published yet.', 'It will appear here automatically as soon as it is published.']],
         inactive: ['Display paused', ['“' + m.screen.name + '” is turned off in the dashboard.']],
-        deleted: ['Screen removed', ['This screen was deleted. Open ' + location.host + '/display/ to pair this display with another screen.']]
+        deleted: ['Screen removed', ['This screen was deleted. Open ' + location.host + PLAYER_PATH + ' to pair this display with another screen.']]
       }[m.state] || ['Unavailable', []];
       this.show(message(texts[0], texts[1], { code: this.code }));
       return;
@@ -465,7 +467,7 @@
     var m = $('div', 'pl-menu');
     var box = $('div', 'pl-menu-box');
     box.appendChild($('h3', '', (player.manifest && player.manifest.screen && player.manifest.screen.name) || 'Display'));
-    box.appendChild($('p', '', location.host + '/display/' + player.code + (player.token ? ' • paired' : '') + ' • ' + MediaStore.stats.cached + '/' + MediaStore.stats.total + ' files offline'));
+    box.appendChild($('p', '', location.host + PLAYER_PATH + player.code + (player.token ? ' • paired' : '') + ' • ' + MediaStore.stats.cached + '/' + MediaStore.stats.total + ' files offline'));
     function btn(label, fn) { var b = $('button', 'pl-btn', label); b.onclick = function (e) { e.stopPropagation(); fn(); }; box.appendChild(b); return b; }
     var first = btn('Close', function () { m.remove(); });
     btn('Reload', function () { location.reload(); });

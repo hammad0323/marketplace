@@ -7,6 +7,13 @@ database, API and user accounts.
 
 ## What goes where
 
+> **On thehashir.com these folders live inside `public_html/thehashirapi/`**
+> (so the website is `https://www.thehashir.com/thehashirapi/signage/` and the TV
+> player `https://www.thehashir.com/thehashirapi/display/{SCREEN_CODE}`).
+> The folders find each other automatically wherever they are, as long as the
+> four stay side by side. Step-by-step: see `UPLOAD-GUIDE.md`. To diagnose a
+> problem, open `display_api/check.php` in a browser.
+
 | From this repository | Upload to | Public URL |
 |---|---|---|
 | `public_html/display_api/` | `/display_api/` | API used by the web app, the TVs and the mobile app |

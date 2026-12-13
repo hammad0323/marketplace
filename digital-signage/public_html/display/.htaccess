@@ -4,8 +4,7 @@ DirectoryIndex index.html
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
-  # Adjust if the player is not deployed at /display/
-  RewriteBase /display/
+  # Works in any folder (e.g. /thehashirapi/display/): no RewriteBase needed.
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteRule ^ index.html [L]

@@ -10,7 +10,7 @@
   'use strict';
   var S = window.SG, h = S.h, btn = S.btn, icon = S.icon;
   var R = window.DesignRenderer;
-  var ART = '/display/assets/art/';
+  var ART = (window.SIGNAGE_CONFIG && SIGNAGE_CONFIG.playerBase || '/display/') + 'assets/art/';
 
   /* ------------------------------------------------------------ utils */
 

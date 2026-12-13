@@ -529,8 +529,10 @@
     inner.style.textAlign = p.align || 'left';
     textEffect(inner, p);
     var dynamic = hasTokens(p.text), last = null, baseSize = num(p.font_size, 48);
+    // Live text (mosque name, address...) has an unknown length: always shrink it to fit its box.
+    var autoShrink = p.shrink || (dynamic && p.shrink !== false);
     function fit() {
-      if (!p.shrink) return;
+      if (!autoShrink) return;
       var size = baseSize;
       inner.style.fontSize = px(size);
       var maxH = el.h - pad * 2, maxW = el.w - pad * 2;
@@ -544,7 +546,7 @@
       if (t === last) return;
       last = t;
       inner.textContent = t;
-      if (p.shrink) fit();
+      if (autoShrink) fit();
     }
     update(stage.now());
     return { node: box, dynamic: dynamic, update: update, refit: function () { last = null; update(stage.now()); } };
@@ -1159,6 +1161,7 @@
   Stage.prototype.now = function () { return this.fixedNow ? new Date(this.fixedNow.getTime()) : new Date(); };
   Stage.prototype.media = function (u) {
     if (!u) return u;
+    u = siteUrl(u);
     return this.resolveMedia ? this.resolveMedia(u) : u;
   };
   /** setData({document?, venue?}) — same call shape as the classic renderer. */
@@ -1359,6 +1362,8 @@
       }
     }
     if (now.getSeconds() === 0) this._applySchedules(now);
+    // A stage built while hidden measured its text at size 0: fit it once it shows.
+    if (!this._fitted) this._fitted = this.refitAll();
   };
   /** Resolves when images/videos are loaded (max ~6 s), for flicker-free switching. */
   Stage.prototype.ready = function () {
@@ -1366,7 +1371,19 @@
     for (var id in this.recs) if (this.recs.hasOwnProperty(id) && this.recs[id].api.ready) waits.push(this.recs[id].api.ready);
     var fonts = document.fonts && document.fonts.ready ? document.fonts.ready.catch(function () {}) : null;
     if (fonts) waits.push(Promise.race([fonts, new Promise(function (r) { setTimeout(r, 3000); })]));
-    return Promise.all(waits.filter(Boolean)).then(function () {});
+    var self = this;
+    // Web fonts change text widths: measure shrink-to-fit text again once they are in.
+    return Promise.all(waits.filter(Boolean)).then(function () { self.refitAll(); });
+  };
+  /** Re-measures shrink-to-fit text (after fonts load or once the stage becomes visible). */
+  Stage.prototype.refitAll = function () {
+    if (!this.root || !this.root.offsetWidth) return false;
+    for (var id in this.recs) {
+      if (this.recs.hasOwnProperty(id) && this.recs[id].api.refit) {
+        try { this.recs[id].api.refit(); } catch (e) { /* ignore */ }
+      }
+    }
+    return true;
   };
   Stage.prototype.refresh = function () { this._tick(); };
   Stage.prototype.destroy = function () {
@@ -1378,10 +1395,26 @@
     if (this.root.parentNode) this.root.parentNode.removeChild(this.root);
   };
 
+  /**
+   * Templates store their built-in art as "/display/assets/art/...". When the
+   * folders are uploaded inside a sub-folder (e.g. /thehashirapi/), prefix it.
+   * The prefix is read from where this script itself was loaded from.
+   */
+  var DISPLAY_ROOT = (function () {
+    try {
+      var s = document.currentScript && document.currentScript.src;
+      var m = s && /^https?:\/\/[^/]+(\/.*?)?\/display\/assets\/design-renderer\.js/.exec(s);
+      return m ? (m[1] || '') : '';
+    } catch (e) { return ''; }
+  })();
+  function siteUrl(u) {
+    return (DISPLAY_ROOT && typeof u === 'string' && u.indexOf('/display/') === 0) ? DISPLAY_ROOT + u : u;
+  }
+
   /** Media URLs a document needs (for offline caching and preloading). */
   function mediaUrls(doc, venue) {
     var out = [];
-    function add(u) { if (u && out.indexOf(u) < 0) out.push(u); }
+    function add(u) { u = siteUrl(u); if (u && out.indexOf(u) < 0) out.push(u); }
     var bg = (doc && doc.background) || {};
     if (bg.type === 'image' || bg.type === 'video') add(bg.src);
     add(bg.pattern);

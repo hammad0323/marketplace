@@ -7,7 +7,7 @@
  *    and caches web fonts.
  * The manifest API is never cached here: the player keeps its own copy.
  */
-var SHELL = 'ds-shell-v2';
+var SHELL = 'ds-shell-v3';
 var MEDIA = 'ds-media-v1';
 var FONTS = 'ds-fonts-v1';
 var SHELL_FILES = [

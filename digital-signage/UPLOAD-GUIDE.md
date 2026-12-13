@@ -8,17 +8,20 @@ This update follows the same structure as the files you sent:
 | `signage_API.zip` → `api/`, `config/`, `helpers/` | The app's main API, on your server at `public_html/thehashirapi/` | **No changes. Do not touch it.** |
 | `u925768674_thehashir_3.sql` | Your database | Three SQL files **add** new tables. Nothing is deleted or changed. |
 
-The update ZIP has the same layout as your hosting and your Flutter project:
+Your server already has `public_html/thehashirapi/` (your `signage_API.zip`).
+**All the new website folders go inside that same `thehashirapi` folder**, next to
+`api/`, `config/` and `helpers/`.
+
+The update ZIP:
 
 ```
 TheHashir-Signage-Update/
-├── READ-ME-FIRST.md                  ← this guide
-├── 1-WEBSITE (upload into public_html)/
-│   └── public_html/
-│       ├── display_api/              ← Display API (the app already calls /display_api)
-│       ├── signage/                  ← NEW: Display Management website
-│       ├── display/                  ← NEW: TV player (/display/SCREEN-CODE)
-│       └── display_admin/            ← NEW: classic widget manager (optional)
+├── READ-ME-FIRST.md                          ← this guide
+├── 1-WEBSITE (upload into public_html-thehashirapi)/
+│   ├── display_api/                          ← Display API
+│   ├── signage/                              ← Display Management website
+│   ├── display/                              ← TV player
+│   └── display_admin/                        ← classic widget manager (optional)
 ├── 2-DATABASE (run in phpMyAdmin)/
 │   ├── step-1_2026_12_signage_upgrade.sql
 │   ├── step-2_2027_01_signage_designer.sql
@@ -31,65 +34,69 @@ TheHashir-Signage-Update/
 
 ---
 
-## Part 1: Website (Hostinger → File Manager → `public_html`)
+## Part 1: Website (Hostinger → File Manager → `public_html/thehashirapi`)
 
-After the upload, your `public_html` looks like this. Only the folders marked
-NEW or REPLACE are touched:
+After the upload, the folder looks like this:
 
 ```
 public_html/
-├── thehashirapi/          UNCHANGED  (your signage_API.zip: api/, config/, helpers/)
-├── images/                UNCHANGED  (mosque pictures: images/venue-images/…)
-├── …your website files…   UNCHANGED
-├── display_api/           NEW or REPLACE   ← from 1-WEBSITE/public_html/display_api
-├── signage/               NEW              ← from 1-WEBSITE/public_html/signage
-├── display/               NEW              ← from 1-WEBSITE/public_html/display
-└── display_admin/         NEW (optional)   ← from 1-WEBSITE/public_html/display_admin
+└── thehashirapi/
+    ├── api/              UNCHANGED  (your existing app API)
+    ├── config/           UNCHANGED
+    ├── helpers/          UNCHANGED
+    ├── display_api/      NEW   ← from 1-WEBSITE/display_api
+    ├── signage/          NEW   ← from 1-WEBSITE/signage
+    ├── display/          NEW   ← from 1-WEBSITE/display
+    └── display_admin/    NEW (optional) ← from 1-WEBSITE/display_admin
 ```
 
+The files find each other automatically, so nothing has to be edited for
+this location. (They would also work directly in `public_html/`, as long as
+the four folders stay together.)
+
 ### Step 1: Back up first
-1. In phpMyAdmin, click **Export → Quick → Go** and keep the `.sql` file.
-2. If `public_html/display_api/` already exists, download it as a ZIP. You'll need it to undo this update.
+In phpMyAdmin, click **Export → Quick → Go** and keep the `.sql` file.
 
 ### Step 2: Upload the four folders
-Upload each folder from `1-WEBSITE (upload into public_html)/public_html/` into
-your server's `public_html/`, at the **same level as `thehashirapi`**:
 
 | Upload this folder | To this location on the server | Opens at |
 |---|---|---|
-| `display_api` | `public_html/display_api` | `https://www.thehashir.com/display_api/` (API, no page) |
-| `signage` | `public_html/signage` | `https://www.thehashir.com/signage/` **(Display Management)** |
-| `display` | `public_html/display` | `https://www.thehashir.com/display/SCREEN-CODE` **(TV)** |
-| `display_admin` | `public_html/display_admin` | `https://www.thehashir.com/display_admin/` (optional) |
+| `display_api` | `public_html/thehashirapi/display_api` | `https://www.thehashir.com/thehashirapi/display_api/check.php` **(setup check)** |
+| `signage` | `public_html/thehashirapi/signage` | `https://www.thehashir.com/thehashirapi/signage/` **(Display Management)** |
+| `display` | `public_html/thehashirapi/display` | `https://www.thehashir.com/thehashirapi/display/SCREEN-CODE` **(TV)** |
+| `display_admin` | `public_html/thehashirapi/display_admin` | `https://www.thehashir.com/thehashirapi/display_admin/` (optional) |
 
 Easiest way:
-1. Upload the whole update ZIP into `public_html`.
-2. Click **Extract**.
-3. Move the four folders up into `public_html`.
-4. Delete the leftover extracted folder.
+1. Upload `TheHashir-Signage-Update.zip` into `public_html/thehashirapi`.
+2. Right-click it → **Extract**.
+3. Open the extracted `1-WEBSITE…` folder, select the four folders, and **Move** them to `public_html/thehashirapi`.
+4. Delete the leftover extracted folder and the ZIP.
 
-Important:
-- If `public_html/display_api/` already exists, **replace its files but keep its `uploads/` folder**. It holds pictures and videos that mosques already uploaded.
-- Each folder contains an `.htaccess` file. File Manager hides files that start with a dot; they must be uploaded too. Extracting the ZIP on the server includes them automatically.
+Each folder contains a hidden `.htaccess` file (File Manager hides files that
+start with a dot). Extracting the ZIP on the server includes them automatically.
 
 ### Step 3: Enter the database password (one file)
-Open `public_html/display_api/config.local.php` in File Manager (right-click → Edit) and fill in
+Open `public_html/thehashirapi/display_api/config.local.php` (right-click → Edit) and fill in
 the same four values that are in `public_html/thehashirapi/config/database.php`:
 
 ```php
-define('DS_DB_HOST', 'localhost');             // same as DB_HOST there
-define('DS_DB_NAME', 'your_database_name');    // same as DB_NAME there
-define('DS_DB_USER', 'your_database_user');    // same as DB_USER there
-define('DS_DB_PASS', 'your-database-password');// same as DB_PASS there
+define('DS_DB_HOST', 'localhost');             // same as the host there
+define('DS_DB_NAME', 'your_database_name');    // same database name
+define('DS_DB_USER', 'your_database_user');    // same user
+define('DS_DB_PASS', 'your-database-password');// same password
 ```
 
-Save the file.
-- When you install a later update, don't overwrite this file, or the password will need to be entered again.
+Save the file. When you install a later update, don't overwrite this file.
 
 ### Step 4: Make the upload folder writable
-1. In File Manager, right-click `public_html/display_api/uploads` → **Permissions**.
-2. Set it to `755`.
-3. If uploads still fail, set it to `775`.
+Right-click `public_html/thehashirapi/display_api/uploads` → **Permissions** → `755`
+(or `775` if uploads still fail).
+
+### Step 5: Run the setup check
+Open **`https://www.thehashir.com/thehashirapi/display_api/check.php`**.
+It lists every requirement with ✅ or ❌ and says exactly how to fix each ❌
+(wrong database password, SQL files not imported, missing `.htaccess`, PHP version…).
+It never shows your password.
 
 ---
 
@@ -169,39 +176,44 @@ lib/mosque_admin/ui/screens/screens_list_screen.dart
 lib/mosque_admin/ui/shell/app_shell.dart
 ```
 
-The app's addresses are in `lib/mosque_admin/core/constants.dart` and already point to your site:
+The app's addresses are in `lib/mosque_admin/core/constants.dart` and already point to the `thehashirapi` folder:
 
 | Setting | Value |
 |---|---|
-| `apiBaseUrl` | `https://www.thehashir.com/display_api` (unchanged) |
-| `signageWebUrl` | `https://www.thehashir.com/signage/` |
-| `playerBaseUrl` | `https://www.thehashir.com/display/` |
+| `apiBaseUrl` | `https://www.thehashir.com/thehashirapi/display_api` |
+| `signageWebUrl` | `https://www.thehashir.com/thehashirapi/signage/` |
+| `playerBaseUrl` | `https://www.thehashir.com/thehashirapi/display/` |
 
+If you ever move the folders, change only the `_folderUrl` line at the top of that file.
 The main app's API (`lib/core/constants.dart` → `https://www.thehashir.com/thehashirapi/api`) is not changed.
 
 ---
 
 ## Part 4: Check that it works
 
-1. Open `https://www.thehashir.com/signage/` and sign in with a mosque's normal username and password.
-2. Open **Templates**, pick one and click **Use this template**. It shows your own prayer times.
-3. Change some text, then click **Publish**.
-4. Go to **My screens → Create screen** and choose the design. A QR code and a pairing code appear.
-5. On the TV's browser, open `https://www.thehashir.com/display/`, then scan the QR code or type the code. The design starts playing.
+1. Open `https://www.thehashir.com/thehashirapi/display_api/check.php`. Everything should be ✅.
+2. Open `https://www.thehashir.com/thehashirapi/signage/` and sign in with a mosque's normal username and password.
+3. Open **Templates**, pick one and click **Use this template**. It shows your own prayer times.
+4. Change some text, then click **Publish**.
+5. Go to **My screens → Create screen** and choose the design. A QR code and a pairing code appear.
+6. On the TV's browser, open `https://www.thehashir.com/thehashirapi/display/`, then scan the QR code or type the code.
 
 **If something goes wrong:**
 
-| Problem | Fix |
+| What you see | Cause and fix |
 |---|---|
-| "Could not reach the server" or a database error | Check the four values in `display_api/config.local.php`. |
-| `/display/ABC123` shows "404 Not Found" | The `.htaccess` inside `public_html/display/` is missing; upload it again. |
-| Uploading a picture fails | Set the permissions of `display_api/uploads` to `755` or `775`. |
+| **500 error** / "database is missing the Display Management update" | The 3 SQL files were not imported. Import step-1, step-2, step-3 in phpMyAdmin. |
+| **500 error** / "config.local.php still has the example values" | Fill in `display_api/config.local.php` (Step 3). |
+| **500 error** / "Could not connect to the database" | One of the 4 values in `config.local.php` is wrong. Copy them from `thehashirapi/config/database.php`. |
+| **500 error on every file of a folder** (even `.js` files) | The host rejected a line in that folder's `.htaccess`. Delete that folder's `.htaccess` as a test and tell me which folder it was. |
+| `/display/ABC123` shows "404 Not Found" | `thehashirapi/display/.htaccess` is missing; extract the ZIP again on the server. |
+| Uploading a picture fails | Set `display_api/uploads` to `755` or `775`. |
 | The TV doesn't keep playing offline | The site must open with `https://`. |
 
-To undo:
-1. Put back the `display_api` backup you downloaded in step 1.
-2. Delete `signage`, `display` and `display_admin`.
-3. The new database tables can stay; nothing else uses them.
+For any other problem, open `check.php` and send me a screenshot of it, plus the
+exact address that showed the error.
+
+To undo: delete the four new folders from `thehashirapi`. The new database tables can stay; nothing else uses them.
 
 ---
 

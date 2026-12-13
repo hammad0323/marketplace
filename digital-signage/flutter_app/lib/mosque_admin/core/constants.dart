@@ -6,17 +6,21 @@
 class DisplayAppConfig {
   DisplayAppConfig._();
 
-  static const apiBaseUrl = 'https://www.thehashir.com/display_api';
+  /// Where the display_api/, signage/ and display/ folders were uploaded
+  /// (inside public_html/thehashirapi/). Change only this line if you move them.
+  static const _folderUrl = 'https://www.thehashir.com/thehashirapi';
+
+  static const apiBaseUrl = '$_folderUrl/display_api';
 
   static const mediaBaseUrl = 'https://www.thehashir.com';
 
   /// The web Display Management app (template gallery + visual editor).
   /// The mobile app opens the same editor in an embedded browser, so a
   /// design looks and edits exactly the same on the web and on the phone.
-  static const signageWebUrl = 'https://www.thehashir.com/signage/';
+  static const signageWebUrl = '$_folderUrl/signage/';
 
   /// Public TV player: {playerBaseUrl}{SCREEN_CODE}.
-  static const playerBaseUrl = 'https://www.thehashir.com/display/';
+  static const playerBaseUrl = '$_folderUrl/display/';
 
   /// Resolves a relative media path (as returned by the API, e.g.
   /// "display_api/uploads/display/12/abc.jpg" — the API computes this prefix
