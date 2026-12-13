@@ -5,8 +5,8 @@
  *
  *   node tools/templates/render_thumbnails.js [base_url] [key ...]
  *
- * base_url: where backend/ is served (default http://127.0.0.1:8080).
- * Output:   backend/signage/assets/templates/{key}.jpg
+ * base_url: where public_html/ is served (default http://127.0.0.1:8080).
+ * Output:   public_html/signage/assets/templates/{key}.jpg
  */
 const path = require('path');
 const fs = require('fs');
@@ -17,7 +17,7 @@ const base = (process.argv[2] && /^https?:/.test(process.argv[2]) ? process.argv
 const only = process.argv.slice(2).filter((a) => !/^https?:/.test(a));
 const templates = JSON.parse(fs.readFileSync(path.join(__dirname, 'out', 'templates.json'), 'utf8'))
   .filter((t) => !only.length || only.indexOf(t.key) >= 0);
-const outDir = path.join(ROOT, 'backend', 'signage', 'assets', 'templates');
+const outDir = path.join(ROOT, 'public_html', 'signage', 'assets', 'templates');
 fs.mkdirSync(outDir, { recursive: true });
 
 const html = `<!DOCTYPE html><html><head><meta charset="utf-8">

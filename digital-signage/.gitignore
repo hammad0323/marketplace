@@ -1,6 +1,6 @@
-backend/display_api/config.local.php
-backend/display_api/uploads/display/*
-!backend/display_api/uploads/display/.gitkeep
+public_html/display_api/config.local.php
+public_html/display_api/uploads/display/*
+!public_html/display_api/uploads/display/.gitkeep
 .DS_Store
 __MACOSX/
 flutter_app/build/

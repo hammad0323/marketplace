@@ -7,7 +7,7 @@ import '../../../models/venue_bundle.dart';
 import 'prop_helpers.dart';
 
 /// Widgets added in the signage upgrade. They mirror the web/TV renderer
-/// (backend/display/assets/signage-renderer.js) so a screen looks the same
+/// (public_html/display/assets/signage-renderer.js) so a screen looks the same
 /// in the app, in the browser editor and on a TV.
 
 const prayerOrder = ['fajr', 'sunrise', 'dhuhr', 'asr', 'sunset', 'maghrib', 'isha'];

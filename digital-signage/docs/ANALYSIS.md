@@ -33,7 +33,7 @@ The zip holds the **consumer** API (`api/mosques`, `events`, `programs`,
 `services`, `auth`, `notifications`, …) plus `config/` and `helpers/`.
 
 **It contains no `display_api/` folder.** That is the backend the Mosque Admin
-module depends on. It was rebuilt in `backend/display_api/`, using these
+module depends on. It was rebuilt in `public_html/display_api/`, using these
 sources:
 
 - every call, field and response shape the Flutter app uses;

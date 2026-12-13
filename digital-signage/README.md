@@ -1,5 +1,9 @@
 # The Hashir: Digital Signage upgrade
 
+> **Uploading to your server? Start with [`UPLOAD-GUIDE.md`](UPLOAD-GUIDE.md).**
+> It shows where every folder goes. `public_html/` here is your hosting's `public_html/`, next to
+> `thehashirapi/`, and `flutter_app/` has the same layout as your `signage.zip`.
+
 This folder holds the upgrade of the existing Display Management system for
 web and mobile. The web panel, the TV player and the mobile app all use the
 same database and the same API (`display_api`).
@@ -16,10 +20,10 @@ same database and the same API (`display_api`).
 | `database/2026_12_signage_upgrade.sql` | Additive, re-runnable DB migration | n/a |
 | `database/2027_01_signage_designer.sql` | Designer tables (templates, designs, `screens.design_id`) | n/a |
 | `database/2027_01_signage_templates.sql` | The 39 ready-made templates | n/a |
-| `backend/signage/` | **Display Management web app**: templates, editor, designs, screens | `/signage/` |
-| `backend/display_api/` | PHP API shared by web, TVs and the app | `/display_api/` |
-| `backend/display_admin/` | Classic widget-based Display Manager (still works) | `/display_admin/` |
-| `backend/display/` | Full-screen TV / browser player (offline-capable) | `/display/{SCREEN_CODE}` |
+| `public_html/signage/` | **Display Management web app**: templates, editor, designs, screens | `/signage/` |
+| `public_html/display_api/` | PHP API shared by web, TVs and the app | `/display_api/` |
+| `public_html/display_admin/` | Classic widget-based Display Manager (still works) | `/display_admin/` |
+| `public_html/display/` | Full-screen TV / browser player (offline-capable) | `/display/{SCREEN_CODE}` |
 | `flutter_app/` | The existing `hashir_app`, upgraded | n/a |
 
 For what was found in the original project and why things were built this
@@ -40,12 +44,12 @@ current app against it before you replace production.
    - It drops, renames and deletes nothing.
    - It is safe to run twice.
    - Screens that were already published keep showing what they showed before.
-3. **Upload `backend/display_api/`** to `/display_api/`.
+3. **Upload `public_html/display_api/`** to `/display_api/`.
    1. Copy `config.local.php.example` to `config.local.php`.
    2. Put the real DB credentials in `config.local.php`. It is git-ignored; never commit it.
    3. Make `uploads/display/` writable by PHP.
    4. Requires PHP 7.4 or newer with `mysqli`.
-4. **Upload `backend/display/`** to `/display/` and `backend/display_admin/` to `/display_admin/`.
+4. **Upload `public_html/display/`** to `/display/` and `public_html/display_admin/` to `/display_admin/`.
    - Apache needs `mod_rewrite`; the `.htaccess` files are included.
    - If the folders live elsewhere, edit `display/assets/config.js`, `display_admin/assets/config.js`, and `DS_*_URL_BASE` in `config.local.php`.
 5. **HTTPS is required** for the player's offline mode (service workers only run on HTTPS) and for camera QR scanning.
