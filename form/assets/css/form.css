@@ -399,3 +399,10 @@ body.fb-embed .fb-form { --fb-padding: 4px; }
 .fb-form .fb-members-box .select2-container--default .select2-selection--multiple { background-color: var(--fb-members-input-bg, var(--fb-input-bg, #fff)); }
 .fb-form .fb-pay-method input:checked + .fb-pay-card { background: var(--fb-primary, #011E5B); color: #fff; border-color: var(--fb-primary, #011E5B); }
 .fb-form .fb-pay-method:hover .fb-pay-card { border-color: var(--fb-focus, #011E5B); }
+
+/* edge-to-edge members box: background reaches the form edges, but the member
+   fields line up exactly with the other fields (same left / right edge) */
+.fb-repeater .fb-members-box.fb-members-edge {
+    padding-left: var(--fb-padding, 30px);
+    padding-right: var(--fb-padding, 30px);
+}
