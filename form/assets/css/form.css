@@ -152,8 +152,9 @@ h2.fb-heading { font-size: calc(var(--fb-heading-fs, 24px) * 1.15); } h3.fb-head
 .fb-form .select2-results__option { padding: 10px 16px; font-size: 15px; color: #000; }
 .fb-form .select2-results__option--selectable.select2-results__option--highlighted,
 .fb-form .select2-container--default .select2-results__option--highlighted[aria-selected] { background: var(--fb-primary, #011E5B) !important; color: #fff !important; }
-.fb-form .select2-results__option--selected,
-.fb-form .select2-container--default .select2-results__option[aria-selected=true] { background: var(--fb-primary, #011E5B); color: #fff; }
+/* the current value is NOT painted - only the option under the mouse / keyboard is highlighted */
+.fb-form .select2-results__option--selected:not(.select2-results__option--highlighted),
+.fb-form .select2-container--default .select2-results__option[aria-selected=true]:not(.select2-results__option--highlighted) { background: transparent; color: #000; }
 .fb-form .select2-results__option--disabled,
 .fb-form .select2-container--default .select2-results__option[aria-disabled=true] { color: #b5b5b5 !important; background: #fafafa !important; text-decoration: line-through; }
 
