@@ -183,7 +183,7 @@
   function screenRow(s) {
     return h('div', { class: 'list-row clickable', onclick: function () { P.connect(s); } },
       h('div', { class: 'avatar' }, icon(s.design_orientation === 'portrait' ? 'cellphone' : 'monitor')),
-      h('div', { class: 'grow' }, h('b', null, s.name), h('div', { class: 'muted small' }, s.design_name ? 'Showing “' + s.design_name + '”' : (s.layout === 'classic' ? 'Classic layout' : 'No design assigned'))),
+      h('div', { class: 'grow' }, h('b', null, s.name), h('div', { class: 'muted small' }, s.playlist_name ? 'Playing playlist “' + s.playlist_name + '”' : s.design_name ? 'Showing “' + s.design_name + '”' : (s.layout === 'classic' ? 'Classic layout' : 'No design assigned'))),
       onlineBadge(s));
   }
 
@@ -203,9 +203,10 @@
         o.compact ? null : btn('Use', { cls: 'primary sm', onclick: function () { useTemplate(t); } })));
     return card;
   }
-  function useTemplate(t) {
+  function useTemplate(t, edit) {
     S.api('create_design.php', { body: { template_id: t.id } }).then(function (d) {
       S.invalidate('templates');
+      if (edit) S.toast('Make your changes, then choose Publish ▾ → Save as template → Update “' + t.name + '”.', 'ok');
       S.go('#/editor/' + d.id);
     }, S.fail);
   }
@@ -227,8 +228,9 @@
           h('div', { class: 'stack' },
             btn('Use this template', { cls: 'primary lg block', icon: 'pencil-outline', onclick: function () { md.close(); useTemplate(t); } }),
             btn('Full screen preview', { cls: 'block', icon: 'fullscreen', onclick: function () { S.api('design_template.php', { query: { id: t.id } }).then(function (x) { S.preview(x.document, t.name); }); } }),
-            t.is_own ? btn('Delete this template', { cls: 'block ghost danger-text', icon: 'delete-outline', onclick: function () {
-              S.confirm('Delete “' + t.name + '”?', 'Designs made from it are not affected.', { ok: 'Delete', danger: true }).then(function (ok) {
+            S.isAdmin() && !t.is_own ? btn('Edit this template (admin)', { cls: 'block', icon: 'pencil-outline', onclick: function () { md.close(); useTemplate(t, true); } }) : null,
+            t.is_own || S.isAdmin() ? btn(t.is_own ? 'Delete this template' : 'Delete for all mosques (admin)', { cls: 'block ghost danger-text', icon: 'delete-outline', onclick: function () {
+              S.confirm('Delete “' + t.name + '”?', (t.is_own ? '' : 'It disappears from every mosque\'s gallery. ') + 'Designs made from it are not affected.', { ok: 'Delete', danger: true }).then(function (ok) {
                 if (!ok) return;
                 S.api('delete_design_template.php', { body: { id: t.id } }).then(function () { md.close(); S.invalidate('templates'); S.toast('Template deleted', 'ok'); if (S.route === 'templates') S.render(); }, S.fail);
               });
@@ -239,6 +241,12 @@
     S.api('design_template.php', { query: { id: t.id } }).then(function (x) { st = S.renderDesign(host, x.document, { mode: 'preview' }); }, S.fail);
   };
 
+  function adminBlank(o) {
+    S.api('create_design.php', { body: { orientation: o, name: 'New template' } }).then(function (d) {
+      S.go('#/editor/' + d.id);
+      S.toast('Design it, then use ⋮ menu → “Save as template (all mosques)”.', 'ok', 8000);
+    }, S.fail);
+  }
   P.templates = function (root, cat) {
     var state = { cat: cat || 'all', q: '', orient: S.lsGet('sg_orient') || 'all' };
     var grid = h('div', { class: 'tpl-grid' }, S.loading());
@@ -246,7 +254,16 @@
     var search = h('input', { class: 'input search', placeholder: 'Search templates…', type: 'search' });
     var orient = h('div', { class: 'seg' });
     var page = h('div', { class: 'page wide' },
-      head('Templates', 'Ready-made designs. Pick one, then change anything you like.'),
+      head('Templates', 'Ready-made designs. Pick one, then change anything you like.', S.isAdmin() ? [
+        btn('Design a template for all mosques', { icon: 'pencil-ruler', cls: 'primary', onclick: function (e) {
+          var b = e.currentTarget;
+          S.menu(b, [
+            { header: 'Start from' },
+            { label: 'Blank landscape (1920 × 1080)', icon: 'monitor', onclick: function () { adminBlank('landscape'); } },
+            { label: 'Blank portrait (1080 × 1920)', icon: 'cellphone', onclick: function () { adminBlank('portrait'); } },
+            { label: 'An existing template: open it and click “Edit this template (admin)”', icon: 'view-grid-plus-outline', onclick: function () {} }
+          ]);
+        } })] : null),
       h('div', { class: 'tpl-layout' },
         h('aside', { class: 'tpl-aside' }, cats),
         h('div', { class: 'grow' }, h('div', { class: 'toolbar' }, search, orient), grid)));
@@ -310,7 +327,7 @@
       '-',
       { label: 'Rename', icon: 'format-text', onclick: function () { S.prompt('Rename design', 'Name', d.name).then(function (n) { if (n) S.api('update_design.php', { body: { id: d.id, name: n } }).then(reload, S.fail); }); } },
       { label: 'Duplicate', icon: 'content-copy', onclick: function () { S.api('duplicate_design.php', { body: { id: d.id } }).then(function () { S.toast('Copy created', 'ok'); reload(); }, S.fail); } },
-      { label: 'Save as my template', icon: 'bookmark-outline', onclick: function () { P.saveAsTemplate(d); } },
+      { label: S.isAdmin() ? 'Save as template' : 'Save as my template', icon: 'bookmark-outline', onclick: function () { P.saveAsTemplate(d); } },
       d.source_template_id ? { label: 'Reset to original template', icon: 'restore', onclick: function () {
         S.confirm('Reset “' + d.name + '”?', 'Your changes to this design are replaced by the original template. Screens keep showing the published version until you publish again.', { ok: 'Reset', danger: true }).then(function (ok) {
           if (ok) S.api('reset_design.php', { body: { id: d.id } }).then(function () { S.toast('Reset to the original template', 'ok'); reload(); }, S.fail);
@@ -324,14 +341,59 @@
       } }
     ]);
   }
+  var TEMPLATE_CATEGORIES = [['mosque', 'Mosque Displays'], ['islamic_announcements', 'Islamic Announcements'], ['prayer_times', 'Daily Prayer Times'], ['jummah', 'Jummah Timings'],
+    ['ramadan', 'Ramadan Displays'], ['ramadan_countdown', 'Ramadan Countdown'], ['islamic_events', 'Islamic Events'], ['programs', 'Mosque Programs'],
+    ['announcements', 'General Announcements'], ['welcome', 'Welcome Screens'], ['information', 'Information Boards'], ['news', 'News and Updates'],
+    ['media', 'Image and Video Displays'], ['clock', 'Clock and Date Displays']];
+
+  /**
+   * Save a design as a template. Mosques save to "My Templates". Administrators
+   * can publish it for every mosque, or update the template it came from.
+   */
   P.saveAsTemplate = function (d) {
-    S.prompt('Save as my template', 'Template name', d.name, { ok: 'Save template' }).then(function (n) {
-      if (!n) return;
-      S.api('save_design_template.php', { body: { design_id: d.id, name: n } }).then(function () {
-        S.invalidate('templates');
-        S.toast('Saved to My Templates', 'ok');
-      }, S.fail);
+    var admin = S.isAdmin();
+    var name = h('input', { class: 'input', value: d.name, maxlength: 150 });
+    var desc = h('input', { class: 'input', maxlength: 255, placeholder: 'Optional: shown under the template name' });
+    var cat = h('select', { class: 'input' }, TEMPLATE_CATEGORIES.map(function (c) { return h('option', { value: c[0] }, c[1]); }));
+    var scopeAll = h('input', { type: 'radio', name: 'tpl-scope', checked: admin });
+    var scopeMine = h('input', { type: 'radio', name: 'tpl-scope', checked: !admin });
+    var replace = h('input', { type: 'checkbox' });
+    var replaceBox = h('div', { hidden: true });
+    var err = h('div', { class: 'form-err' });
+    var source = null;
+    var md = S.modal({
+      title: admin ? 'Save as template (administrator)' : 'Save as my template', size: 'sm',
+      body: h('div', null,
+        h('label', { class: 'field' }, h('span', null, 'Template name'), name),
+        h('label', { class: 'field' }, h('span', null, 'Category'), cat),
+        h('label', { class: 'field' }, h('span', null, 'Description'), desc),
+        admin ? h('div', { class: 'field' }, h('span', null, 'Who can use it'),
+          h('label', { class: 'check' }, scopeAll, h('span', null, 'All mosques: it appears in every mosque\'s template gallery')),
+          h('label', { class: 'check' }, scopeMine, h('span', null, 'Only this mosque (My Templates)'))) : null,
+        replaceBox, err),
+      foot: [btn('Cancel', { onclick: function () { md.close(); } }), btn('Save template', { cls: 'primary', onclick: save })]
     });
+    if (d.source_template_id) {
+      S.api('design_template.php', { query: { id: d.source_template_id } }).then(function (t) {
+        if (!(t.is_own || admin)) return;
+        source = t;
+        replaceBox.hidden = false;
+        replaceBox.appendChild(h('label', { class: 'check' }, replace, h('span', null, 'Update “' + t.name + '” instead of adding a new template' + (t.is_own ? '' : ' (for all mosques)'))));
+        TEMPLATE_CATEGORIES.forEach(function (c, i) { if (c[0] === t.base_category) cat.selectedIndex = i; });
+      }, function () {});
+    }
+    function save() {
+      var n = name.value.trim();
+      if (!n) { err.textContent = 'Give the template a name.'; return; }
+      var body = { design_id: d.id, name: n, category: cat.value, description: desc.value.trim() || null };
+      if (replace.checked && source) body.template_id = source.id;
+      else if (admin && scopeAll.checked) body.scope = 'system';
+      S.api('save_design_template.php', { body: body }).then(function () {
+        md.close();
+        S.invalidate('templates');
+        S.toast(body.template_id ? 'Template updated' : body.scope === 'system' ? 'Published as a template for all mosques' : 'Saved to My Templates', 'ok');
+      }, function (e) { err.textContent = e.message; });
+    }
   };
   P.assignDesign = function (d, done) {
     S.api('screens.php').then(function (r) {
@@ -587,7 +649,7 @@
         } });
         list.appendChild(h('div', { class: 'screen-card' }, h('div', { class: 'screen-body' },
           h('div', { class: 'row-gap' }, h('div', { class: 'tpl-name grow' }, s.name), onlineBadge(s)),
-          h('div', { class: 'muted small' }, s.design_name ? 'Shows “' + s.design_name + '”' : 'No design chosen yet'),
+          h('div', { class: 'muted small' }, s.playlist_name ? 'Plays playlist “' + s.playlist_name + '”' : s.design_name ? 'Shows “' + s.design_name + '”' : 'No design chosen yet'),
           h('div', { class: 'row-gap' }, b))));
       });
     }, function (e) { S.clear(list); list.appendChild(errorBox(e)); });
@@ -625,13 +687,16 @@
       btn('Create screen', { icon: 'plus', cls: 'primary', onclick: function () { P.createScreen(); } })]), grid));
     function reload() { S.destroyStages(); load(); }
     function load() {
-      Promise.all([S.api('screens.php'), S.api('designs.php')]).then(function (r) {
-        var screens = r[0].screens || [], designs = {};
+      Promise.all([S.api('screens.php'), S.api('designs.php'), S.api('playlists.php').catch(function () { return { playlists: [] }; })]).then(function (r) {
+        var screens = r[0].screens || [], designs = {}, playlists = {};
         (r[1].designs || []).forEach(function (d) { designs[d.id] = d; });
+        (r[2].playlists || []).forEach(function (p) { playlists[p.id] = p; });
         S.clear(grid);
         if (!screens.length) { grid.appendChild(empty('monitor', 'No screens yet', 'A screen is what a TV shows. Create one, choose a design and connect your TV with a QR code.', btn('Create screen', { cls: 'primary', onclick: function () { P.createScreen(); } }))); return; }
         screens.forEach(function (s) {
-          var d = designs[s.design_id];
+          var pl = s.playlist_id ? playlists[s.playlist_id] : null;
+          var d = pl ? (pl.items[0] && designs[pl.items[0].design_id]) : designs[s.design_id];
+          function plDoc() { return P._playlistConfig(pl.items, designs); }
           var thumb = h('div', { class: 'thumb ' + (d ? d.orientation : 'landscape') });
           if (d) S.lazyDesign(thumb, function () { return d.published_document || d.document; });
           else thumb.appendChild(h('div', { class: 'thumb-empty' }, icon(s.layout === 'classic' ? 'view-dashboard-outline' : 'palette-outline'), h('span', null, s.layout === 'classic' ? 'Classic layout' : 'No design yet')));
@@ -639,8 +704,9 @@
             S.menu(more, [
               { label: 'Scan TV QR', icon: 'qrcode-scan', onclick: function () { P.scanTv(s); } },
               { label: 'How to connect a TV', icon: 'help-circle-outline', onclick: function () { P.connect(s); } },
-              { label: 'Change design', icon: 'palette-outline', onclick: function () { pickDesign(s, reload); } },
-              d ? { label: 'Edit design', icon: 'pencil-outline', onclick: function () { S.go('#/editor/' + d.id); } } : null,
+              { label: pl ? 'Change design / playlist' : 'Change design or play a playlist', icon: 'palette-outline', onclick: function () { pickDesign(s, reload); } },
+              pl ? { label: 'Edit playlist', icon: 'playlist-play', onclick: function () { S.go('#/playlist/' + pl.id); } } : null,
+              d && !pl ? { label: 'Edit design', icon: 'pencil-outline', onclick: function () { S.go('#/editor/' + d.id); } } : null,
               { label: 'Open display', icon: 'open-in-new', onclick: function () { window.open(s.public_url, '_blank', 'noopener'); } },
               { label: 'Copy display address', icon: 'link-variant', onclick: function () { S.copy(s.public_url); } },
               { label: 'Screen settings', icon: 'cog-outline', onclick: function () { P.screenSettings(s, reload); } },
@@ -653,10 +719,11 @@
             ]);
           } });
           grid.appendChild(h('div', { class: 'screen-card' },
-            h('div', { class: 'thumb-wrap', onclick: function () { if (d) S.preview(d.published_document || d.document, s.name); else pickDesign(s, reload); } }, thumb),
+            h('div', { class: 'thumb-wrap', onclick: function () { if (pl && plDoc()) S.preview(plDoc(), s.name); else if (d) S.preview(d.published_document || d.document, s.name); else pickDesign(s, reload); } }, thumb,
+              pl ? h('div', { class: 'pl-count' }, icon('playlist-play'), 'Playlist · ' + pl.items.length + ' designs') : null),
             h('div', { class: 'screen-body' },
               h('div', { class: 'row-gap' }, h('div', { class: 'tpl-name grow' }, s.name), onlineBadge(s), more),
-              h('div', { class: 'muted small' }, d ? 'Showing “' + d.name + '”' + (d.has_unpublished_changes ? ' · changes not published' : '') : (s.layout === 'classic' ? 'Classic layout' : 'Choose a design to show')),
+              h('div', { class: 'muted small' }, pl ? 'Playing playlist “' + pl.name + '”' : d ? 'Showing “' + d.name + '”' + (d.has_unpublished_changes ? ' · changes not published' : '') : (s.layout === 'classic' ? 'Classic layout' : 'Choose a design to show')),
               h('div', { class: 'screen-code' },
                 h('span', { class: 'mono strong' }, s.screen_code),
                 h('span', { class: 'mono muted grow ellipsis' }, s.public_url.replace(/^https?:\/\//, '')),
@@ -675,7 +742,11 @@
       var list = h('div', { class: 'design-grid small pick' });
       var md = S.modal({
         title: 'Choose what “' + s.name + '” shows', size: 'xl',
-        body: h('div', null, r.designs.length ? list : empty('palette-outline', 'No designs yet', 'Create a design from a template first.')),
+        body: h('div', null,
+          h('h3', { class: 'pick-h' }, 'Play a playlist (several designs in turn)'),
+          P.playlistChoices ? P.playlistChoices(s, { close: function () { md.close(); } }, done) : null,
+          h('h3', { class: 'pick-h' }, 'Or show one design'),
+          r.designs.length ? list : empty('palette-outline', 'No designs yet', 'Create a design from a template first.')),
         foot: [btn('Start from a template', { icon: 'view-grid-plus-outline', onclick: function () { md.close(); S.go('#/templates'); } }), btn('Close', { onclick: function () { md.close(); } })],
         onClose: function () { stages.forEach(S.releaseStage); }
       });
@@ -683,7 +754,7 @@
       r.designs.forEach(function (d) {
         var thumb = h('div', { class: 'thumb ' + d.orientation });
         stages.push(S.renderDesign(thumb, d.published_document || d.document));
-        var on = s.design_id === d.id;
+        var on = s.design_id === d.id && !s.playlist_id;
         list.appendChild(h('div', { class: 'design-card' + (on ? ' selected' : '') },
           h('div', { class: 'thumb-wrap', onclick: choose }, thumb),
           h('div', { class: 'tpl-meta' }, h('div', { class: 'grow' }, h('div', { class: 'tpl-name' }, d.name), statusBadge(d)),
@@ -785,4 +856,6 @@
     root.appendChild(h('div', { class: 'page' }, head('Media library', 'Pictures and videos you can use in any design. TVs download them once and keep them for offline playback.'), box));
     P.mediaLibrary(box);
   };
+  // Shared with playlists.js.
+  P._ui = { head: head, empty: empty, errorBox: errorBox, onlineBadge: onlineBadge, statusBadge: statusBadge };
 })();

@@ -25,6 +25,7 @@ same database and the same API (`display_api`).
 | `database/2026_12_signage_upgrade.sql` | Additive, re-runnable DB migration | n/a |
 | `database/2027_01_signage_designer.sql` | Designer tables (templates, designs, `screens.design_id`) | n/a |
 | `database/2027_01_signage_templates.sql` | The 39 ready-made templates | n/a |
+| `database/2027_02_signage_playlists.sql` | Playlists (several designs in turn, with durations and effects) | `th_display_playlists`, `th_display_screens.playlist_id` |
 | `public_html/signage/` | **Display Management web app**: templates, editor, designs, screens | `/signage/` |
 | `public_html/display_api/` | PHP API shared by web, TVs and the app | `/display_api/` |
 | `public_html/display/` | Full-screen TV / browser player (offline-capable) | `/display/{SCREEN_CODE}` |

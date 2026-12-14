@@ -17,7 +17,7 @@ if ($designId !== null) {
     if ($d['published_document_json'] === null) {
         ds_publish_design($d);
     }
-    db_exec("UPDATE th_display_screens SET design_id = ?, status = IF(status = 'inactive', 'inactive', 'published'), published_at = NOW() WHERE id = ?", 'ii', [$designId, (int) $screen['id']]);
+    db_exec("UPDATE th_display_screens SET design_id = ?, playlist_id = NULL, status = IF(status = 'inactive', 'inactive', 'published'), published_at = NOW() WHERE id = ?", 'ii', [$designId, (int) $screen['id']]);
     $message = '"' . $d['name'] . '" is now playing on "' . $screen['name'] . '".';
 } else {
     db_exec('UPDATE th_display_screens SET design_id = NULL WHERE id = ?', 'i', [(int) $screen['id']]);

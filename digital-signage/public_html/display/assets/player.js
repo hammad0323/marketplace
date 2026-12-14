@@ -243,6 +243,10 @@
     if (window.DesignRenderer && DesignRenderer.isDesign(m.configuration)) {
       DesignRenderer.mediaUrls(m.configuration, m.venue).forEach(function (u) { if (list.indexOf(u) < 0) list.push(u); });
     }
+    // Playlists: every design in the playlist is stored offline.
+    if (window.PlaylistStage && PlaylistStage.isPlaylist(m.configuration)) {
+      PlaylistStage.mediaUrls(m.configuration, m.venue).forEach(function (u) { if (list.indexOf(u) < 0) list.push(u); });
+    }
     return list.filter(Boolean).map(function (u) { return absUrl(u, base); })
       .filter(function (u, i, a) { return a.indexOf(u) === i; });
   };
@@ -302,6 +306,12 @@
           go(data.device.redirect_code);
           return;
         }
+      }
+      if (data.app_version && window.SIGNAGE_VERSION && data.app_version !== window.SIGNAGE_VERSION && load('ds_reloaded_for') !== data.app_version) {
+        // New player files were uploaded: reload once to pick them up.
+        store('ds_reloaded_for', data.app_version);
+        location.reload();
+        return;
       }
       if (data.unchanged) return;
       return self.update(data);
@@ -382,7 +392,8 @@
     var layer = $('div', 'pl-stage pl-behind');
     app.appendChild(layer);
     // Template designs use the design renderer; screens built with the classic layout editor keep theirs.
-    var R = window.DesignRenderer && DesignRenderer.isDesign(m.configuration) ? window.DesignRenderer : window.SignageRenderer;
+    var R = window.PlaylistStage && PlaylistStage.isPlaylist(m.configuration) ? window.PlaylistStage
+      : window.DesignRenderer && DesignRenderer.isDesign(m.configuration) ? window.DesignRenderer : window.SignageRenderer;
     var stage = new R.Stage(layer, { mode: 'player', resolveMedia: this.resolver(m) });
     stage.setData(data);
     var oldStage = this.stage, oldLayer = this.layer;

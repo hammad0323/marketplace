@@ -294,7 +294,7 @@
       { label: 'Publish now', icon: 'publish', onclick: function () { self.publish(); } },
       { label: 'Show on a screen…', icon: 'television-play', onclick: function () { self.saveNow().then(function () { S.pages.assignDesign(self.design, function () {}); }); } },
       '-',
-      { label: 'Save as my template', icon: 'bookmark-outline', onclick: function () { self.saveNow().then(function () { S.pages.saveAsTemplate(self.design); }); } },
+      { label: S.isAdmin() ? 'Save as template (all mosques)' : 'Save as my template', icon: 'bookmark-outline', onclick: function () { self.saveNow().then(function () { S.pages.saveAsTemplate(self.design); }); } },
       { label: 'Make a copy', icon: 'content-copy', onclick: function () { self.saveNow().then(function () { return S.api('duplicate_design.php', { body: { id: self.id } }); }).then(function (d) { S.toast('Copy created', 'ok'); S.go('#/editor/' + d.id); }, S.fail); } },
       this.design.source_template_id ? { label: 'Reset to original template', icon: 'restore', onclick: function () { self.resetToTemplate(); } } : null,
       '-',

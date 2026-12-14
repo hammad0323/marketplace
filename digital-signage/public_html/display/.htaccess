@@ -26,3 +26,11 @@ DirectoryIndex index.html
 <IfModule mod_mime.c>
   AddType application/manifest+json .webmanifest
 </IfModule>
+
+# Updates show at once: browsers re-check scripts and styles on every load
+# (cheap: unchanged files answer "304 Not modified").
+<IfModule mod_headers.c>
+  <FilesMatch "\.(js|css)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

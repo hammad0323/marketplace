@@ -36,6 +36,7 @@ keep a copy of the current `display_api`, `display` folders.
    - `th_display_screens.design_id`: which design a screen plays;
    - the `max_designs_per_venue` setting (default 100).
 3. `database/2027_01_signage_templates.sql`. It loads the 39 ready-made templates.
+4. `database/2027_02_signage_playlists.sql`. It adds playlists.
    - It is keyed on `template_key`, so running it again updates the templates instead of duplicating them.
    - Mosques' own designs and saved templates are never touched.
 

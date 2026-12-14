@@ -20,7 +20,10 @@ const DS_SCREEN_CODE_LENGTH = 8;
 const DS_MAX_CONFIG_BYTES = 2097152; // 2 MB
 const DS_MAX_WIDGETS = 120;
 /** Design columns joined onto screen rows (alias d = th_display_designs). */
-const DS_SCREEN_DESIGN_COLUMNS = 'd.name AS design_name, d.version AS design_version, d.published_version AS design_published_version, d.orientation AS design_orientation';
+const DS_SCREEN_DESIGN_COLUMNS = 'd.name AS design_name, d.version AS design_version, d.published_version AS design_published_version, d.orientation AS design_orientation, p.name AS playlist_name';
+// Joins that go with DS_SCREEN_DESIGN_COLUMNS.
+const DS_SCREEN_JOINS = ' LEFT JOIN th_display_designs d ON d.id = s.design_id AND d.deleted_at IS NULL
+           LEFT JOIN th_display_playlists p ON p.id = s.playlist_id AND p.deleted_at IS NULL ';
 
 function ds_random_code(int $length, string $alphabet = DS_CODE_ALPHABET): string
 {
@@ -108,7 +111,7 @@ function ds_owned_screen(int $venueId, ?int $id): array
     $row = db_one(
         'SELECT s.*, t.name AS template_name, ' . DS_SCREEN_DESIGN_COLUMNS . ' FROM th_display_screens s
            LEFT JOIN th_display_templates t ON t.id = s.template_id
-           LEFT JOIN th_display_designs d ON d.id = s.design_id AND d.deleted_at IS NULL
+          ' . DS_SCREEN_JOINS . '
           WHERE s.id = ? AND s.venue_id = ? AND s.deleted_at IS NULL LIMIT 1',
         'ii',
         [$id, $venueId]
@@ -141,6 +144,9 @@ function ds_device_counts(int $venueId): array
 
 function ds_has_unpublished_changes(array $row): bool
 {
+    if (!empty($row['playlist_id']) && ($row['playlist_name'] ?? null) !== null) {
+        return false;
+    }
     if (!empty($row['design_id']) && array_key_exists('design_version', $row) && $row['design_version'] !== null) {
         return $row['design_published_version'] === null || (int) $row['design_published_version'] !== (int) $row['design_version'];
     }
@@ -170,7 +176,10 @@ function ds_screen_summary(array $row, array $deviceCounts = []): array
         'design_id' => !empty($row['design_id']) && ($row['design_name'] ?? null) !== null ? (int) $row['design_id'] : null,
         'design_name' => $row['design_name'] ?? null,
         'design_orientation' => $row['design_orientation'] ?? null,
-        'layout' => !empty($row['design_id']) && ($row['design_name'] ?? null) !== null ? 'design' : 'classic',
+        'layout' => !empty($row['playlist_id']) && ($row['playlist_name'] ?? null) !== null ? 'playlist'
+            : (!empty($row['design_id']) && ($row['design_name'] ?? null) !== null ? 'design' : 'classic'),
+        'playlist_id' => !empty($row['playlist_id']) && ($row['playlist_name'] ?? null) !== null ? (int) $row['playlist_id'] : null,
+        'playlist_name' => $row['playlist_name'] ?? null,
         'widgets_count' => count($cfg['widgets'] ?? []),
         'canvas' => $cfg['canvas'] ?? ['width' => 1920, 'height' => 1080],
         'screen_code' => $row['screen_code'],

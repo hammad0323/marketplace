@@ -91,7 +91,16 @@ class _ScreensListScreenState extends State<ScreensListScreen> {
     final provider = context.watch<ScreensProvider>();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Screens')),
+      appBar: AppBar(title: const Text('Screens'), actions: [
+        TextButton.icon(
+          onPressed: () async {
+            await openSignageWeb(context, 'playlists');
+            if (context.mounted) context.read<ScreensProvider>().loadAll();
+          },
+          icon: const Icon(Icons.playlist_play),
+          label: const Text('Playlists'),
+        ),
+      ]),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showCreateScreenSheet(context),
         icon: const Icon(Icons.add),

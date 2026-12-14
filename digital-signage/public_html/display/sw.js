@@ -7,7 +7,7 @@
  *    and caches web fonts.
  * The manifest API is never cached here: the player keeps its own copy.
  */
-var SHELL = 'ds-shell-v4';
+var SHELL = 'ds-shell-v5';
 var MEDIA = 'ds-media-v1';
 var FONTS = 'ds-fonts-v1';
 var SHELL_FILES = [
@@ -17,6 +17,7 @@ var SHELL_FILES = [
   'assets/config.js',
   'assets/signage-renderer.js',
   'assets/design-renderer.js',
+  'assets/playlist-stage.js',
   'assets/design-icons.js',
   'assets/fonts/fonts.css',
   'assets/fonts/poppins-latin-400-normal.woff2',
@@ -108,12 +109,15 @@ self.addEventListener('fetch', function (event) {
   if (url.origin === scope.origin && url.pathname.indexOf(scope.pathname) === 0) {
     event.respondWith(
       caches.open(SHELL).then(function (c) {
-        return c.match(req, { ignoreSearch: true }).then(function (hit) {
+        // Exact match first: a new ?v= (new upload) always comes from the network.
+        return c.match(req).then(function (hit) {
           var net = fetch(req).then(function (res) {
             if (res && res.ok) c.put(req, res.clone());
             return res;
-          }).catch(function () { return hit; });
-          return hit || net;
+          });
+          if (hit) { net.catch(function () {}); return hit; }
+          // Offline with an older version cached: use it rather than nothing.
+          return net.catch(function () { return c.match(req, { ignoreSearch: true }); });
         });
       })
     );

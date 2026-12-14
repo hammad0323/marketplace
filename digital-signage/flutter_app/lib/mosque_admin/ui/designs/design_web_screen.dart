@@ -16,6 +16,12 @@ Future<void> openDesignEditor(BuildContext context, int designId) {
   return Navigator.of(context).push(MaterialPageRoute(builder: (_) => DesignWebScreen(route: 'editor/$designId')));
 }
 
+/// Opens any page of the web Display Management (for example 'playlists')
+/// with the app's session.
+Future<void> openSignageWeb(BuildContext context, String route) {
+  return Navigator.of(context).push(MaterialPageRoute(builder: (_) => DesignWebScreen(route: route)));
+}
+
 Future<void> openDesignPreview(BuildContext context, int designId, {bool portrait = false}) {
   return Navigator.of(context).push(MaterialPageRoute(
     fullscreenDialog: true,

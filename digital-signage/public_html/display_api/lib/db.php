@@ -17,7 +17,7 @@ function ds_db_fail(int $errno, string $error, string $sql): void
     if ($errno === 1146 || $errno === 1054) {
         ds_error(
             'The database is missing the Display Management update (' . $error . '). '
-            . 'Import the SQL files step-1, step-2 and step-3 in phpMyAdmin, then reload. '
+            . 'Import the SQL files step-1, step-2, step-3 and step-4 in phpMyAdmin, then reload. '
             . 'Open display_api/check.php to see what is missing.',
             [],
             500

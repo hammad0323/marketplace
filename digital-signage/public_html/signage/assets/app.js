@@ -12,6 +12,7 @@
     ['dashboard', 'Dashboard', 'view-dashboard-outline'],
     ['templates', 'Templates', 'view-grid-plus-outline'],
     ['designs', 'My designs', 'palette-outline'],
+    ['playlists', 'Playlists', 'playlist-play'],
     ['screens', 'My screens', 'monitor'],
     ['devices', 'TVs & players', 'television'],
     ['media', 'Media library', 'image-multiple-outline']
@@ -42,7 +43,8 @@
         S.btn('New design', { cls: 'primary block', icon: 'plus', onclick: function () { S.go('#/templates'); } }),
         nav,
         h('div', { class: 'side-foot' },
-          venueBox)));
+          venueBox,
+          h('div', { class: 'side-version' }, 'Version ' + (window.SIGNAGE_VERSION || '')))));
     content = h('main', { class: 'content' });
     shell = h('div', { class: 'shell' }, side, content);
     content.addEventListener('click', function () { shell.classList.remove('nav-open'); });
@@ -74,7 +76,7 @@
     if (typeof S.onLeave === 'function') { try { S.onLeave(); } catch (e) { console.warn(e); } }
     S.onLeave = null;
     S.destroyStages();
-    var m = document.querySelectorAll('.menu,.color-pop'); Array.prototype.forEach.call(m, function (x) { x.remove(); });
+    var m = document.querySelectorAll('.menu,.color-pop,.backdrop'); Array.prototype.forEach.call(m, function (x) { x.remove(); });
   }
 
   S.render = function () {
@@ -95,7 +97,7 @@
     S.route = route;
     S.clear(app);
     window.scrollTo(0, 0);
-    var titles = { login: 'Sign in', dashboard: 'Dashboard', templates: 'Templates', designs: 'My designs', editor: 'Editor', screens: 'My screens', devices: 'TVs & players', media: 'Media library', venues: 'Choose a mosque', claim: 'Connect a TV' };
+    var titles = { login: 'Sign in', dashboard: 'Dashboard', templates: 'Templates', designs: 'My designs', editor: 'Editor', screens: 'My screens', devices: 'TVs & players', media: 'Media library', venues: 'Choose a mosque', claim: 'Connect a TV', playlists: 'Playlists', playlist: 'Playlist' };
     document.title = (titles[route] || 'Display Management') + ' · The Hashir';
 
     if (PUBLIC[route] || route === 'venues' || FULL[route]) {
@@ -106,7 +108,8 @@
     }
     if (!shell) buildShell();
     shell.classList.remove('nav-open');
-    Object.keys(navLinks).forEach(function (k) { navLinks[k].classList.toggle('on', k === route); });
+    var navOn = route === 'playlist' ? 'playlists' : route === 'editor' ? 'designs' : route;
+    Object.keys(navLinks).forEach(function (k) { navLinks[k].classList.toggle('on', k === navOn); });
     drawVenue();
     S.clear(content);
     app.appendChild(shell);

@@ -200,6 +200,7 @@ function ds_template_json(array $t, bool $withDocument): array
         'is_dynamic' => (bool) $t['is_dynamic'],
         'is_own' => $t['venue_id'] !== null,
         'is_system' => $t['venue_id'] === null,
+        'created_by' => $t['created_by_type'],
         'updated_at' => $t['updated_at'],
     ];
     if ($withDocument) {

@@ -13,3 +13,5 @@
     siteBase: '/'                     // media paths ("display_api/uploads/...") start at the site root
   };
 })();
+
+window.SIGNAGE_VERSION = '2026.12.14';

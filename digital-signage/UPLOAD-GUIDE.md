@@ -1,5 +1,29 @@
 # Upload guide: where every file goes
 
+**Version 2026.12.14.** After uploading, the version shows at the bottom of the
+website's left menu and at the top of `display_api/check.php`. If you still see
+an older version, the old files are still on the server or in your browser
+(see "I don't see my changes" at the end).
+
+## What's new in this version
+
+- **Playlists** (left menu → Playlists): put 2 or more designs in a playlist, set
+  how many seconds each one shows, the effect when it appears (fade, slide, zoom,
+  flip, blur…) and its speed. Then **Show on a screen**. The TV plays them in turn
+  and repeats, also offline.
+- **Templates made by the administrator for every mosque**: sign in as the
+  administrator → Templates → **Design a template for all mosques**; or open any
+  design → ⋮ → **Save as template (all mosques)**. Admins can also open any template
+  and choose **Edit this template (admin)** or **Delete for all mosques (admin)**.
+- **Next prayer widget** with separate **Adhan in** and **Iqamah in** countdowns
+  (each can be hidden), and a size slider for Iqamah times on the prayer cards/table.
+- **Pairing without typing on the TV**: the TV shows one QR code; tap **Scan TV QR**
+  on a screen (website or app) and point the phone at the TV.
+- **Classic widget manager removed.**
+- **Updates now show straight away**: every file is versioned, and TVs reload by
+  themselves when new files are uploaded.
+
+
 This update follows the same structure as the files you sent:
 
 | What you sent me | What it is | What this update does to it |
@@ -24,7 +48,8 @@ TheHashir-Signage-Update/
 ├── 2-DATABASE (run in phpMyAdmin)/
 │   ├── step-1_2026_12_signage_upgrade.sql
 │   ├── step-2_2027_01_signage_designer.sql
-│   └── step-3_2027_01_signage_templates.sql
+│   ├── step-3_2027_01_signage_templates.sql
+│   └── step-4_2027_02_signage_playlists.sql
 ├── 3-FLUTTER-APP (same layout as your signage.zip)/
 │   ├── lib/
 │   └── pubspec.yaml
@@ -108,7 +133,8 @@ Select your website's database (the same one `thehashirapi` uses), then **Import
 |---|---|---|
 | 1 | `step-1_2026_12_signage_upgrade.sql` | Adds the screen/TV pairing tables (from the earlier upgrade). Skip it if you already ran it; running it again is harmless. |
 | 2 | `step-2_2027_01_signage_designer.sql` | Adds the template and design tables. |
-| 3 | `step-3_2027_01_signage_templates.sql` | Loads the 39 ready-made templates. |
+| 3 | `step-3_2027_01_signage_templates.sql` | Loads the 39 ready-made templates. **Import it again** in this update: it refreshes the templates (new Next prayer widget). Your own designs and admin templates are not touched. |
+| 4 | `step-4_2027_02_signage_playlists.sql` | **New:** adds the playlists table and one column on screens. |
 
 - Nothing is deleted or renamed.
 - Users, mosques, prayer times, Jumu'ah, events, programs and services are only **read**.
@@ -210,13 +236,16 @@ The main app's API (`lib/core/constants.dart` → `https://www.thehashir.com/the
 
 | What you see | Cause and fix |
 |---|---|
-| **500 error** / "database is missing the Display Management update" | The 3 SQL files were not imported. Import step-1, step-2, step-3 in phpMyAdmin. |
+| **500 error** / "database is missing the Display Management update" | The SQL files were not imported. Import step-1, step-2, step-3 and step-4 in phpMyAdmin. |
 | **500 error** / "config.local.php still has the example values" | Fill in `display_api/config.local.php` (Step 3). |
 | **500 error** / "Could not connect to the database" | One of the 4 values in `config.local.php` is wrong. Copy them from `thehashirapi/config/database.php`. |
 | **500 error on every file of a folder** (even `.js` files) | The host rejected a line in that folder's `.htaccess`. Delete that folder's `.htaccess` as a test and tell me which folder it was. |
 | `/display/ABC123` shows "404 Not Found" | `thehashirapi/display/.htaccess` is missing; extract the ZIP again on the server. |
 | Uploading a picture fails | Set `display_api/uploads` to `755` or `775`. |
 | The TV doesn't keep playing offline | The site must open with `https://`. |
+
+| **I don't see my changes** (looks the same as before) | 1) Open `check.php`: every "Up to date" line must be ✅ and show version 2026.12.14; a ❌ names the folder that still has old files, upload it again. 2) In the browser press **Ctrl + F5** (Mac: Cmd + Shift + R). 3) If your hosting uses LiteSpeed Cache / Cloudflare, click **Purge all**. TVs reload by themselves within a minute or two. |
+| **The Next prayer box still shows one countdown** | Designs you made **before** this update keep their old elements. Make a new design from the template, or in the editor delete the old next-prayer texts and add **Mosque data → Next prayer**. |
 
 For any other problem, open `check.php` and send me a screenshot of it, plus the
 exact address that showed the error.

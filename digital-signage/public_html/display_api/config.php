@@ -1,4 +1,9 @@
 <?php
+/** Version of the signage files. check.php shows it; TVs reload when it changes. */
+if (!defined('DS_APP_VERSION')) {
+    define('DS_APP_VERSION', '2026.12.14');
+}
+
 /**
  * display_api configuration.
  *

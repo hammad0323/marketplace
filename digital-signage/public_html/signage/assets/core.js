@@ -345,10 +345,17 @@
    */
   S.renderDesign = function (host, doc, o) {
     o = o || {};
-    var st = new window.DesignRenderer.Stage(host, { mode: o.mode || 'static', fit: o.fit || 'contain', resolveMedia: S.mediaUrl, now: o.now });
+    var isPl = doc && doc.kind === 'playlist' && window.PlaylistStage;
+    // Thumbnails of a playlist show its first design.
+    if (isPl && (o.mode || 'static') === 'static') { doc = doc.items[0] && doc.items[0].document; isPl = false; if (!doc) return null; }
+    var R = isPl ? window.PlaylistStage : window.DesignRenderer;
+    var st = new R.Stage(host, { mode: o.mode || 'static', fit: o.fit || 'contain', resolveMedia: S.mediaUrl, now: o.now });
     stages.push(st);
     var venue = o.venue ? Promise.resolve(o.venue) : S.venueData();
-    venue.then(function (v) { st.setData({ document: JSON.parse(JSON.stringify(doc)), venue: v }); });
+    venue.then(function (v) {
+      var copy = JSON.parse(JSON.stringify(doc));
+      st.setData(isPl ? { configuration: copy, venue: v } : { document: copy, venue: v });
+    });
     return st;
   };
   S.releaseStage = function (st) {

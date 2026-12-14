@@ -7,3 +7,5 @@ window.SIGNAGE_CONFIG = {
   // Reload the page once a day at this local hour (keeps long-running TV browsers healthy). null to disable.
   dailyReloadHour: 3
 };
+
+window.SIGNAGE_VERSION = '2026.12.14';

@@ -332,6 +332,11 @@ class ScreenSummary {
   final String? designOrientation;
   bool get usesDesign => designId != null;
 
+  /// Playlists: several designs shown in turn (null when not playing one).
+  final int? playlistId;
+  final String? playlistName;
+  bool get usesPlaylist => playlistId != null;
+
   ScreenSummary({
     required this.id,
     required this.name,
@@ -349,6 +354,8 @@ class ScreenSummary {
     this.designId,
     this.designName,
     this.designOrientation,
+    this.playlistId,
+    this.playlistName,
   });
 
   factory ScreenSummary.fromJson(Map<String, dynamic> json) => ScreenSummary(
@@ -372,6 +379,8 @@ class ScreenSummary {
         designId: _asIntOrNull(json['design_id']),
         designName: _asStringOrNull(json['design_name']),
         designOrientation: _asStringOrNull(json['design_orientation']),
+        playlistId: _asIntOrNull(json['playlist_id']),
+        playlistName: _asStringOrNull(json['playlist_name']),
       );
 }
 

@@ -75,14 +75,15 @@ if ($conn) {
         'th_display_admin_tokens' => ['step-1 SQL file', 'token'],
         'th_display_designs' => ['step-2 SQL file', 'document_json'],
         'th_display_design_templates' => ['step-2 SQL file', 'document_json'],
+        'th_display_playlists' => ['step-4 SQL file', 'items_json'],
     ];
     foreach ($need as $table => [$from, $col]) {
         $r = $conn->query("SHOW COLUMNS FROM `$table` LIKE '" . $conn->real_escape_string($col) . "'");
         $ok = $r && $r->num_rows > 0;
         ck_add($rows, "Table $table", $ok, $ok ? 'OK' : 'missing (' . $from . ')',
-            'In phpMyAdmin select database ' . DS_DB_NAME . ' → Import → run step-1, then step-2, then step-3.');
+            'In phpMyAdmin select database ' . DS_DB_NAME . ' → Import → run step-1, step-2, step-3, then step-4.');
     }
-    foreach (['screen_code' => 'step-1', 'pairing_code' => 'step-1', 'published_configuration_json' => 'step-1', 'settings_json' => 'step-1', 'design_id' => 'step-2'] as $col => $step) {
+    foreach (['screen_code' => 'step-1', 'pairing_code' => 'step-1', 'published_configuration_json' => 'step-1', 'settings_json' => 'step-1', 'design_id' => 'step-2', 'playlist_id' => 'step-4'] as $col => $step) {
         $r = $conn->query("SHOW COLUMNS FROM `th_display_screens` LIKE '$col'");
         $ok = $r && $r->num_rows > 0;
         ck_add($rows, "Column th_display_screens.$col", $ok, $ok ? 'OK' : "missing ($step SQL file)",
@@ -100,6 +101,15 @@ foreach (['signage/index.html', 'signage/assets/config.js', 'display/index.html'
         strpos($f, '.htaccess') !== false
             ? 'Hidden .htaccess files were not uploaded. Upload the ZIP and use Extract in File Manager.'
             : 'Upload the signage/, display/ and display_api/ folders into the same folder (' . $base . ').');
+}
+// 5. Every folder must be the same version (a half-finished upload shows old screens).
+$ver = defined('DS_APP_VERSION') ? DS_APP_VERSION : '?';
+foreach (['signage/assets/config.js', 'display/assets/config.js', 'signage/assets/playlists.js', 'display/assets/playlist-stage.js'] as $f) {
+    $txt = is_file("$base/$f") ? (string) file_get_contents("$base/$f") : '';
+    $isCfg = strpos($f, 'config.js') !== false;
+    $ok = $txt !== '' && (!$isCfg || strpos($txt, "SIGNAGE_VERSION = '$ver'") !== false);
+    ck_add($rows, "Up to date: $f", $ok, $ok ? 'Version ' . $ver : ($txt === '' ? 'not found' : 'older version than display_api (' . $ver . ')'),
+        'Upload the new ' . explode('/', $f)[0] . '/ folder again, replacing the old files.');
 }
 $up = __DIR__ . '/uploads';
 if (!is_dir($up)) {
@@ -119,7 +129,7 @@ h1{margin:0;padding:20px 24px;background:#015957;color:#fff;font-size:20px}
 table{width:100%;border-collapse:collapse;font-size:14px}td{padding:10px 24px;border-top:1px solid #eef1f1;vertical-align:top}
 td:first-child{width:34px;font-size:18px}.fix{color:#c0392b;font-size:13px;margin-top:4px}.d{color:#5d6b6b;font-size:13px;word-break:break-all}
 </style></head><body><div class="box">
-<h1>Display Management – setup check</h1>
+<h1>Display Management – setup check <small style="font-weight:400;opacity:.8">version <?= ck_h(defined('DS_APP_VERSION') ? DS_APP_VERSION : '?') ?></small></h1>
 <div class="sum <?= $failed ? 'bad' : 'ok' ?>"><?= $failed ? ck_h($failed . ' problem(s) found. Fix the red items from the top down, then reload this page.') : 'Everything looks good.' ?></div>
 <table>
 <?php foreach ($rows as [$label, $ok, $detail, $fix]): ?>

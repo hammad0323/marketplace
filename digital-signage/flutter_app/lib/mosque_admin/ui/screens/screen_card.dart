@@ -113,8 +113,8 @@ class ScreenCard extends StatelessWidget {
                           child: Text('• unpublished edits', style: TextStyle(color: DisplayColors.warning, fontSize: 11)),
                         ),
                       const Spacer(),
-                      if (screen.designName != null || screen.templateName != null)
-                        Flexible(child: Text(screen.designName ?? screen.templateName!, style: const TextStyle(color: DisplayColors.textMuted, fontSize: 12), overflow: TextOverflow.ellipsis)),
+                      if (screen.playlistName != null || screen.designName != null || screen.templateName != null)
+                        Flexible(child: Text(screen.playlistName != null ? 'Playlist: ${screen.playlistName}' : (screen.designName ?? screen.templateName!), style: const TextStyle(color: DisplayColors.textMuted, fontSize: 12), overflow: TextOverflow.ellipsis)),
                     ],
                   ),
                   if (onScanTv != null)

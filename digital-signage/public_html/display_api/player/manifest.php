@@ -55,7 +55,15 @@ $design = null;
 if (!empty($screen['design_id'])) {
     $design = db_one('SELECT id, name, published_document_json, published_version, published_at FROM th_display_designs WHERE id = ? AND venue_id = ? AND deleted_at IS NULL', 'ii', [(int) $screen['design_id'], $venueId]);
 }
-$publishedJson = $design !== null ? $design['published_document_json'] : $screen['published_configuration_json'];
+// A playlist (several designs in turn) wins over a single design.
+$playlist = null;
+$playlistCfg = null;
+if (!empty($screen['playlist_id'])) {
+    $playlist = db_one('SELECT * FROM th_display_playlists WHERE id = ? AND venue_id = ? AND deleted_at IS NULL', 'ii', [(int) $screen['playlist_id'], $venueId]);
+    $playlistCfg = $playlist !== null ? ds_playlist_configuration($playlist) : null;
+}
+$publishedJson = $playlistCfg !== null ? ds_json_encode($playlistCfg)
+    : ($design !== null ? $design['published_document_json'] : $screen['published_configuration_json']);
 [, , $enabled] = ds_venue_limits($venueId);
 if ($screen['deleted_at'] !== null) {
     $state = 'deleted';
@@ -82,6 +90,8 @@ $payload = [
         'published_at' => $design !== null ? $design['published_at'] : $screen['published_at'],
         'design_id' => $design !== null ? (int) $design['id'] : null,
         'design_name' => $design !== null ? $design['name'] : null,
+        'playlist_id' => $playlistCfg !== null ? (int) $playlist['id'] : null,
+        'playlist_name' => $playlistCfg !== null ? $playlist['name'] : null,
         'settings' => ds_screen_settings($screen),
     ],
     'media_base_url' => rtrim(DS_SITE_BASE_URL, '/') . '/',
@@ -128,7 +138,12 @@ if ($state === 'playing') {
     }
     // Designs (version 2): feeds name their source; images may show the logo.
     $feedTypes = ['announcements' => 'mosque_announcements', 'events' => 'events', 'programs' => 'programs', 'services' => 'services'];
-    foreach (($cfg->elements ?? []) as $el) {
+    // A playlist holds several design documents: look at all their elements.
+    $allElements = $cfg->elements ?? [];
+    foreach (($cfg->items ?? []) as $item) {
+        $allElements = array_merge($allElements, $item->document->elements ?? []);
+    }
+    foreach ($allElements as $el) {
         $p = $el->props ?? new stdClass();
         if (($el->type ?? '') === 'feed' && isset($feedTypes[$p->source ?? ''])) {
             $types[$feedTypes[$p->source]] = true;
@@ -158,11 +173,12 @@ if ($state === 'playing') {
 
 $hash = sha1(ds_json_encode($payload));
 if ($since !== null && hash_equals($hash, $since)) {
-    ds_success(['unchanged' => true, 'content_hash' => $hash, 'server_time' => date('c'), 'device' => $deviceOut]);
+    ds_success(['unchanged' => true, 'content_hash' => $hash, 'server_time' => date('c'), 'device' => $deviceOut, 'app_version' => DS_APP_VERSION]);
 }
 ds_success(array_merge($payload, [
     'unchanged' => false,
     'content_hash' => $hash,
     'server_time' => date('c'),
     'device' => $deviceOut,
+    'app_version' => DS_APP_VERSION,
 ]));
