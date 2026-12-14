@@ -3,6 +3,8 @@
 
 > On thehashir.com the website folders go inside `public_html/thehashirapi/` (see `UPLOAD-GUIDE.md`). If anything shows a 500 error, open `.../thehashirapi/display_api/check.php`.
 
+> The classic widget manager (`display_admin/`) has been removed; everything is in `signage/`. TVs pair by showing a QR code that you scan from **My screens → Scan TV QR**.
+
 > **Uploading to your server? Start with [`UPLOAD-GUIDE.md`](UPLOAD-GUIDE.md).**
 > It shows where every folder goes. `public_html/` here is your hosting's `public_html/`, next to
 > `thehashirapi/`, and `flutter_app/` has the same layout as your `signage.zip`.
@@ -25,7 +27,6 @@ same database and the same API (`display_api`).
 | `database/2027_01_signage_templates.sql` | The 39 ready-made templates | n/a |
 | `public_html/signage/` | **Display Management web app**: templates, editor, designs, screens | `/signage/` |
 | `public_html/display_api/` | PHP API shared by web, TVs and the app | `/display_api/` |
-| `public_html/display_admin/` | Classic widget-based Display Manager (still works) | `/display_admin/` |
 | `public_html/display/` | Full-screen TV / browser player (offline-capable) | `/display/{SCREEN_CODE}` |
 | `flutter_app/` | The existing `hashir_app`, upgraded | n/a |
 

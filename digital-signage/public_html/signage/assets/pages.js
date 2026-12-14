@@ -433,70 +433,164 @@
     }
   };
 
-  /** Connect a TV: QR code, pairing code and address for one screen. */
+  /** The address every TV opens (the same for all screens). */
+  function tvAddress() {
+    var pb = S.cfg.playerBase || '/display/';
+    return /^https?:/.test(pb) ? pb : location.origin + pb;
+  }
+
+  /** How to connect a TV: one address for every TV, then scan its QR with the phone. */
   P.connect = function (s, fresh) {
-    var body = h('div', null, S.loading());
-    var md = S.modal({ title: fresh ? 'Your screen is ready: connect a TV' : 'Connect a TV to “' + s.name + '”', size: 'lg', body: body });
-    var info = s;
-    function render() {
-      S.clear(body);
-      var url = info.public_url || S.playerUrl(info.screen_code);
-      body.appendChild(h('div', { class: 'connect' },
-        h('div', { class: 'connect-qr' }, info.pairing_url ? S.qrSvg(info.pairing_url, 'big') : null, h('div', { class: 'small muted' }, 'Scan with the TV\'s camera or a phone')),
-        h('div', { class: 'connect-info' },
-          h('div', { class: 'eyebrow' }, 'Pairing code'),
-          h('div', { class: 'code-big' }, (info.pairing_code || '').replace(/(\d{3})(\d{3})/, '$1 $2')),
-          h('div', { class: 'eyebrow' }, 'Screen code'),
-          h('div', { class: 'mono strong' }, info.screen_code),
-          h('div', { class: 'eyebrow' }, 'Display address'),
-          h('div', { class: 'copy-line' }, h('span', { class: 'mono' }, url),
-            btn('', { cls: 'ghost icon sm', icon: 'content-copy', title: 'Copy address', onclick: function () { S.copy(url); } }),
-            btn('', { cls: 'ghost icon sm', icon: 'open-in-new', title: 'Open', onclick: function () { window.open(url, '_blank', 'noopener'); } })),
-          h('ol', { class: 'steps' },
-            h('li', null, 'On the TV, open the browser and go to ', h('b', { class: 'mono' }, (S.cfg.playerBase && /^https?:/.test(S.cfg.playerBase) ? S.cfg.playerBase : location.host + (S.cfg.playerBase || '/display/')))),
-            h('li', null, 'Scan this QR code, or type the pairing code.'),
-            h('li', null, 'The screen starts playing and remembers it after a restart. You can also open the display address directly.')),
-          h('div', { class: 'row-gap' },
-            btn('New pairing code', { icon: 'refresh', cls: 'sm', onclick: rotate }),
-            btn('Download QR', { icon: 'qrcode', cls: 'sm', onclick: function () {
-              var q = window.qrcode(0, 'M'); q.addData(info.pairing_url); q.make();
-              var a = h('a', { href: q.createDataURL(12, 2), download: 'screen-' + info.screen_code + '-qr.gif' }); document.body.appendChild(a); a.click(); a.remove();
-            } }),
-            btn('TV shows a code instead?', { icon: 'cast-connected', cls: 'sm ghost', onclick: function () { md.close(); P.claimDialog(info); } })))));
-    }
-    function rotate() {
-      S.confirm('Issue a new pairing code?', 'The current code and QR code stop working for new TVs. TVs already connected keep playing.', { ok: 'New code' }).then(function (ok) {
-        if (ok) S.api('screen_pairing.php', { body: { id: info.id } }).then(function (r) { info = Object.assign({}, info, r); render(); S.toast('New pairing code issued', 'ok'); }, S.fail);
-      });
-    }
-    if (info.pairing_code && info.pairing_url) render();
-    else S.api('screens.php').then(function (r) {
-      (r.screens || []).forEach(function (x) { if (x.id === s.id) info = Object.assign({}, info, x); });
-      render();
-    }, function (e) { S.clear(body); body.appendChild(errorBox(e)); });
+    var addr = tvAddress();
+    var direct = s.public_url || S.playerUrl(s.screen_code);
+    var md = S.modal({ title: fresh ? 'Your screen is ready: connect a TV' : 'Connect a TV to “' + s.name + '”', size: 'lg', body: h('div', { class: 'connect' },
+      h('div', { class: 'connect-qr' }, S.qrSvg(addr, 'big'), h('div', { class: 'small muted' }, 'The TV address')),
+      h('div', { class: 'connect-info' },
+        h('div', { class: 'eyebrow' }, 'Step 1 · On the TV, open this address'),
+        h('div', { class: 'copy-line' }, h('span', { class: 'mono strong' }, addr.replace(/^https?:\/\//, '')),
+          btn('', { cls: 'ghost icon sm', icon: 'content-copy', title: 'Copy address', onclick: function () { S.copy(addr); } })),
+        h('p', { class: 'small muted' }, 'It is the same address for every TV. The TV shows a big QR code.'),
+        h('div', { class: 'eyebrow' }, 'Step 2 · Scan the TV\'s QR code with this phone'),
+        h('div', { class: 'row-gap' }, btn('Scan TV QR', { icon: 'qrcode-scan', cls: 'primary', onclick: function () { md.close(); P.scanTv(s); } })),
+        h('p', { class: 'small muted' }, '“' + s.name + '” starts on the TV within a few seconds, and the TV remembers it after a restart.'),
+        h('details', { class: 'more' }, h('summary', null, 'Other way: this screen\'s own address'),
+          h('p', { class: 'small muted' }, 'Opening this address on a TV shows “' + s.name + '” straight away, without scanning.'),
+          h('div', { class: 'copy-line' }, h('span', { class: 'mono' }, direct),
+            btn('', { cls: 'ghost icon sm', icon: 'content-copy', title: 'Copy address', onclick: function () { S.copy(direct); } }),
+            btn('', { cls: 'ghost icon sm', icon: 'open-in-new', title: 'Open', onclick: function () { window.open(direct, '_blank', 'noopener'); } }))))) });
   };
 
-  /** Pair the other way round: the TV shows a code, the user types it here. */
-  P.claimDialog = function (screen) {
-    var code = h('input', { class: 'input code-input', inputmode: 'numeric', maxlength: 7, placeholder: '000 000', autocomplete: 'off' });
-    var scr = h('select', { class: 'input' });
-    var name = h('input', { class: 'input', placeholder: 'e.g. Lobby TV', maxlength: 100 });
-    var err = h('div', { class: 'form-err' });
-    S.api('screens.php').then(function (r) { r.screens.forEach(function (s) { scr.appendChild(h('option', { value: s.id, selected: screen && screen.id === s.id }, s.name)); }); });
-    var md = S.modal({
-      title: 'Pair a TV with its code', size: 'sm',
-      body: h('div', null, h('p', { class: 'muted' }, 'Open the display page on the TV. When it shows a 6-digit code, type it here.'),
-        h('label', { class: 'field' }, h('span', null, 'Code on the TV'), code), h('label', { class: 'field' }, h('span', null, 'Screen to show'), scr),
-        h('label', { class: 'field' }, h('span', null, 'TV name (optional)'), name), err),
-      foot: [btn('Cancel', { onclick: function () { md.close(); } }), btn('Pair TV', { cls: 'primary', onclick: go })]
+  /** Reads the TV code from a scanned QR ("…/signage/#/claim/123456") or a typed code. */
+  function tvCodeFrom(text) {
+    var m = /#\/claim\/([A-Za-z0-9]{4,12})/.exec(text || '') || /^\s*([A-Za-z0-9]{4,12})\s*$/.exec((text || '').replace(/\s+/g, ''));
+    return m ? m[1].toUpperCase() : null;
+  }
+
+  function claimTv(code, screen) {
+    return S.api('devices.php', { body: { action: 'claim', code: code, screen_id: screen.id } });
+  }
+
+  var jsqrLoading = null;
+  function loadJsQR() {
+    if (window.jsQR) return Promise.resolve();
+    if (!jsqrLoading) jsqrLoading = new Promise(function (res, rej) {
+      var sc = document.createElement('script');
+      sc.src = '../display/assets/vendor/jsQR.min.js';
+      sc.onload = res; sc.onerror = rej;
+      document.head.appendChild(sc);
     });
-    function go() {
-      var c = code.value.replace(/\D/g, '');
-      if (c.length !== 6) { err.textContent = 'The code has 6 digits.'; code.focus(); return; }
-      S.api('devices.php', { body: { action: 'claim', code: c, screen_id: +scr.value, name: name.value.trim() || null } }).then(function () {
-        md.close(); S.toast('TV paired. It starts playing in a few seconds.', 'ok'); if (S.route === 'devices') S.render();
-      }, function (e) { err.textContent = e.message; });
+    return jsqrLoading;
+  }
+
+  /**
+   * Opens the phone's camera and scans the QR code shown on a TV. With a
+   * screen, the TV is connected to it at once; without one, the user picks
+   * the screen next.
+   */
+  P.scanTv = function (screen) {
+    var video = h('video', { playsinline: '', muted: '', autoplay: '' });
+    video.muted = true;
+    var status = h('div', { class: 'scan-status' }, 'Starting the camera…');
+    var typed = h('input', { class: 'input code-input', maxlength: 10, placeholder: 'TV code', autocomplete: 'off', autocapitalize: 'characters' });
+    var stream = null, done = false, timer = null;
+    var md = S.modal({
+      title: screen ? 'Scan the TV for “' + screen.name + '”' : 'Scan the QR code on the TV', size: 'sm',
+      body: h('div', null,
+        h('div', { class: 'scan-box' }, video, h('div', { class: 'scan-frame' })), status,
+        h('details', { class: 'more' }, h('summary', null, 'Camera not working?'),
+          h('p', { class: 'small muted' }, 'Type the small “TV code” printed under the QR code on the TV.'),
+          h('div', { class: 'row-gap' }, typed, btn('Connect', { cls: 'primary sm', onclick: function () { found(typed.value); } })))),
+      onClose: stop
+    });
+    function stop() {
+      done = true;
+      clearTimeout(timer);
+      if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
     }
+    function found(text) {
+      var code = tvCodeFrom(text);
+      if (!code) { status.className = 'scan-status err'; status.textContent = 'That is not a TV code. Scan the QR code shown on the TV.'; return false; }
+      stop();
+      if (!screen) { md.close(); S.go('#/claim/' + code); return true; }
+      status.className = 'scan-status'; status.textContent = 'Connecting the TV…';
+      claimTv(code, screen).then(function () {
+        md.close();
+        S.toast('TV connected. “' + screen.name + '” starts on it in a few seconds.', 'ok');
+        if (S.route === 'devices' || S.route === 'screens') S.render();
+      }, function (e) { status.className = 'scan-status err'; status.textContent = e.message; done = false; start(); });
+      return true;
+    }
+    function start() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        status.className = 'scan-status err';
+        status.textContent = location.protocol === 'https:' ? 'This browser cannot use the camera. Type the TV code below.' : 'The camera only works on https:// addresses. Type the TV code below.';
+        return;
+      }
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }).then(function (s) {
+        if (done) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
+        stream = s; video.srcObject = s;
+        return video.play().catch(function () {});
+      }).then(function () {
+        if (done || !stream) return;
+        status.textContent = 'Point the camera at the QR code on the TV.';
+        var detector = null;
+        try { if ('BarcodeDetector' in window) detector = new window.BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { detector = null; }
+        var canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+        function tick() {
+          if (done) return;
+          if (detector) {
+            detector.detect(video).then(function (codes) {
+              if (codes && codes.length && found(codes[0].rawValue)) return;
+              timer = setTimeout(tick, 200);
+            }, function () { detector = null; timer = setTimeout(tick, 200); });
+            return;
+          }
+          loadJsQR().then(function () {
+            if (done) return;
+            if (video.videoWidth) {
+              var w = Math.min(800, video.videoWidth), hh = Math.round(video.videoHeight * w / video.videoWidth);
+              canvas.width = w; canvas.height = hh;
+              ctx.drawImage(video, 0, 0, w, hh);
+              var r = window.jsQR(ctx.getImageData(0, 0, w, hh).data, w, hh);
+              if (r && r.data && found(r.data)) return;
+            }
+            timer = setTimeout(tick, 250);
+          }, function () { status.className = 'scan-status err'; status.textContent = 'Could not load the QR reader. Type the TV code below.'; });
+        }
+        tick();
+      }).catch(function () {
+        status.className = 'scan-status err';
+        status.textContent = 'Camera permission was not given. Allow the camera for this site, or type the TV code below.';
+      });
+    }
+    start();
+  };
+
+  /** Opened from a TV's QR code with the phone's own camera app: pick the screen for that TV. */
+  P.claim = function (root, code) {
+    code = tvCodeFrom(code || '');
+    var list = h('div', { class: 'screen-grid' }, S.loading());
+    root.appendChild(h('div', { class: 'page wide' }, head('Connect this TV', code ? 'Choose what the TV should show. It starts within a few seconds.' : 'This TV code is not valid. Scan the QR code on the TV again.', [
+      btn('Scan again', { icon: 'qrcode-scan', onclick: function () { P.scanTv(); } })]), list));
+    if (!code) { S.clear(list); return; }
+    S.api('screens.php').then(function (r) {
+      S.clear(list);
+      var screens = r.screens || [];
+      if (!screens.length) { list.appendChild(empty('monitor', 'No screens yet', 'Create a screen first, then scan the TV again.', btn('Create screen', { cls: 'primary', onclick: function () { P.createScreen(); } }))); return; }
+      screens.forEach(function (s) {
+        var b = btn('Show on this TV', { icon: 'television', cls: 'primary sm', onclick: function () {
+          b.disabled = true;
+          claimTv(code, s).then(function () {
+            S.clear(list);
+            list.appendChild(empty('check-circle-outline', 'TV connected', '“' + s.name + '” starts on the TV within a few seconds.', btn('Go to My screens', { cls: 'primary', onclick: function () { S.go('#/screens'); } })));
+          }, function (e) { b.disabled = false; S.fail(e); });
+        } });
+        list.appendChild(h('div', { class: 'screen-card' }, h('div', { class: 'screen-body' },
+          h('div', { class: 'row-gap' }, h('div', { class: 'tpl-name grow' }, s.name), onlineBadge(s)),
+          h('div', { class: 'muted small' }, s.design_name ? 'Shows “' + s.design_name + '”' : 'No design chosen yet'),
+          h('div', { class: 'row-gap' }, b))));
+      });
+    }, function (e) { S.clear(list); list.appendChild(errorBox(e)); });
   };
 
   P.screenSettings = function (s, done) {
@@ -527,7 +621,7 @@
   P.screens = function (root) {
     var grid = h('div', { class: 'screen-grid' }, S.loading());
     root.appendChild(h('div', { class: 'page wide' }, head('My screens', 'Each screen has its own code, QR code and address. Show a design on it, then connect any number of TVs.', [
-      btn('Pair a TV with a code', { icon: 'cast-connected', onclick: function () { P.claimDialog(); } }),
+      btn('Scan TV QR', { icon: 'qrcode-scan', onclick: function () { P.scanTv(); } }),
       btn('Create screen', { icon: 'plus', cls: 'primary', onclick: function () { P.createScreen(); } })]), grid));
     function reload() { S.destroyStages(); load(); }
     function load() {
@@ -543,13 +637,13 @@
           else thumb.appendChild(h('div', { class: 'thumb-empty' }, icon(s.layout === 'classic' ? 'view-dashboard-outline' : 'palette-outline'), h('span', null, s.layout === 'classic' ? 'Classic layout' : 'No design yet')));
           var more = btn('', { cls: 'ghost icon sm', icon: 'dots-vertical', title: 'More actions', onclick: function () {
             S.menu(more, [
-              { label: 'Connect a TV (QR code)', icon: 'qrcode', onclick: function () { P.connect(s); } },
+              { label: 'Scan TV QR', icon: 'qrcode-scan', onclick: function () { P.scanTv(s); } },
+              { label: 'How to connect a TV', icon: 'help-circle-outline', onclick: function () { P.connect(s); } },
               { label: 'Change design', icon: 'palette-outline', onclick: function () { pickDesign(s, reload); } },
               d ? { label: 'Edit design', icon: 'pencil-outline', onclick: function () { S.go('#/editor/' + d.id); } } : null,
               { label: 'Open display', icon: 'open-in-new', onclick: function () { window.open(s.public_url, '_blank', 'noopener'); } },
               { label: 'Copy display address', icon: 'link-variant', onclick: function () { S.copy(s.public_url); } },
               { label: 'Screen settings', icon: 'cog-outline', onclick: function () { P.screenSettings(s, reload); } },
-              s.layout === 'classic' ? { label: 'Open in the classic layout editor', icon: 'view-dashboard-outline', onclick: function () { location.href = (S.cfg.classicEditor || '../display_admin/') + '#/screens/' + s.id; } } : null,
               '-',
               { label: 'Delete screen', icon: 'delete-outline', danger: true, onclick: function () {
                 S.confirm('Delete “' + s.name + '”?', 'TVs showing it go back to the pairing screen.', { ok: 'Delete', danger: true }).then(function (ok) {
@@ -568,7 +662,7 @@
                 h('span', { class: 'mono muted grow ellipsis' }, s.public_url.replace(/^https?:\/\//, '')),
                 btn('', { cls: 'ghost icon sm', icon: 'content-copy', title: 'Copy address', onclick: function () { S.copy(s.public_url); } })),
               h('div', { class: 'row-gap' },
-                btn('Connect TV', { icon: 'qrcode', cls: 'sm', onclick: function () { P.connect(s); } }),
+                btn('Scan TV QR', { icon: 'qrcode-scan', cls: 'sm primary', onclick: function () { P.scanTv(s); } }),
                 btn(d ? 'Change design' : 'Choose design', { icon: 'palette-outline', cls: 'sm ' + (d ? '' : 'primary'), onclick: function () { pickDesign(s, reload); } })))));
         });
       }, function (e) { S.clear(grid); grid.appendChild(errorBox(e)); });
@@ -607,7 +701,7 @@
   P.devices = function (root) {
     var list = h('div', null, S.loading());
     root.appendChild(h('div', { class: 'page' }, head('TVs & players', 'Every TV, browser or Android box that has been paired with one of your screens.', [
-      btn('Pair a TV with a code', { icon: 'cast-connected', cls: 'primary', onclick: function () { P.claimDialog(); } })]), list));
+      btn('Scan TV QR', { icon: 'qrcode-scan', cls: 'primary', onclick: function () { P.scanTv(); } })]), list));
     function load() {
       Promise.all([S.api('devices.php'), S.api('screens.php')]).then(function (r) {
         var devices = r[0].devices || [], screens = r[1].screens || [];

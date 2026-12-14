@@ -800,7 +800,7 @@
         row.appendChild(cell(pr.azan ? fmtTime(pr.azan, fmt) : '—', 'dr-nowrap', { width: colW + '%', textAlign: 'right', fontWeight: '700', fontSize: px(fs), color: textC }));
         if (showIq) {
           row.appendChild(cell(pr.iqama ? fmtTime(pr.iqama, fmt) : (pr.key === 'sunrise' ? '' : '—'), 'dr-nowrap', {
-            width: colW + '%', textAlign: 'right', fontWeight: '700', fontSize: px(fs),
+            width: colW + '%', textAlign: 'right', fontWeight: '700', fontSize: px(fs * num(p.iqamah_size, 100) / 100),
             color: on ? textC : safeColor(p.iqamah_color, '#4fd1c5')
           }));
         }
@@ -858,11 +858,11 @@
         c.appendChild(t);
         if (p.show_iqamah !== false && pr.key !== 'sunrise') {
           var iq = h('div', 'dr-nowrap', pr.iqama ? (p.iqamah_prefix === undefined ? 'Iqamah ' : p.iqamah_prefix) + fmtTime(pr.iqama, fmt) : '');
-          iq.style.cssText = 'font-weight:500;font-size:' + px(f * 0.44) + ';color:' + (on ? col : safeColor(p.iqamah_color, muted));
+          iq.style.cssText = 'font-weight:' + (num(p.iqamah_weight, 500)) + ';font-size:' + px(f * num(p.iqamah_size, 44) / 100) + ';line-height:1.2;color:' + (on ? col : safeColor(p.iqamah_color, muted));
           c.appendChild(iq);
         } else if (p.show_iqamah !== false) {
           var sp = h('div', '', ' ');
-          sp.style.fontSize = px(f * 0.44);
+          sp.style.fontSize = px(f * num(p.iqamah_size, 44) / 100);
           c.appendChild(sp);
         }
         box.appendChild(c);
@@ -870,6 +870,102 @@
     }
     render(stage.now());
     return { node: box, dynamic: true, update: render };
+  };
+
+  /**
+   * Next prayer: name, adhan / iqamah times and two live countdowns
+   * ("Adhan in" and "Iqamah in"). Every part can be shown or hidden.
+   * Between the adhan and the iqamah of a prayer it stays on that prayer and
+   * only the iqamah countdown runs.
+   */
+  BUILD.next_prayer = function (el, stage) {
+    var p = el.props;
+    var fmt = p.time_format || stage.ctx.timeFormat;
+    var font = fontStack(p.font_family || 'Poppins');
+    var col = safeColor(p.text_color, '#FFFFFF'), muted = safeColor(p.muted_color, 'rgba(255,255,255,0.62)');
+    var accent = safeColor(p.accent_color, '#E9B949'), cdCol = safeColor(p.countdown_color, col);
+    var align = p.align === 'left' ? 'flex-start' : p.align === 'right' ? 'flex-end' : 'center';
+    var box = h('div', 'dr-c dr-col');
+    box.style.cssText += ';-webkit-box-pack:center;justify-content:center;align-items:' + align + ';text-align:' + (p.align || 'center') + ';font-family:' + font;
+    if (p.bg_color) { box.style.background = safeColor(p.bg_color, 'transparent'); box.style.borderRadius = px(num(p.radius, 0)); }
+    var inner = h('div', 'dr-col');
+    inner.style.cssText += ';align-items:' + align + ';max-width:100%';
+    box.appendChild(inner);
+    var k = 1; // shrink factor so everything fits the box
+    function line(cls) { var d = h('div', cls || 'dr-nowrap'); inner.appendChild(d); return d; }
+    var label = line(), name = line(), arabic = line(), times = line();
+    var counters = h('div', p.countdown_layout === 'column' ? 'dr-col' : 'dr-row');
+    counters.style.cssText += ';align-items:' + (p.countdown_layout === 'column' ? align : 'flex-start') + ';-webkit-box-pack:' + (p.align === 'left' ? 'start' : 'center') + ';justify-content:' + align;
+    inner.appendChild(counters);
+    function counter() {
+      var c = h('div', 'dr-col'), cap = h('div', 'dr-nowrap'), val = h('div', 'dr-nowrap');
+      c.style.alignItems = p.countdown_layout === 'column' ? align : 'center';
+      c.appendChild(cap); c.appendChild(val); counters.appendChild(c);
+      return { box: c, cap: cap, val: val };
+    }
+    var cAz = counter(), cIq = counter();
+    function style() {
+      var nameSize = num(p.font_size, 104) * k, cd = num(p.countdown_size, 76) * k, small = num(p.label_size, 32) * k, ts = num(p.times_size, 38) * k;
+      label.style.cssText = 'font-size:' + px(small) + ';letter-spacing:' + px(small * 0.18) + ';color:' + muted + ';line-height:1.3;font-weight:500';
+      name.style.cssText = 'font-size:' + px(nameSize) + ';font-weight:700;color:' + accent + ';line-height:1.12';
+      arabic.style.cssText = 'font-family:' + fontStack('Amiri') + ';font-size:' + px(nameSize * 0.45) + ';color:' + muted + ';line-height:1.2';
+      times.style.cssText = 'font-size:' + px(ts) + ';font-weight:500;color:' + col + ';line-height:1.35;margin-top:' + px(ts * 0.15);
+      counters.style.marginTop = px(cd * 0.18);
+      [cAz, cIq].forEach(function (c, i) {
+        var row = p.countdown_layout !== 'column';
+        c.box.style.margin = row ? '0 ' + px(cd * 0.35) : (i ? px(cd * 0.12) : '0') + ' 0 0 0';
+        if (p.countdown_box !== false) {
+          c.box.style.background = safeColor(p.countdown_bg, 'rgba(255,255,255,0.08)');
+          c.box.style.borderRadius = px(cd * 0.25);
+          c.box.style.padding = px(cd * 0.12) + ' ' + px(cd * 0.35);
+        }
+        c.cap.style.cssText = 'font-size:' + px(cd * 0.36) + ';font-weight:600;letter-spacing:' + px(cd * 0.03) + ';color:' + (i ? accent : muted) + ';line-height:1.3';
+        c.val.style.cssText = 'font-size:' + px(cd) + ';font-weight:700;color:' + cdCol + ';line-height:1.1;font-variant-numeric:tabular-nums';
+      });
+      // Setting cssText cleared any "hidden" state: put it back.
+      [label, name, arabic, times].forEach(function (n) { if (n._off) n.style.display = 'none'; });
+    }
+    function show(node, on) { node._off = !on; node.style.display = on ? '' : 'none'; }
+    var cdStyle = p.countdown_format === 'in' ? 'in' : p.countdown_format === 'hm' ? 'hm' : null;
+    function update(now) {
+      var n = stage.ctx.nextIqamah(now);
+      if (!n) {
+        label.textContent = p.label == null ? 'NEXT PRAYER' : p.label;
+        name.textContent = '—';
+        show(arabic, false); show(times, false); show(cAz.box, false); show(cIq.box, false);
+        return;
+      }
+      var pr = n.p;
+      var azAt = pr.azan ? atTime(n.day, pr.azan) : null;
+      var iqAt = pr.iqama ? atTime(n.day, pr.iqama) : null;
+      show(label, p.show_label !== false);
+      label.textContent = p.label == null ? 'NEXT PRAYER' : p.label;
+      show(name, p.show_name !== false);
+      name.textContent = pr.label;
+      show(arabic, !!p.show_arabic);
+      arabic.textContent = pr.arabic || '';
+      var parts = [];
+      if (pr.khutbah && p.show_khutbah !== false) parts.push((p.khutbah_text || 'Khutbah') + ' ' + fmtTime(pr.khutbah, fmt));
+      if (pr.azan && p.show_azan_time !== false && !pr.khutbah) parts.push((p.azan_text || 'Adhan') + ' ' + fmtTime(pr.azan, fmt));
+      if (pr.iqama && p.show_iqamah_time !== false) parts.push((p.iqamah_text || 'Iqamah') + ' ' + fmtTime(pr.iqama, fmt));
+      times.textContent = parts.join('   ·   ');
+      show(times, parts.length > 0);
+      var azLeft = azAt && azAt > now;
+      show(cAz.box, p.show_azan_countdown !== false && !!azLeft);
+      if (azLeft) { cAz.cap.textContent = p.azan_label || ((pr.khutbah ? 'Khutbah' : 'Adhan') + (cdStyle === 'in' ? '' : ' in')); cAz.val.textContent = fmtDuration((pr.khutbah ? atTime(n.day, pr.khutbah) : azAt) - now, cdStyle); }
+      var iqLeft = iqAt && iqAt > now;
+      show(cIq.box, p.show_iqamah_countdown !== false && !!iqLeft);
+      if (iqLeft) { cIq.cap.textContent = p.iqamah_label || (cdStyle === 'in' ? 'Iqamah' : 'Iqamah in'); cIq.val.textContent = fmtDuration(iqAt - now, cdStyle); }
+    }
+    function fit() {
+      k = 1; style();
+      if (!box.offsetWidth) return;
+      var maxH = el.h, maxW = el.w;
+      for (var i = 0; i < 30 && k > 0.2 && (inner.scrollHeight > maxH + 1 || inner.scrollWidth > maxW + 1); i++) { k *= 0.92; style(); }
+    }
+    style();
+    update(stage.now());
+    return { node: box, dynamic: true, update: update, refit: function () { update(stage.now()); fit(); } };
   };
 
   /** Jumu'ah khutbah / salah slots from the mosque's timetable. */

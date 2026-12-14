@@ -12,6 +12,7 @@ class ScreenCard extends StatelessWidget {
   final VoidCallback onRename;
   final VoidCallback onToggleActive;
   final VoidCallback? onConnect;
+  final VoidCallback? onScanTv;
   final VoidCallback? onPublish;
   final VoidCallback? onChooseDesign;
 
@@ -25,6 +26,7 @@ class ScreenCard extends StatelessWidget {
     required this.onRename,
     required this.onToggleActive,
     this.onConnect,
+    this.onScanTv,
     this.onPublish,
     this.onChooseDesign,
   });
@@ -77,12 +79,14 @@ class ScreenCard extends StatelessWidget {
                             case 'toggle': onToggleActive(); break;
                             case 'delete': onDelete(); break;
                             case 'connect': onConnect?.call(); break;
+                            case 'scan': onScanTv?.call(); break;
                             case 'publish': onPublish?.call(); break;
                             case 'design': onChooseDesign?.call(); break;
                           }
                         },
                         itemBuilder: (_) => [
-                          if (onConnect != null) const PopupMenuItem(value: 'connect', child: Text('Connect a TV')),
+                          if (onScanTv != null) const PopupMenuItem(value: 'scan', child: Text('Scan TV QR')),
+                          if (onConnect != null) const PopupMenuItem(value: 'connect', child: Text('How to connect a TV')),
                           if (onChooseDesign != null) PopupMenuItem(value: 'design', child: Text(screen.usesDesign ? 'Change design' : 'Show a design')),
                           if (onPublish != null && screen.hasUnpublishedChanges)
                             const PopupMenuItem(value: 'publish', child: Text('Publish changes')),
@@ -113,6 +117,18 @@ class ScreenCard extends StatelessWidget {
                         Flexible(child: Text(screen.designName ?? screen.templateName!, style: const TextStyle(color: DisplayColors.textMuted, fontSize: 12), overflow: TextOverflow.ellipsis)),
                     ],
                   ),
+                  if (onScanTv != null)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: FilledButton.tonalIcon(
+                          onPressed: onScanTv,
+                          icon: const Icon(Icons.qr_code_scanner, size: 18),
+                          label: const Text('Scan TV QR'),
+                        ),
+                      ),
+                    ),
                   if (screen.connection.hasCode)
                     InkWell(
                       onTap: onConnect,

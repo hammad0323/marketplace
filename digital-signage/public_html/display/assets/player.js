@@ -487,112 +487,38 @@
   /* -------------------------------------------------------------- pairing */
 
   function PairingScreen() {
-    this.digits = '';
     this.token = null;
   }
 
+  /**
+   * Unpaired TV: shows one big QR code. On a phone, open Display Management →
+   * My screens → "Scan TV QR" on the screen you want and scan it. Nothing has
+   * to be typed on the TV; it starts playing by itself a few seconds later.
+   */
   PairingScreen.prototype.render = function () {
-    var self = this;
-    var root = $('div', 'pl-pair');
-
-    // Left: enter / scan the screen's pairing code.
-    var left = $('div', 'pl-pair-col');
+    var root = $('div', 'pl-pair pl-pair-one');
+    var col = $('div', 'pl-pair-col');
     var brand = $('div', 'pl-brand');
     var logo = $('img'); logo.src = 'assets/icon.svg'; logo.alt = '';
     brand.appendChild(logo);
     brand.appendChild(document.createTextNode('The Hashir Display'));
-    left.appendChild(brand);
-    left.appendChild($('h2', '', 'Connect this display'));
-    left.appendChild($('p', 'pl-sub', 'Enter the 6-digit pairing code shown for your screen in the Display Manager, or scan its QR code.'));
-    var digits = $('div', 'pl-digits');
-    var cells = [];
-    for (var i = 0; i < 6; i++) { var c = $('div', 'pl-digit'); cells.push(c); digits.appendChild(c); }
-    left.appendChild(digits);
-    var keypad = $('div', 'pl-keypad');
-    ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', 'OK'].forEach(function (k) {
-      var b = $('button', 'pl-key' + (k === 'OK' ? ' pl-ok' : ''), k);
-      b.type = 'button';
-      b.onclick = function () { k === 'OK' ? self.submit() : k === '⌫' ? self.back() : self.type(k); };
-      keypad.appendChild(b);
-    });
-    left.appendChild(keypad);
-    this.err = $('div', 'pl-err');
-    left.appendChild(this.err);
-    var row = $('div');
-    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-      var scan = $('button', 'pl-btn', 'Scan QR code with camera');
-      scan.type = 'button';
-      scan.onclick = function () { self.scan(); };
-      row.appendChild(scan);
-    }
-    left.appendChild(row);
-
-    // Right: this device's own code, for TVs without a camera.
-    var right = $('div', 'pl-pair-col');
-    right.appendChild($('h2', '', 'Or add it from the dashboard'));
-    right.appendChild($('p', 'pl-sub', 'In the Display Manager open Displays → Add display and type this code, or scan the QR code with your phone.'));
-    this.claimCode = $('div', 'pl-claim-code', '• • •');
-    right.appendChild(this.claimCode);
-    this.qr = $('div', 'pl-qr');
-    right.appendChild(this.qr);
+    col.appendChild(brand);
+    col.appendChild($('h2', '', 'Scan this code to connect this TV'));
+    this.qr = $('div', 'pl-qr pl-qr-big');
+    col.appendChild(this.qr);
+    var steps = $('ol', 'pl-steps');
+    ['On your phone, open Display Management → My screens.', 'Tap “Scan TV QR” on the screen this TV should show.', 'Point the phone at this code. The TV starts by itself.'].forEach(function (t) { steps.appendChild($('li', '', t)); });
+    col.appendChild(steps);
+    this.claimCode = $('div', 'pl-claim-small', '');
+    col.appendChild(this.claimCode);
     this.claimHint = $('div', 'pl-hint', 'Connecting…');
-    right.appendChild(this.claimHint);
-
-    root.appendChild(left);
-    root.appendChild(right);
+    col.appendChild(this.claimHint);
+    this.err = $('div', 'pl-err');
+    col.appendChild(this.err);
+    root.appendChild(col);
     app.innerHTML = '';
     app.appendChild(root);
-    this.cells = cells;
-    this.paint();
-    keypad.querySelector('button').focus();
-
-    document.addEventListener('keydown', function (e) {
-      if (/^[0-9]$/.test(e.key)) { self.type(e.key); e.preventDefault(); }
-      else if (e.key === 'Backspace') { self.back(); e.preventDefault(); }
-      else if (e.key && e.key.indexOf('Arrow') === 0) { moveFocus(keypad, e.key); e.preventDefault(); }
-    });
     this.register();
-  };
-
-  function moveFocus(keypad, key) {
-    var keys = Array.prototype.slice.call(keypad.children);
-    var i = keys.indexOf(document.activeElement);
-    if (i < 0) { keys[0].focus(); return; }
-    var n = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3 }[key] || 0;
-    var j = Math.max(0, Math.min(keys.length - 1, i + n));
-    keys[j].focus();
-  }
-
-  PairingScreen.prototype.paint = function () {
-    for (var i = 0; i < 6; i++) {
-      this.cells[i].textContent = this.digits[i] || '';
-      this.cells[i].classList.toggle('pl-active', i === this.digits.length);
-    }
-  };
-  PairingScreen.prototype.type = function (d) {
-    if (this.digits.length >= 6) return;
-    this.digits += d;
-    this.err.textContent = '';
-    this.paint();
-    if (this.digits.length === 6) this.submit();
-  };
-  PairingScreen.prototype.back = function () { this.digits = this.digits.slice(0, -1); this.paint(); };
-
-  PairingScreen.prototype.submit = function (screenCode, code) {
-    var self = this;
-    code = code || this.digits;
-    if (!/^\d{6}$/.test(code)) { this.err.textContent = 'Enter all 6 digits.'; return; }
-    this.err.className = 'pl-ok-msg';
-    this.err.textContent = 'Checking…';
-    pairWith(code, screenCode).then(function (d) {
-      self.err.textContent = 'Connected to “' + d.screen_name + '”';
-      setTimeout(function () { go(d.screen_code); }, 600);
-    }, function (e) {
-      self.err.className = 'pl-err';
-      self.err.textContent = e.message || 'Could not pair.';
-      self.digits = '';
-      self.paint();
-    });
   };
 
   PairingScreen.prototype.register = function () {
@@ -615,10 +541,10 @@
     }
     if (d.claim_code && d.claim_code !== this.lastClaim) {
       this.lastClaim = d.claim_code;
-      this.claimCode.textContent = d.claim_code;
+      this.claimCode.textContent = 'TV code: ' + d.claim_code;
       this.qr.innerHTML = '';
-      this.qr.appendChild(qrImage(d.claim_url, 400));
-      this.claimHint.textContent = 'This code refreshes automatically. Waiting for the dashboard…';
+      this.qr.appendChild(qrImage(d.claim_url, 600));
+      this.claimHint.textContent = 'Waiting for your phone… The code refreshes by itself.';
     }
   };
   PairingScreen.prototype.poll = function () {
@@ -629,80 +555,6 @@
         self.poll();
       });
     }, 4000);
-  };
-
-  /** Camera QR scanner: native BarcodeDetector when available, else jsQR. */
-  PairingScreen.prototype.scan = function () {
-    var self = this;
-    var overlay = $('div', 'pl-scan');
-    var video = $('video');
-    video.setAttribute('playsinline', '');
-    video.muted = true;
-    overlay.appendChild(video);
-    overlay.appendChild($('p', '', 'Point the camera at the QR code on the dashboard'));
-    var cancel = $('button', 'pl-btn', 'Cancel');
-    overlay.appendChild(cancel);
-    document.body.appendChild(overlay);
-    cancel.focus();
-    var stream = null, stopped = false;
-    function stop() {
-      stopped = true;
-      if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
-      overlay.remove();
-    }
-    cancel.onclick = stop;
-
-    function handle(text) {
-      var m = /\/display\/([A-Za-z0-9]{4,16})\?pair=(\d{6})/.exec(text || '');
-      if (m) { stop(); self.submit(m[1].toUpperCase(), m[2]); return true; }
-      if (/^\d{6}$/.test((text || '').trim())) { stop(); self.submit(null, text.trim()); return true; }
-      return false;
-    }
-
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }).then(function (s) {
-      stream = s;
-      video.srcObject = s;
-      return video.play();
-    }).then(function () {
-      var detector = null;
-      if ('BarcodeDetector' in window) {
-        try { detector = new window.BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { detector = null; }
-      }
-      var canvas = document.createElement('canvas');
-      var ctx2d = canvas.getContext('2d');
-      function loop() {
-        if (stopped) return;
-        if (detector) {
-          detector.detect(video).then(function (codes) {
-            if (!(codes.length && handle(codes[0].rawValue))) setTimeout(loop, 250);
-          }, function () { detector = null; setTimeout(loop, 250); });
-          return;
-        }
-        if (!window.jsQR) {
-          var sc = document.createElement('script');
-          sc.src = 'assets/vendor/jsQR.min.js';
-          sc.onload = function () { setTimeout(loop, 50); };
-          document.head.appendChild(sc);
-          return;
-        }
-        var w = video.videoWidth, hgt = video.videoHeight;
-        if (w && hgt) {
-          var scale = Math.min(1, 640 / w);
-          canvas.width = Math.round(w * scale);
-          canvas.height = Math.round(hgt * scale);
-          ctx2d.drawImage(video, 0, 0, canvas.width, canvas.height);
-          var img = ctx2d.getImageData(0, 0, canvas.width, canvas.height);
-          var res = window.jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
-          if (res && handle(res.data)) return;
-        }
-        setTimeout(loop, 200);
-      }
-      loop();
-    }).catch(function () {
-      stop();
-      self.err.className = 'pl-err';
-      self.err.textContent = 'No camera available. Type the 6-digit code instead.';
-    });
   };
 
   function pairWith(code, screenCode) {

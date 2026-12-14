@@ -10,7 +10,6 @@
   window.SIGNAGE_CONFIG = {
     apiBase: root + '/display_api',   // the PHP API (same database and accounts as the app)
     playerBase: root + '/display/',   // public TV player: .../display/{CODE}
-    siteBase: '/',                    // media paths ("display_api/uploads/...") start at the site root
-    classicEditor: '../display_admin/' // the earlier widget-based manager (still works)
+    siteBase: '/'                     // media paths ("display_api/uploads/...") start at the site root
   };
 })();

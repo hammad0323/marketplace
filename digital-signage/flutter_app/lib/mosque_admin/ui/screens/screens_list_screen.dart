@@ -4,11 +4,11 @@ import '../../models/screen_models.dart';
 import '../../state/screens_provider.dart';
 import 'package:hashir_app/ui/common/loading_view.dart';
 import 'package:hashir_app/ui/common/empty_state.dart';
-import '../templates/template_picker_screen.dart';
 import '../editor/screen_editor_screen.dart';
 import '../display/display_mode_screen.dart';
 import 'screen_card.dart';
 import 'connect_tv_sheet.dart';
+import 'scan_tv_screen.dart';
 import '../designs/design_web_screen.dart';
 import '../designs/my_designs_screen.dart';
 
@@ -91,13 +91,7 @@ class _ScreensListScreenState extends State<ScreensListScreen> {
     final provider = context.watch<ScreensProvider>();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Screens'), actions: [
-        IconButton(
-          tooltip: 'New classic widget screen',
-          icon: const Icon(Icons.widgets_outlined),
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TemplatePickerScreen())),
-        ),
-      ]),
+      appBar: AppBar(title: const Text('Screens')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showCreateScreenSheet(context),
         icon: const Icon(Icons.add),
@@ -138,6 +132,7 @@ class _ScreensListScreenState extends State<ScreensListScreen> {
                         onRename: () => _rename(screen),
                         onToggleActive: () => _run(() => context.read<ScreensProvider>().toggleActive(screen)),
                         onConnect: () => showConnectTvSheet(context, screen),
+                        onScanTv: () => scanTvForScreen(context, screen).then((ok) { if (ok) provider.loadAll(); }),
                         onPublish: () => _run(() => context.read<ScreensProvider>().publish(screen.id), successMessage: 'Published to TVs.'),
                       );
                     },

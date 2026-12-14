@@ -19,14 +19,13 @@ database, API and user accounts.
 | `public_html/display_api/` | `/display_api/` | API used by the web app, the TVs and the mobile app |
 | `public_html/signage/` | `/signage/` | **Display Management web app**: `https://thehashir.com/signage/` |
 | `public_html/display/` | `/display/` | **TV player**: `https://thehashir.com/display/{SCREEN_CODE}` |
-| `public_html/display_admin/` | `/display_admin/` | The earlier widget-based manager (still works) |
 | `database/*.sql` | phpMyAdmin → Import | n/a |
 | `flutter_app/` | Your Flutter project | n/a |
 
 ## 1. Back up
 
 Export the whole database first (phpMyAdmin → Export → Quick → SQL), and
-keep a copy of the current `display_api`, `display` and `display_admin` folders.
+keep a copy of the current `display_api`, `display` folders.
 
 ## 2. Run the migrations, in this order
 
@@ -142,7 +141,7 @@ off until `DS_SSO_SECRET` is set.
 
 ## Rollback
 
-1. Put the previous `display_api`, `display` and `display_admin` folders back.
+1. Put the previous `display_api`, `display` folders back.
 2. Remove `/signage/`.
 
 The new tables and the `design_id` column are ignored by the old code, so

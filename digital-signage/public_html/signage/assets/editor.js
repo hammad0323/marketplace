@@ -49,8 +49,8 @@
   ];
   var PATTERNS = [['', 'None'], [ART + 'pattern-stars.svg', 'Stars'], [ART + 'pattern-lattice.svg', 'Lattice'], [ART + 'pattern-diamonds.svg', 'Diamonds'], [ART + 'pattern-arabesque.svg', 'Arabesque']];
   var PICTURES = [[ART + 'scene-sunset.svg', 'Sunset masjid'], [ART + 'scene-night.svg', 'Night masjid'], [ART + 'scene-teal.svg', 'Teal masjid'], [ART + 'lanterns.svg', 'Lanterns']];
-  var TYPE_LABEL = { text: 'Text', shape: 'Shape', image: 'Image', video: 'Video', icon: 'Graphic', qr: 'QR code', prayer_table: 'Prayer timetable', prayer_cards: 'Prayer times', jummah: "Jumu'ah times", feed: 'Mosque feed', ticker: 'Scrolling ticker' };
-  var TYPE_ICON = { text: 'format-text', shape: 'shape-outline', image: 'image-outline', video: 'video-outline', icon: 'emoticon-outline', qr: 'qrcode', prayer_table: 'table-large', prayer_cards: 'view-grid-plus-outline', jummah: 'mosque-outline', feed: 'view-list-outline', ticker: 'format-text' };
+  var TYPE_LABEL = { text: 'Text', shape: 'Shape', image: 'Image', video: 'Video', icon: 'Graphic', qr: 'QR code', prayer_table: 'Prayer timetable', prayer_cards: 'Prayer times', next_prayer: 'Next prayer', jummah: "Jumu'ah times", feed: 'Mosque feed', ticker: 'Scrolling ticker' };
+  var TYPE_ICON = { text: 'format-text', shape: 'shape-outline', image: 'image-outline', video: 'video-outline', icon: 'emoticon-outline', qr: 'qrcode', prayer_table: 'table-large', prayer_cards: 'view-grid-plus-outline', next_prayer: 'timer-sand', jummah: 'mosque-outline', feed: 'view-list-outline', ticker: 'format-text' };
 
   /* ------------------------------------------------------------ editor */
 
@@ -1139,14 +1139,8 @@
       listBtn('table-large', 'Prayer timetable', 'Adhan and iqamah in a table', function () {
         self.addElement({ type: 'prayer_table', name: 'Prayer timetable', w: 760, h: 640, props: { font_size: 38, row_gap: 12, row_bg: rowBg, highlight_bg: '#E9B949', highlight_color: '#0B3533', text_color: col, muted_color: mut, iqamah_color: dark ? '#5FD4C4' : '#0E8C82', row_radius: 12, show_sunrise: true, show_iqamah: true, show_arabic: true, show_header: true, highlight: 'next' } });
       }),
-      listBtn('timer-sand', 'Next prayer countdown', 'Name, time and a live countdown', function () {
-        var W = self.doc.canvas.width, x = round(W / 2 - 420), y = 300;
-        var g = [
-          { type: 'text', name: 'Next prayer label', x: x, y: y, w: 840, h: 50, props: { text: 'NEXT PRAYER', font_size: 34, color: mut, align: 'center', letter_spacing: 6 } },
-          { type: 'text', name: 'Next prayer', x: x, y: y + 50, w: 840, h: 130, props: { text: '{{next.name}}', font_size: 104, font_weight: 700, color: gold, align: 'center' } },
-          { type: 'text', name: 'Khutbah / iqamah', x: x, y: y + 180, w: 840, h: 60, props: { text: '{{next.detail}}', font_size: 40, font_weight: 500, color: col, align: 'center' } },
-          { type: 'text', name: 'Countdown', x: x, y: y + 245, w: 840, h: 120, props: { text: '{{next.countdown}}', font_size: 92, font_weight: 700, color: col, align: 'center' } }];
-        self.addGroup(g);
+      listBtn('timer-sand', 'Next prayer', 'Name, times, Adhan-in and Iqamah-in countdowns', function () {
+        self.addElement({ type: 'next_prayer', name: 'Next prayer', w: 900, h: 420, props: { text_color: col, muted_color: mut, accent_color: gold, countdown_bg: dark ? 'rgba(255,255,255,0.08)' : '#FFFFFF', font_size: 96, countdown_size: 72, label_size: 30, times_size: 36, show_azan_countdown: true, show_iqamah_countdown: true } });
       }),
       listBtn('alarm', 'Iqamah countdown', 'Counts down to the next iqamah', function () { text('Iqamah countdown', 900, 150, { text: '{{iqamah.countdown}}', font_size: 120, font_weight: 700 }); }),
       listBtn('weather-sunset-up', 'Sehri & Iftar', 'Today\'s fasting times', function () {
@@ -1744,9 +1738,46 @@
       row('Highlight', selectCtl([['next', 'Next prayer'], ['current', 'Current prayer'], ['none', 'Nothing']], pr.highlight || 'next', function (v) { set('highlight', v); })),
       row('Sunrise', toggleCtl(pr.show_sunrise !== false, function (v) { set('show_sunrise', v); }, 'Show sunrise')),
       row('Iqamah', toggleCtl(pr.show_iqamah !== false, function (v) { set('show_iqamah', v); }, 'Show iqamah times')),
+      row('Iqamah size', slider(num(pr.iqamah_size, 44), 20, 120, 1, function (v) { set('iqamah_size', v, true); }, '%')),
+      row('Iqamah bold', toggleCtl(num(pr.iqamah_weight, 500) >= 700, function (v) { set('iqamah_weight', v ? 700 : null); }, 'Bold iqamah times')),
+      row('Iqamah colour', colorCtl(pr.iqamah_color || 'rgba(255,255,255,0.6)', function (v) { set('iqamah_color', v, true); })),
       row('Arabic', toggleCtl(pr.show_arabic !== false, function (v) { set('show_arabic', v); }, 'Show Arabic names')),
       row('Time format', selectCtl([['', 'Same as page'], ['12ampm', '8:25 PM'], ['12', '8:25'], ['24', '20:25']], pr.time_format || '', function (v) { set('time_format', v || null); })))));
     p.appendChild(insSec('Colours', h('div', null, dataColors(this, el, set, [['card_bg', 'Cards', 'rgba(255,255,255,0.07)'], ['text_color', 'Text', '#FFFFFF'], ['muted_color', 'Small text', 'rgba(255,255,255,0.6)'], ['highlight_bg', 'Highlight', '#E9B949'], ['highlight_color', 'Highlight text', '#0B2B2A']]))));
+  };
+  E.ins_next_prayer = function (p, el, set) {
+    var self = this, pr = el.props;
+    function txt(key, ph) {
+      var i = h('input', { class: 'input sm', value: pr[key] === undefined ? '' : pr[key], placeholder: ph });
+      i.addEventListener('input', function () { set(key, i.value === '' ? null : i.value, true); });
+      return i;
+    }
+    function tog(key, label, def) { return toggleCtl(def === false ? !!pr[key] : pr[key] !== false, function (v) { set(key, v); }, label); }
+    p.appendChild(insSec('Next prayer', h('div', null,
+      h('p', { class: 'pn-note' }, 'Live from your mosque\'s timetable. After the adhan it keeps showing that prayer until its iqamah.'),
+      row('Adhan in', tog('show_azan_countdown', 'Show the “Adhan in” countdown')),
+      row('Iqamah in', tog('show_iqamah_countdown', 'Show the “Iqamah in” countdown')),
+      row('Layout', selectCtl([['row', 'Side by side'], ['column', 'One under the other']], pr.countdown_layout || 'row', function (v) { set('countdown_layout', v); })),
+      row('Style', selectCtl([['', '1:25:30'], ['in', 'in 1 h 25 min'], ['hm', '1h 25m']], pr.countdown_format || '', function (v) { set('countdown_format', v || null); })),
+      row('Boxes', tog('countdown_box', 'Box behind each countdown')),
+      row('Title', tog('show_label', 'Show the title')),
+      row('Title text', txt('label', 'NEXT PRAYER')),
+      row('Name', tog('show_name', 'Show the prayer name')),
+      row('Arabic', tog('show_arabic', 'Show the Arabic name', false)),
+      row('Adhan time', tog('show_azan_time', 'Show the adhan time')),
+      row('Iqamah time', tog('show_iqamah_time', 'Show the iqamah time')),
+      row('Adhan label', txt('azan_label', 'Adhan in')),
+      row('Iqamah label', txt('iqamah_label', 'Iqamah in')),
+      row('Align', selectCtl([['center', 'Centre'], ['left', 'Left'], ['right', 'Right']], pr.align || 'center', function (v) { set('align', v); })),
+      row('Time format', selectCtl([['', 'Same as page'], ['12ampm', '8:25 PM'], ['12', '8:25'], ['24', '20:25']], pr.time_format || '', function (v) { set('time_format', v || null); })))));
+    p.appendChild(insSec('Sizes', h('div', null,
+      h('p', { class: 'pn-note' }, 'Everything shrinks automatically if it does not fit the box.'),
+      row('Prayer name', slider(num(pr.font_size, 104), 20, 220, 1, function (v) { set('font_size', v, true); }, 'px')),
+      row('Countdowns', slider(num(pr.countdown_size, 76), 16, 200, 1, function (v) { set('countdown_size', v, true); }, 'px')),
+      row('Times line', slider(num(pr.times_size, 38), 12, 120, 1, function (v) { set('times_size', v, true); }, 'px')),
+      row('Title', slider(num(pr.label_size, 32), 10, 100, 1, function (v) { set('label_size', v, true); }, 'px')))));
+    p.appendChild(insSec('Colours', h('div', null, dataColors(this, el, set, [['accent_color', 'Prayer name', '#E9B949'], ['text_color', 'Text', '#FFFFFF'], ['countdown_color', 'Countdown numbers', '#FFFFFF'], ['muted_color', 'Small text', 'rgba(255,255,255,0.62)'], ['countdown_bg', 'Countdown boxes', 'rgba(255,255,255,0.08)'], ['bg_color', 'Background', 'rgba(0,0,0,0)']]))));
+    void self;
   };
   E.ins_prayer_table = function (p, el, set) {
     var pr = el.props;
@@ -1759,6 +1790,7 @@
       row('Header', toggleCtl(pr.show_header !== false, function (v) { set('show_header', v); }, 'Adhan / Iqamah titles')),
       row('Sunrise', toggleCtl(pr.show_sunrise !== false, function (v) { set('show_sunrise', v); }, 'Show sunrise')),
       row('Iqamah', toggleCtl(pr.show_iqamah !== false, function (v) { set('show_iqamah', v); }, 'Show iqamah column')),
+      row('Iqamah size', slider(num(pr.iqamah_size, 100), 40, 160, 1, function (v) { set('iqamah_size', v, true); }, '%')),
       row('Arabic', toggleCtl(pr.show_arabic !== false, function (v) { set('show_arabic', v); }, 'Show Arabic names')),
       row('Time format', selectCtl([['', 'Same as page'], ['12ampm', '8:25 PM'], ['12', '8:25'], ['24', '20:25']], pr.time_format || '', function (v) { set('time_format', v || null); })))));
     p.appendChild(insSec('Colours', h('div', null, dataColors(this, el, set, [['row_bg', 'Rows', 'rgba(255,255,255,0.06)'], ['text_color', 'Text', '#FFFFFF'], ['muted_color', 'Small text', 'rgba(255,255,255,0.6)'], ['iqamah_color', 'Iqamah', '#5FD4C4'], ['highlight_bg', 'Highlight', '#E9B949'], ['highlight_color', 'Highlight text', '#0B2B2A'], ['header_color', 'Header', 'rgba(255,255,255,0.6)']]))));

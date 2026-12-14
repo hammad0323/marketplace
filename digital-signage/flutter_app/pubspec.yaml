@@ -53,6 +53,7 @@ dependencies:
   # Designer: the visual editor and design previews run the same web
   # renderer as the TV player, inside the app.
   webview_flutter: ^4.10.0
+  mobile_scanner: ^7.5.1
 
   # Local (device-scheduled, NOT Firebase/push) prayer-time notifications —
   # fire at each prayer's azan time even if the app isn't open, without any

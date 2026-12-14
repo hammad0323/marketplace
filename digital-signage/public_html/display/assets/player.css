@@ -90,3 +90,11 @@ body.hide-cursor, body.hide-cursor * { cursor: none !important; }
 .pl-menu-box h3 { margin: 0 0 1vh; font-size: 3vh; }
 .pl-menu-box p { margin: 0 0 3vh; font-size: 1.9vh; color: rgba(255,255,255,.65); }
 .pl-menu-box .pl-btn { margin: .8vh; }
+
+/* One-QR pairing screen (nothing to type on the TV). */
+.pl-pair-one { justify-content: center; }
+.pl-pair-one .pl-pair-col { flex: 0 1 auto; align-items: center; text-align: center; max-width: 90vw; }
+.pl-pair-one h2 { font-size: 4.6vh; }
+.pl-qr.pl-qr-big { width: 46vh; height: 46vh; padding: 2.2vh; margin: 1vh 0 3vh; }
+.pl-steps { text-align: left; font-size: 2.4vh; line-height: 1.7; color: rgba(255,255,255,.85); margin: 0 0 1.5vh; padding-left: 3.2vh; }
+.pl-claim-small { font-size: 2vh; color: rgba(255,255,255,.5); letter-spacing: .08em; font-variant-numeric: tabular-nums; }

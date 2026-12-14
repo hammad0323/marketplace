@@ -42,7 +42,6 @@
         S.btn('New design', { cls: 'primary block', icon: 'plus', onclick: function () { S.go('#/templates'); } }),
         nav,
         h('div', { class: 'side-foot' },
-          S.cfg.classicEditor ? h('a', { class: 'side-link sm', href: S.cfg.classicEditor }, icon('widgets-outline'), h('span', null, 'Classic widget manager')) : null,
           venueBox)));
     content = h('main', { class: 'content' });
     shell = h('div', { class: 'shell' }, side, content);
@@ -96,7 +95,7 @@
     S.route = route;
     S.clear(app);
     window.scrollTo(0, 0);
-    var titles = { login: 'Sign in', dashboard: 'Dashboard', templates: 'Templates', designs: 'My designs', editor: 'Editor', screens: 'My screens', devices: 'TVs & players', media: 'Media library', venues: 'Choose a mosque' };
+    var titles = { login: 'Sign in', dashboard: 'Dashboard', templates: 'Templates', designs: 'My designs', editor: 'Editor', screens: 'My screens', devices: 'TVs & players', media: 'Media library', venues: 'Choose a mosque', claim: 'Connect a TV' };
     document.title = (titles[route] || 'Display Management') + ' · The Hashir';
 
     if (PUBLIC[route] || route === 'venues' || FULL[route]) {

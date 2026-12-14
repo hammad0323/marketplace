@@ -638,3 +638,13 @@ select.input { appearance: none; padding-right: 30px; background: #fff url("data
   .modal { border-radius: 18px; }
   .preview-full .pv-bar { opacity: 1; }
 }
+
+/* Scan a TV's QR code with the phone camera. */
+.scan-box { position: relative; width: 100%; aspect-ratio: 1 / 1; background: #0b1414; border-radius: 16px; overflow: hidden; }
+.scan-box video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scan-frame { position: absolute; inset: 16%; border: 3px solid rgba(255,255,255,.9); border-radius: 18px; box-shadow: 0 0 0 999px rgba(0,0,0,.35); pointer-events: none; }
+.scan-status { margin: 12px 0 6px; font-size: 14px; color: var(--text-2); text-align: center; }
+.scan-status.err { color: #b42318; }
+details.more { margin-top: 14px; font-size: 13.5px; }
+details.more summary { cursor: pointer; color: var(--teal); font-weight: 600; }
+details.more .row-gap { margin-top: 8px; }

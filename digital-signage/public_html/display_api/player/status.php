@@ -25,5 +25,5 @@ ds_success([
     'device_name' => $device['name'],
     'claim_code' => $device['status'] === 'pending' ? $device['claim_code'] : null,
     'claim_expires_at' => $device['status'] === 'pending' ? $device['claim_expires_at'] : null,
-    'claim_url' => $device['status'] === 'pending' ? rtrim(DS_ADMIN_URL_BASE, '/') . '/#/devices/claim/' . $device['claim_code'] : null,
+    'claim_url' => $device['status'] === 'pending' ? DS_FOLDER_URL . '/signage/#/claim/' . $device['claim_code'] : null,
 ]);

@@ -142,11 +142,16 @@ class T:
             self.text('Hijri date', right - 560, y + 120, 560, 38, '{{hijri}}', size=26, weight=600, color=gold, align='right')
 
     def next_prayer(self, x, y, w, color=WHITE, muted=MUTED, gold=GOLD, scale=1.0, label='NEXT PRAYER', countdown='{{next.countdown}}'):
+        """One "Next prayer" widget: name, times and Adhan-in / Iqamah-in countdowns."""
         s = scale
-        self.text('Label', x, y, w, 50 * s, label, size=34 * s, color=muted, align='center', letter_spacing=6 * s)
-        self.text('Next prayer', x, y + 50 * s, w, 130 * s, '{{next.name}}', size=104 * s, weight=700, color=gold, align='center')
-        self.text('Khutbah / iqamah', x, y + 180 * s, w, 60 * s, '{{next.detail}}', size=40 * s, weight=500, color=color, align='center')
-        self.text('Countdown', x, y + 245 * s, w, 120 * s, countdown, size=92 * s, weight=700, color=color, align='center')
+        light = color != WHITE
+        self.add('next_prayer', 'Next prayer', x, y, w, 370 * s, {
+            'label': label, 'text_color': color, 'muted_color': muted, 'accent_color': gold,
+            'countdown_bg': 'rgba(13,59,58,0.07)' if light else 'rgba(255,255,255,0.08)',
+            'font_size': round(100 * s), 'countdown_size': round(64 * s), 'label_size': round(32 * s), 'times_size': round(36 * s),
+            'show_azan_countdown': True, 'show_iqamah_countdown': True,
+            'countdown_format': 'in' if countdown == '{{next.in}}' else None,
+        })
 
     def to_json(self):
         doc = {'version': 2, 'canvas': {'width': self.w, 'height': self.h}, 'background': self.bg,

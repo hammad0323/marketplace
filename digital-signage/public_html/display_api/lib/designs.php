@@ -29,7 +29,7 @@ const DS_DESIGN_MAX_BYTES = 2097152;
 const DS_DESIGN_MAX_ELEMENTS = 400;
 const DS_DESIGN_ELEMENT_TYPES = [
     'text', 'shape', 'image', 'video', 'icon', 'qr',
-    'prayer_table', 'prayer_cards', 'jummah', 'feed', 'ticker',
+    'prayer_table', 'prayer_cards', 'next_prayer', 'jummah', 'feed', 'ticker',
 ];
 const DS_TEMPLATE_CATEGORIES = [
     'mosque' => 'Mosque Displays',
@@ -149,7 +149,7 @@ function ds_doc_orientation(array $doc): string
 function ds_doc_is_dynamic(array $doc): bool
 {
     foreach ($doc['elements'] as $el) {
-        if (in_array($el['type'], ['prayer_table', 'prayer_cards', 'jummah'], true)) {
+        if (in_array($el['type'], ['prayer_table', 'prayer_cards', 'next_prayer', 'jummah'], true)) {
             return true;
         }
         $p = (array) $el['props'];

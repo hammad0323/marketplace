@@ -153,99 +153,33 @@
     },
     {
      "id": "e6",
-     "type": "text",
-     "name": "Label",
+     "type": "next_prayer",
+     "name": "Next prayer",
      "x": 60,
      "y": 255,
      "w": 840,
-     "h": 50.0,
+     "h": 370.0,
      "rotation": 0,
      "opacity": 1,
      "locked": false,
      "hidden": false,
      "props": {
-      "text": "NEXT PRAYER",
-      "font_family": "Poppins",
-      "font_size": 34.0,
-      "font_weight": 400,
-      "color": "rgba(255,255,255,0.62)",
-      "align": "center",
-      "valign": "middle",
-      "line_height": 1.2,
-      "letter_spacing": 6.0
+      "label": "NEXT PRAYER",
+      "text_color": "#FFFFFF",
+      "muted_color": "rgba(255,255,255,0.62)",
+      "accent_color": "#E9B949",
+      "countdown_bg": "rgba(255,255,255,0.08)",
+      "font_size": 100,
+      "countdown_size": 64,
+      "label_size": 32,
+      "times_size": 36,
+      "show_azan_countdown": true,
+      "show_iqamah_countdown": true,
+      "countdown_format": null
      }
     },
     {
      "id": "e7",
-     "type": "text",
-     "name": "Next prayer",
-     "x": 60,
-     "y": 305.0,
-     "w": 840,
-     "h": 130.0,
-     "rotation": 0,
-     "opacity": 1,
-     "locked": false,
-     "hidden": false,
-     "props": {
-      "text": "{{next.name}}",
-      "font_family": "Poppins",
-      "font_size": 104.0,
-      "font_weight": 700,
-      "color": "#E9B949",
-      "align": "center",
-      "valign": "middle",
-      "line_height": 1.2
-     }
-    },
-    {
-     "id": "e8",
-     "type": "text",
-     "name": "Khutbah / iqamah",
-     "x": 60,
-     "y": 435.0,
-     "w": 840,
-     "h": 60.0,
-     "rotation": 0,
-     "opacity": 1,
-     "locked": false,
-     "hidden": false,
-     "props": {
-      "text": "{{next.detail}}",
-      "font_family": "Poppins",
-      "font_size": 40.0,
-      "font_weight": 500,
-      "color": "#FFFFFF",
-      "align": "center",
-      "valign": "middle",
-      "line_height": 1.2
-     }
-    },
-    {
-     "id": "e9",
-     "type": "text",
-     "name": "Countdown",
-     "x": 60,
-     "y": 500.0,
-     "w": 840,
-     "h": 120.0,
-     "rotation": 0,
-     "opacity": 1,
-     "locked": false,
-     "hidden": false,
-     "props": {
-      "text": "{{next.countdown}}",
-      "font_family": "Poppins",
-      "font_size": 92.0,
-      "font_weight": 700,
-      "color": "#FFFFFF",
-      "align": "center",
-      "valign": "middle",
-      "line_height": 1.2
-     }
-    },
-    {
-     "id": "e10",
      "type": "shape",
      "name": "Announcements card",
      "x": 960,
@@ -263,7 +197,7 @@
      }
     },
     {
-     "id": "e11",
+     "id": "e8",
      "type": "feed",
      "name": "Announcements",
      "x": 1000,
@@ -292,7 +226,7 @@
      }
     },
     {
-     "id": "e12",
+     "id": "e9",
      "type": "shape",
      "name": "Prayer bar",
      "x": 60,
@@ -310,7 +244,7 @@
      }
     },
     {
-     "id": "e13",
+     "id": "e10",
      "type": "prayer_cards",
      "name": "Prayer times",
      "x": 110,
@@ -337,7 +271,7 @@
      }
     },
     {
-     "id": "e14",
+     "id": "e11",
      "type": "shape",
      "name": "Ticker bar",
      "x": 0,
@@ -355,7 +289,7 @@
      }
     },
     {
-     "id": "e15",
+     "id": "e12",
      "type": "ticker",
      "name": "Scrolling ticker",
      "x": 0,
@@ -532,99 +466,33 @@
     },
     {
      "id": "e6",
-     "type": "text",
-     "name": "Label",
+     "type": "next_prayer",
+     "name": "Next prayer",
      "x": 60,
      "y": 480,
      "w": 960,
-     "h": 47.5,
+     "h": 351.5,
      "rotation": 0,
      "opacity": 1,
      "locked": false,
      "hidden": false,
      "props": {
-      "text": "NEXT PRAYER",
-      "font_family": "Poppins",
-      "font_size": 32.3,
-      "font_weight": 400,
-      "color": "rgba(255,255,255,0.62)",
-      "align": "center",
-      "valign": "middle",
-      "line_height": 1.2,
-      "letter_spacing": 5.699999999999999
+      "label": "NEXT PRAYER",
+      "text_color": "#FFFFFF",
+      "muted_color": "rgba(255,255,255,0.62)",
+      "accent_color": "#E9B949",
+      "countdown_bg": "rgba(255,255,255,0.08)",
+      "font_size": 95,
+      "countdown_size": 61,
+      "label_size": 30,
+      "times_size": 34,
+      "show_azan_countdown": true,
+      "show_iqamah_countdown": true,
+      "countdown_format": null
      }
     },
     {
      "id": "e7",
-     "type": "text",
-     "name": "Next prayer",
-     "x": 60,
-     "y": 527.5,
-     "w": 960,
-     "h": 123.5,
-     "rotation": 0,
-     "opacity": 1,
-     "locked": false,
-     "hidden": false,
-     "props": {
-      "text": "{{next.name}}",
-      "font_family": "Poppins",
-      "font_size": 98.8,
-      "font_weight": 700,
-      "color": "#E9B949",
-      "align": "center",
-      "valign": "middle",
-      "line_height": 1.2
-     }
-    },
-    {
-     "id": "e8",
-     "type": "text",
-     "name": "Khutbah / iqamah",
-     "x": 60,
-     "y": 651.0,
-     "w": 960,
-     "h": 57.0,
-     "rotation": 0,
-     "opacity": 1,
-     "locked": false,
-     "hidden": false,
-     "props": {
-      "text": "{{next.detail}}",
-      "font_family": "Poppins",
-      "font_size": 38.0,
-      "font_weight": 500,
-      "color": "#FFFFFF",
-      "align": "center",
-      "valign": "middle",
-      "line_height": 1.2
-     }
-    },
-    {
-     "id": "e9",
-     "type": "text",
-     "name": "Countdown",
-     "x": 60,
-     "y": 712.75,
-     "w": 960,
-     "h": 114.0,
-     "rotation": 0,
-     "opacity": 1,
-     "locked": false,
-     "hidden": false,
-     "props": {
-      "text": "{{next.countdown}}",
-      "font_family": "Poppins",
-      "font_size": 87.39999999999999,
-      "font_weight": 700,
-      "color": "#FFFFFF",
-      "align": "center",
-      "valign": "middle",
-      "line_height": 1.2
-     }
-    },
-    {
-     "id": "e10",
      "type": "shape",
      "name": "Timetable card",
      "x": 60,
@@ -642,7 +510,7 @@
      }
     },
     {
-     "id": "e11",
+     "id": "e8",
      "type": "prayer_table",
      "name": "Prayer timetable",
      "x": 90,
@@ -672,7 +540,7 @@
      }
     },
     {
-     "id": "e12",
+     "id": "e9",
      "type": "shape",
      "name": "Jummah card",
      "x": 60,
@@ -690,7 +558,7 @@
      }
     },
     {
-     "id": "e13",
+     "id": "e10",
      "type": "text",
      "name": "Jummah title",
      "x": 100,
@@ -713,7 +581,7 @@
      }
     },
     {
-     "id": "e14",
+     "id": "e11",
      "type": "jummah",
      "name": "Jumu'ah times",
      "x": 100,
@@ -736,7 +604,7 @@
      }
     },
     {
-     "id": "e15",
+     "id": "e12",
      "type": "shape",
      "name": "Ticker bar",
      "x": 0,
@@ -754,7 +622,7 @@
      }
     },
     {
-     "id": "e16",
+     "id": "e13",
      "type": "ticker",
      "name": "Scrolling ticker",
      "x": 0,
@@ -1154,99 +1022,33 @@
     },
     {
      "id": "e8",
-     "type": "text",
-     "name": "Label",
+     "type": "next_prayer",
+     "name": "Next prayer",
      "x": 78,
      "y": 262,
      "w": 650,
-     "h": 46.0,
+     "h": 340.40000000000003,
      "rotation": 0,
      "opacity": 1,
      "locked": false,
      "hidden": false,
      "props": {
-      "text": "NEXT PRAYER",
-      "font_family": "Poppins",
-      "font_size": 31.28,
-      "font_weight": 400,
-      "color": "#2E6B68",
-      "align": "center",
-      "valign": "middle",
-      "line_height": 1.2,
-      "letter_spacing": 5.5200000000000005
+      "label": "NEXT PRAYER",
+      "text_color": "#0D3B3A",
+      "muted_color": "#2E6B68",
+      "accent_color": "#B97A1E",
+      "countdown_bg": "rgba(13,59,58,0.07)",
+      "font_size": 92,
+      "countdown_size": 59,
+      "label_size": 29,
+      "times_size": 33,
+      "show_azan_countdown": true,
+      "show_iqamah_countdown": true,
+      "countdown_format": null
      }
     },
     {
      "id": "e9",
-     "type": "text",
-     "name": "Next prayer",
-     "x": 78,
-     "y": 308.0,
-     "w": 650,
-     "h": 119.60000000000001,
-     "rotation": 0,
-     "opacity": 1,
-     "locked": false,
-     "hidden": false,
-     "props": {
-      "text": "{{next.name}}",
-      "font_family": "Poppins",
-      "font_size": 95.68,
-      "font_weight": 700,
-      "color": "#B97A1E",
-      "align": "center",
-      "valign": "middle",
-      "line_height": 1.2
-     }
-    },
-    {
-     "id": "e10",
-     "type": "text",
-     "name": "Khutbah / iqamah",
-     "x": 78,
-     "y": 427.6,
-     "w": 650,
-     "h": 55.2,
-     "rotation": 0,
-     "opacity": 1,
-     "locked": false,
-     "hidden": false,
-     "props": {
-      "text": "{{next.detail}}",
-      "font_family": "Poppins",
-      "font_size": 36.800000000000004,
-      "font_weight": 500,
-      "color": "#0D3B3A",
-      "align": "center",
-      "valign": "middle",
-      "line_height": 1.2
-     }
-    },
-    {
-     "id": "e11",
-     "type": "text",
-     "name": "Countdown",
-     "x": 78,
-     "y": 487.4,
-     "w": 650,
-     "h": 110.4,
-     "rotation": 0,
-     "opacity": 1,
-     "locked": false,
-     "hidden": false,
-     "props": {
-      "text": "{{next.countdown}}",
-      "font_family": "Poppins",
-      "font_size": 84.64,
-      "font_weight": 700,
-      "color": "#0D3B3A",
-      "align": "center",
-      "valign": "middle",
-      "line_height": 1.2
-     }
-    },
-    {
-     "id": "e12",
      "type": "shape",
      "name": "Announcements card",
      "x": 58,
@@ -1265,7 +1067,7 @@
      }
     },
     {
-     "id": "e13",
+     "id": "e10",
      "type": "feed",
      "name": "Announcements",
      "x": 92,
@@ -1294,7 +1096,7 @@
      }
     },
     {
-     "id": "e14",
+     "id": "e11",
      "type": "shape",
      "name": "Timetable card",
      "x": 806,
@@ -1313,7 +1115,7 @@
      }
     },
     {
-     "id": "e15",
+     "id": "e12",
      "type": "prayer_table",
      "name": "Prayer timetable",
      "x": 866,
@@ -4456,99 +4258,33 @@
     },
     {
      "id": "e6",
-     "type": "text",
-     "name": "Label",
+     "type": "next_prayer",
+     "name": "Next prayer",
      "x": 110,
      "y": 560,
      "w": 820,
-     "h": 50.0,
+     "h": 370.0,
      "rotation": 0,
      "opacity": 1,
      "locked": false,
      "hidden": false,
      "props": {
-      "text": "NEXT PRAYER",
-      "font_family": "Poppins",
-      "font_size": 34.0,
-      "font_weight": 400,
-      "color": "rgba(255,255,255,0.62)",
-      "align": "center",
-      "valign": "middle",
-      "line_height": 1.2,
-      "letter_spacing": 6.0
+      "label": "NEXT PRAYER",
+      "text_color": "#FFFFFF",
+      "muted_color": "rgba(255,255,255,0.62)",
+      "accent_color": "#E9B949",
+      "countdown_bg": "rgba(255,255,255,0.08)",
+      "font_size": 100,
+      "countdown_size": 64,
+      "label_size": 32,
+      "times_size": 36,
+      "show_azan_countdown": true,
+      "show_iqamah_countdown": true,
+      "countdown_format": "in"
      }
     },
     {
      "id": "e7",
-     "type": "text",
-     "name": "Next prayer",
-     "x": 110,
-     "y": 610.0,
-     "w": 820,
-     "h": 130.0,
-     "rotation": 0,
-     "opacity": 1,
-     "locked": false,
-     "hidden": false,
-     "props": {
-      "text": "{{next.name}}",
-      "font_family": "Poppins",
-      "font_size": 104.0,
-      "font_weight": 700,
-      "color": "#E9B949",
-      "align": "center",
-      "valign": "middle",
-      "line_height": 1.2
-     }
-    },
-    {
-     "id": "e8",
-     "type": "text",
-     "name": "Khutbah / iqamah",
-     "x": 110,
-     "y": 740.0,
-     "w": 820,
-     "h": 60.0,
-     "rotation": 0,
-     "opacity": 1,
-     "locked": false,
-     "hidden": false,
-     "props": {
-      "text": "{{next.detail}}",
-      "font_family": "Poppins",
-      "font_size": 40.0,
-      "font_weight": 500,
-      "color": "#FFFFFF",
-      "align": "center",
-      "valign": "middle",
-      "line_height": 1.2
-     }
-    },
-    {
-     "id": "e9",
-     "type": "text",
-     "name": "Countdown",
-     "x": 110,
-     "y": 805.0,
-     "w": 820,
-     "h": 120.0,
-     "rotation": 0,
-     "opacity": 1,
-     "locked": false,
-     "hidden": false,
-     "props": {
-      "text": "{{next.in}}",
-      "font_family": "Poppins",
-      "font_size": 92.0,
-      "font_weight": 700,
-      "color": "#FFFFFF",
-      "align": "center",
-      "valign": "middle",
-      "line_height": 1.2
-     }
-    },
-    {
-     "id": "e10",
      "type": "shape",
      "name": "Timetable card",
      "x": 990,
@@ -4566,7 +4302,7 @@
      }
     },
     {
-     "id": "e11",
+     "id": "e8",
      "type": "prayer_table",
      "name": "Prayer timetable",
      "x": 1020,
@@ -9979,99 +9715,33 @@
     },
     {
      "id": "e7",
-     "type": "text",
-     "name": "Label",
+     "type": "next_prayer",
+     "name": "Next prayer",
      "x": 60,
      "y": 905,
      "w": 960,
-     "h": 50.0,
+     "h": 370.0,
      "rotation": 0,
      "opacity": 1,
      "locked": false,
      "hidden": false,
      "props": {
-      "text": "NEXT PRAYER",
-      "font_family": "Poppins",
-      "font_size": 34.0,
-      "font_weight": 400,
-      "color": "rgba(255,255,255,0.62)",
-      "align": "center",
-      "valign": "middle",
-      "line_height": 1.2,
-      "letter_spacing": 6.0
+      "label": "NEXT PRAYER",
+      "text_color": "#FFFFFF",
+      "muted_color": "rgba(255,255,255,0.62)",
+      "accent_color": "#E9B949",
+      "countdown_bg": "rgba(255,255,255,0.08)",
+      "font_size": 100,
+      "countdown_size": 64,
+      "label_size": 32,
+      "times_size": 36,
+      "show_azan_countdown": true,
+      "show_iqamah_countdown": true,
+      "countdown_format": null
      }
     },
     {
      "id": "e8",
-     "type": "text",
-     "name": "Next prayer",
-     "x": 60,
-     "y": 955.0,
-     "w": 960,
-     "h": 130.0,
-     "rotation": 0,
-     "opacity": 1,
-     "locked": false,
-     "hidden": false,
-     "props": {
-      "text": "{{next.name}}",
-      "font_family": "Poppins",
-      "font_size": 104.0,
-      "font_weight": 700,
-      "color": "#E9B949",
-      "align": "center",
-      "valign": "middle",
-      "line_height": 1.2
-     }
-    },
-    {
-     "id": "e9",
-     "type": "text",
-     "name": "Khutbah / iqamah",
-     "x": 60,
-     "y": 1085.0,
-     "w": 960,
-     "h": 60.0,
-     "rotation": 0,
-     "opacity": 1,
-     "locked": false,
-     "hidden": false,
-     "props": {
-      "text": "{{next.detail}}",
-      "font_family": "Poppins",
-      "font_size": 40.0,
-      "font_weight": 500,
-      "color": "#FFFFFF",
-      "align": "center",
-      "valign": "middle",
-      "line_height": 1.2
-     }
-    },
-    {
-     "id": "e10",
-     "type": "text",
-     "name": "Countdown",
-     "x": 60,
-     "y": 1150.0,
-     "w": 960,
-     "h": 120.0,
-     "rotation": 0,
-     "opacity": 1,
-     "locked": false,
-     "hidden": false,
-     "props": {
-      "text": "{{next.countdown}}",
-      "font_family": "Poppins",
-      "font_size": 92.0,
-      "font_weight": 700,
-      "color": "#FFFFFF",
-      "align": "center",
-      "valign": "middle",
-      "line_height": 1.2
-     }
-    },
-    {
-     "id": "e11",
      "type": "shape",
      "name": "Timetable card",
      "x": 60,
@@ -10089,7 +9759,7 @@
      }
     },
     {
-     "id": "e12",
+     "id": "e9",
      "type": "prayer_table",
      "name": "Prayer timetable",
      "x": 90,

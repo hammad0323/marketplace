@@ -20,8 +20,7 @@ TheHashir-Signage-Update/
 ├── 1-WEBSITE (upload into public_html-thehashirapi)/
 │   ├── display_api/                          ← Display API
 │   ├── signage/                              ← Display Management website
-│   ├── display/                              ← TV player
-│   └── display_admin/                        ← classic widget manager (optional)
+│   └── display/                              ← TV player
 ├── 2-DATABASE (run in phpMyAdmin)/
 │   ├── step-1_2026_12_signage_upgrade.sql
 │   ├── step-2_2027_01_signage_designer.sql
@@ -46,30 +45,31 @@ public_html/
     ├── helpers/          UNCHANGED
     ├── display_api/      NEW   ← from 1-WEBSITE/display_api
     ├── signage/          NEW   ← from 1-WEBSITE/signage
-    ├── display/          NEW   ← from 1-WEBSITE/display
-    └── display_admin/    NEW (optional) ← from 1-WEBSITE/display_admin
+    └── display/          NEW   ← from 1-WEBSITE/display
 ```
 
 The files find each other automatically, so nothing has to be edited for
 this location. (They would also work directly in `public_html/`, as long as
-the four folders stay together.)
+the three folders stay together.)
+
+### The classic widget manager is removed
+If `public_html/thehashirapi/display_admin/` (or `public_html/display_admin/`) exists, delete it. Screens made with it keep playing; choose a design for them in **My screens → Change design**.
 
 ### Step 1: Back up first
 In phpMyAdmin, click **Export → Quick → Go** and keep the `.sql` file.
 
-### Step 2: Upload the four folders
+### Step 2: Upload the three folders
 
 | Upload this folder | To this location on the server | Opens at |
 |---|---|---|
 | `display_api` | `public_html/thehashirapi/display_api` | `https://www.thehashir.com/thehashirapi/display_api/check.php` **(setup check)** |
 | `signage` | `public_html/thehashirapi/signage` | `https://www.thehashir.com/thehashirapi/signage/` **(Display Management)** |
 | `display` | `public_html/thehashirapi/display` | `https://www.thehashir.com/thehashirapi/display/SCREEN-CODE` **(TV)** |
-| `display_admin` | `public_html/thehashirapi/display_admin` | `https://www.thehashir.com/thehashirapi/display_admin/` (optional) |
 
 Easiest way:
 1. Upload `TheHashir-Signage-Update.zip` into `public_html/thehashirapi`.
 2. Right-click it → **Extract**.
-3. Open the extracted `1-WEBSITE…` folder, select the four folders, and **Move** them to `public_html/thehashirapi`.
+3. Open the extracted `1-WEBSITE…` folder, select the three folders, and **Move** them to `public_html/thehashirapi`.
 4. Delete the leftover extracted folder and the ZIP.
 
 Each folder contains a hidden `.htaccess` file (File Manager hides files that
@@ -130,7 +130,15 @@ Select your website's database (the same one `thehashirapi` uses), then **Import
    flutter pub get
    ```
 
-5. Build the app as you normally do.
+5. **iPhone/iPad only:** the app now scans the TV's QR code with the camera. Add these two lines inside `<dict>` in `ios/Runner/Info.plist`:
+
+   ```xml
+   <key>NSCameraUsageDescription</key>
+   <string>Scan the QR code on a TV to connect it to a screen.</string>
+   ```
+
+   Android needs nothing extra.
+6. Build the app as you normally do.
 
 If you'd rather copy files one by one, these are the only differences from your `signage.zip`:
 
@@ -195,8 +203,8 @@ The main app's API (`lib/core/constants.dart` → `https://www.thehashir.com/the
 2. Open `https://www.thehashir.com/thehashirapi/signage/` and sign in with a mosque's normal username and password.
 3. Open **Templates**, pick one and click **Use this template**. It shows your own prayer times.
 4. Change some text, then click **Publish**.
-5. Go to **My screens → Create screen** and choose the design. A QR code and a pairing code appear.
-6. On the TV's browser, open `https://www.thehashir.com/thehashirapi/display/`, then scan the QR code or type the code.
+5. Go to **My screens → Create screen** and choose the design.
+6. On the TV's browser, open `https://www.thehashir.com/thehashirapi/display/`. It shows a big QR code. On your phone, open **My screens**, tap **Scan TV QR** on the screen you want and point the phone at the TV. The TV starts by itself.
 
 **If something goes wrong:**
 
@@ -213,7 +221,7 @@ The main app's API (`lib/core/constants.dart` → `https://www.thehashir.com/the
 For any other problem, open `check.php` and send me a screenshot of it, plus the
 exact address that showed the error.
 
-To undo: delete the four new folders from `thehashirapi`. The new database tables can stay; nothing else uses them.
+To undo: delete the three new folders from `thehashirapi`. The new database tables can stay; nothing else uses them.
 
 ---
 
