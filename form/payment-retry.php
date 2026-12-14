@@ -4,7 +4,7 @@ require __DIR__ . '/includes/bootstrap.php';
 $pid = (int) get('pid');
 $sig = substr(hash_hmac('sha256', 'retry|' . $pid, app_secret()), 0, 24);
 $old = $pid ? db_row('SELECT * FROM payments WHERE id = ?', [$pid]) : null;
-if (!$old || !hash_equals($sig, (string) get('sig')) || !in_array($old['status'], ['cancelled', 'failed'], true) || !in_array($old['method'], ['stripe', 'paypal'], true)) {
+if (!$old || !hash_equals($sig, (string) get('sig')) || !in_array($old['status'], ['cancelled', 'failed'], true) || !in_array($old['method'], ['stripe', 'paypal', 'moneris'], true)) {
     http_response_code(400);
     exit('This payment link is no longer valid.');
 }

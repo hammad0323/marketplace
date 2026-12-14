@@ -71,12 +71,17 @@ QR codes download as PNG or SVG, or print, from the same page.
      paste the signing secret (`whsec_…`).
    * PayPal: REST *Client ID* + *Secret* (developer.paypal.com → Apps & Credentials),
      Sandbox or Live mode.
+   * Moneris (Canada): Store ID, API Token and Checkout ID from the Moneris Merchant Resource
+     Center (Admin → Store Settings, and Admin → Moneris Checkout Config → create a profile with
+     transaction type *Purchase* and order processing *Process transaction*). Choose Testing (QA)
+     or Live. Visitors pay on the secure Moneris Checkout form (`moneris-pay.php`); the receipt is
+     verified with Moneris server-to-server before the entry is marked **Paid**.
    * Bank transfer and cheque instructions (`{submission_id}`, `{amount}` placeholders).
 2. **Form → Settings → Payment:**
    * **Amount:** either *price per ticket/member* (× number of repeater groups) or *amount entered
      in a field* (e.g. Contribution Amount), plus an optional fixed amount and minimum.
    * **Payment options:** add as many as you like. For each: the label the visitor sees, what
-     happens after submit (**Stripe card checkout**, **PayPal checkout**, **show a message**, or
+     happens after submit (**Stripe card checkout**, **Moneris card checkout**, **PayPal checkout**, **show a message**, or
      **redirect to a URL**), a hint shown under the selector, and the message / URL.
      Placeholders: `{submission_id}` `{amount}` `{name}` `{email}` `{phone}` `{method}`.
 3. Add a **Payment Method** field in the builder to place the selector (otherwise a payment

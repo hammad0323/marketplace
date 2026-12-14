@@ -12,7 +12,7 @@ $payment = $pid ? db_row('SELECT * FROM payments WHERE id = ?', [$pid]) : null;
 $state = 'error';
 $message = 'We could not find this payment.';
 
-if ($payment && in_array($provider, ['stripe', 'paypal'], true) && $payment['method'] === $provider && payment_check_sig($provider, $pid, get('sig'))) {
+if ($payment && in_array($provider, ['stripe', 'paypal', 'moneris'], true) && $payment['method'] === $provider && payment_check_sig($provider, $pid, get('sig'))) {
     if ($payment['status'] === 'paid') {
         $state = 'paid';
     } elseif (get('cancel') === '1') {
@@ -20,6 +20,8 @@ if ($payment && in_array($provider, ['stripe', 'paypal'], true) && $payment['met
         $state = 'cancelled';
     } elseif ($provider === 'stripe' && get('session_id') !== '') {
         $state = stripe_verify_session($payment, get('session_id'));
+    } elseif ($provider === 'moneris' && get('ticket') !== '') {
+        $state = moneris_verify($payment, get('ticket'));
     } elseif ($provider === 'paypal' && get('token') !== '') {
         $state = paypal_capture($payment, get('token'));
     }

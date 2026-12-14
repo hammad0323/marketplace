@@ -18,7 +18,10 @@ if (is_post()) {
     set_setting('timezone', in_array($tz, timezone_identifiers_list(), true) ? $tz : 'UTC');
     set_setting('paypal_mode', post('paypal_mode') === 'live' ? 'live' : 'sandbox');
     set_setting('paypal_client_id', post('paypal_client_id'));
-    foreach (['paypal_secret', 'stripe_secret_key', 'stripe_webhook_secret'] as $k) {
+    set_setting('moneris_mode', post('moneris_mode') === 'prod' ? 'prod' : 'qa');
+    set_setting('moneris_store_id', mb_substr(post('moneris_store_id'), 0, 50));
+    set_setting('moneris_checkout_id', mb_substr(post('moneris_checkout_id'), 0, 50));
+    foreach (['paypal_secret', 'stripe_secret_key', 'stripe_webhook_secret', 'moneris_api_token'] as $k) {
         $v = post($k);
         if ($v !== '' && strpos($v, '••••') === false) {
             set_setting($k, $v);
@@ -69,6 +72,14 @@ require __DIR__ . '/_header.php';
       <div class="col-md-5"><label class="form-label">Client ID</label><input class="form-control" name="paypal_client_id" value="<?= e(setting('paypal_client_id')) ?>" autocomplete="off"></div>
       <div class="col-md-4"><label class="form-label">Secret</label><input class="form-control" name="paypal_secret" value="<?= e($mask('paypal_secret')) ?>" autocomplete="off"><?php if (setting('paypal_secret')): ?><label class="small"><input type="checkbox" name="paypal_secret_clear" value="1"> Remove secret</label><?php endif; ?></div>
       <div class="col-12 form-text mt-0">Create REST API credentials at developer.paypal.com &rarr; Apps &amp; Credentials.</div>
+    </div>
+    <div class="row g-3 mb-3">
+      <div class="col-12"><div class="fw-semibold small text-uppercase text-muted">Moneris (Moneris Checkout &ndash; Canada)</div></div>
+      <div class="col-md-3"><label class="form-label">Mode</label><select class="form-select" name="moneris_mode"><option value="qa"<?= setting('moneris_mode') !== 'prod' ? ' selected' : '' ?>>Testing (QA / sandbox)</option><option value="prod"<?= setting('moneris_mode') === 'prod' ? ' selected' : '' ?>>Live (production)</option></select></div>
+      <div class="col-md-3"><label class="form-label">Store ID</label><input class="form-control" name="moneris_store_id" value="<?= e(setting('moneris_store_id')) ?>" placeholder="e.g. store5" autocomplete="off"></div>
+      <div class="col-md-3"><label class="form-label">API Token</label><input class="form-control" name="moneris_api_token" value="<?= e($mask('moneris_api_token')) ?>" autocomplete="off"><?php if (setting('moneris_api_token')): ?><label class="small"><input type="checkbox" name="moneris_api_token_clear" value="1"> Remove token</label><?php endif; ?></div>
+      <div class="col-md-3"><label class="form-label">Checkout ID</label><input class="form-control" name="moneris_checkout_id" value="<?= e(setting('moneris_checkout_id')) ?>" placeholder="chkt..." autocomplete="off"></div>
+      <div class="col-12 form-text mt-0">In the Moneris Merchant Resource Center: <b>Admin &rarr; Store Settings</b> shows your Store ID and API Token; <b>Admin &rarr; Moneris Checkout Config</b> &rarr; create a profile to get the Checkout ID (Checkout type: <i>I want to use the Moneris Checkout page</i>, transaction type <i>Purchase</i>, order processing <i>Process transaction</i>). Moneris charges in your store's currency (usually CAD) &ndash; set the form currency to match.</div>
     </div>
     <div class="row g-3">
       <div class="col-md-6"><label class="form-label">Direct bank transfer instructions</label><textarea class="form-control" rows="6" name="bank_details"><?= e(setting('bank_details')) ?></textarea></div>

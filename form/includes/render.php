@@ -487,6 +487,7 @@ function payment_icon($action)
 {
     $svg = [
         'stripe'   => '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>',
+        'moneris'  => '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>',
         'paypal'   => '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M7.1 21H3.6L6.4 3h7.1c3.4 0 5.4 1.7 4.8 5-.6 3.6-3 5.3-6.6 5.3H9.4L8.3 21z" opacity=".55"/><path d="M9.6 21H6.8l.4-2.6h.1l1-6.2h2.5c3.6 0 6-1.7 6.6-5.3.1-.4.1-.8.1-1.1 1.6.8 2.3 2.4 1.9 4.6-.6 3.6-3 5.3-6.6 5.3h-2.3z"/></svg>',
         'message'  => '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v6M18 9v6"/></svg>',
         'redirect' => '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',

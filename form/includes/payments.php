@@ -10,6 +10,7 @@ function payment_method_labels()
     return [
         'stripe' => 'Credit / Debit Card',
         'paypal' => 'PayPal',
+        'moneris' => 'Credit / Debit Card (Moneris)',
         'bank'   => 'Direct Bank Transfer',
         'cheque' => 'Cheque',
     ];
@@ -38,6 +39,7 @@ function payment_actions()
     return [
         'stripe'   => 'Open card payment (Stripe checkout)',
         'paypal'   => 'Open PayPal checkout',
+        'moneris'  => 'Open card payment (Moneris Checkout)',
         'message'  => 'Show a message (cash, cheque, bank transfer, pledge...)',
         'redirect' => 'Redirect to a URL (your own payment link / page)',
     ];
@@ -93,6 +95,9 @@ function payment_gateway_ready($action)
     }
     if ($action === 'paypal') {
         return setting('paypal_client_id') !== '' && setting('paypal_secret') !== '';
+    }
+    if ($action === 'moneris') {
+        return setting('moneris_store_id') !== '' && setting('moneris_api_token') !== '' && setting('moneris_checkout_id') !== '';
     }
     return true;
 }
@@ -402,13 +407,18 @@ function payment_start(array $form, array $fs, $submissionId, $optionKey, $amoun
     }
     $cur = strtoupper($fs['payment']['currency'] ?: 'USD');
     $action = $opt['action'];
-    $type = in_array($action, ['stripe', 'paypal'], true) ? $action : ($action === 'redirect' ? 'redirect' : 'manual');
+    $type = in_array($action, ['stripe', 'paypal', 'moneris'], true) ? $action : ($action === 'redirect' ? 'redirect' : 'manual');
     $pid = payment_create_record($sub['id'], $type, $amount, $cur, $opt['label']);
     $payment = db_row('SELECT * FROM payments WHERE id = ?', [$pid]);
     $item = $fs['payment']['item_name'] !== '' ? $fs['payment']['item_name'] : $form['title'];
     $out = ['payment' => ['method' => $opt['key'], 'label' => $opt['label'], 'amount' => money($amount, $cur)]];
     $msg = trim((string) $opt['message']) !== '' ? payment_placeholders($opt['message'], $sub, $amount, $cur, $opt['label']) : '';
 
+    if ($type === 'moneris') {
+        // our own page hosts the Moneris Checkout widget; the ticket is created there
+        $out['payment_url'] = moneris_pay_url($pid);
+        return $out;
+    }
     if ($type === 'stripe' || $type === 'paypal') {
         list($urlOut, $err) = $type === 'stripe'
             ? stripe_create_checkout($form, $sub, $payment, $item)
@@ -431,4 +441,117 @@ function payment_start(array $form, array $fs, $submissionId, $optionKey, $amoun
         . ($msg !== '' ? '<p>' . nl2br(e($msg)) . '</p>' : '')
         . '<p class="fb-pay-ref">Reference: <strong>' . e($sub['submission_uid']) . '</strong></p></div>';
     return $out;
+}
+
+/* ---------------- Moneris Checkout (Canada) ---------------- */
+
+function moneris_env()
+{
+    return setting('moneris_mode', 'qa') === 'prod' ? 'prod' : 'qa';
+}
+
+function moneris_request_url()
+{
+    global $CONFIG;
+    if (!empty($CONFIG['moneris_request_url'])) { // optional override (testing / proxies)
+        return $CONFIG['moneris_request_url'];
+    }
+    return moneris_env() === 'prod'
+        ? 'https://gateway.moneris.com/chktv2/request/request.php'
+        : 'https://gatewayt.moneris.com/chktv2/request/request.php';
+}
+
+function moneris_js_url()
+{
+    return moneris_env() === 'prod'
+        ? 'https://gateway.moneris.com/chktv2/js/chkt_v2.00.js'
+        : 'https://gatewayt.moneris.com/chktv2/js/chkt_v2.00.js';
+}
+
+function moneris_pay_url($paymentId)
+{
+    $sig = substr(hash_hmac('sha256', 'moneris-pay|' . (int) $paymentId, app_secret()), 0, 24);
+    return url('moneris-pay.php') . '?pid=' . (int) $paymentId . '&sig=' . $sig;
+}
+
+function moneris_pay_sig_ok($paymentId, $sig)
+{
+    $good = substr(hash_hmac('sha256', 'moneris-pay|' . (int) $paymentId, app_secret()), 0, 24);
+    return is_string($sig) && hash_equals($good, $sig);
+}
+
+function moneris_call(array $body)
+{
+    $body = array_merge([
+        'store_id'    => setting('moneris_store_id'),
+        'api_token'   => setting('moneris_api_token'),
+        'checkout_id' => setting('moneris_checkout_id'),
+        'environment' => moneris_env(),
+    ], $body);
+    list($code, $res) = payment_http('POST', moneris_request_url(), ['Content-Type: application/json', 'Accept: application/json'], json_encode($body));
+    return $res['response'] ?? ['success' => 'false', 'error' => $res];
+}
+
+/** Create a Moneris Checkout ticket for a payment. Returns [ticket|null, error|null]. */
+function moneris_preload(array $payment, array $sub)
+{
+    $parts = preg_split('/\s+/', trim($sub['first_name'] . ' ' . $sub['last_name']), 2);
+    // order numbers must be unique at Moneris, so add a timestamp for retries
+    $orderNo = substr($sub['submission_uid'] . '-' . (int) $payment['id'] . '-' . time(), 0, 50);
+    $res = moneris_call([
+        'action'    => 'preload',
+        'txn_total' => number_format((float) $payment['amount'], 2, '.', ''),
+        'order_no'  => $orderNo,
+        'cust_id'   => $sub['submission_uid'],
+        'language'  => 'en',
+        'contact_details' => [
+            'first_name' => mb_substr($parts[0] ?? '', 0, 30),
+            'last_name'  => mb_substr($parts[1] ?? '', 0, 30),
+            'email'      => mb_substr($sub['email'], 0, 50),
+            'phone'      => mb_substr(preg_replace('/[^0-9+]/', '', $sub['phone']), 0, 30),
+        ],
+    ]);
+    if (($res['success'] ?? '') === 'true' && !empty($res['ticket'])) {
+        db_exec('UPDATE payments SET provider_ref = ? WHERE id = ?', [$res['ticket'], (int) $payment['id']]);
+        return [$res['ticket'], null];
+    }
+    log_error('Moneris preload failed: ' . json_encode($res));
+    $err = 'Could not start the Moneris card payment.';
+    if (!empty($res['error']) && is_array($res['error'])) {
+        $first = reset($res['error']);
+        if (is_array($first) && !empty($first['message'])) {
+            $err .= ' (' . $first['message'] . ')';
+        }
+    }
+    return [null, $err];
+}
+
+/** Ask Moneris for the receipt of a ticket and update the payment. Returns status string. */
+function moneris_verify(array $payment, $ticket)
+{
+    if ($payment['provider_ref'] === '' || !hash_equals((string) $payment['provider_ref'], (string) $ticket)) {
+        return 'failed';
+    }
+    $res = moneris_call(['action' => 'receipt', 'ticket' => $ticket]);
+    if (($res['success'] ?? '') !== 'true') {
+        log_error('Moneris receipt failed: ' . json_encode($res));
+        return 'error';
+    }
+    $rc = $res['receipt'] ?? [];
+    $cc = $rc['cc'] ?? [];
+    $result = $rc['result'] ?? ($cc['result'] ?? '');
+    $paidAmount = number_format((float) ($cc['amount'] ?? 0), 2, '.', '');
+    if ($result === 'a' && $paidAmount === number_format((float) $payment['amount'], 2, '.', '')) {
+        payment_set_status($payment['id'], 'paid', (string) ($cc['reference_no'] ?? ($cc['transaction_no'] ?? $ticket)), [
+            'order_no' => $cc['order_no'] ?? '', 'transaction_no' => $cc['transaction_no'] ?? '', 'approval_code' => $cc['approval_code'] ?? '',
+            'amount' => $paidAmount, 'card' => ($cc['card_type'] ?? '') . ' ' . substr((string) ($cc['first6last4'] ?? ''), -4),
+        ]);
+        return 'paid';
+    }
+    if ($result === 'a') {
+        payment_set_status($payment['id'], 'failed', (string) ($cc['reference_no'] ?? ''), null, 'Amount mismatch: ' . $paidAmount);
+        return 'failed';
+    }
+    payment_set_status($payment['id'], 'failed', '', null, 'Card declined at Moneris');
+    return 'failed';
 }

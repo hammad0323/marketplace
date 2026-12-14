@@ -306,6 +306,10 @@ function settings_defaults()
         'paypal_secret'      => '',
         'stripe_secret_key'  => '',
         'stripe_webhook_secret' => '',
+        'moneris_mode'        => 'qa',
+        'moneris_store_id'    => '',
+        'moneris_api_token'   => '',
+        'moneris_checkout_id' => '',
         'bank_details'       => "Bank: Your Bank Name\nAccount title: Your Organisation\nAccount number / IBAN: 0000 0000 0000\nSWIFT / Sort code: XXXX\nPlease use your Submission ID as the payment reference.",
         'cheque_details'     => "Please make your cheque payable to \"Your Organisation\" and post it to:\nYour address line 1\nCity, Postcode\nWrite your Submission ID on the back of the cheque.",
     ];
