@@ -1,0 +1,156 @@
+*,
+*::before,
+*::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --primary: #1f6feb;
+  --primary-dark: #1857b8;
+  --text: #1c2330;
+  --muted: #6b7380;
+  --bg: #f4f6fa;
+  --card-bg: #ffffff;
+  --border: #e3e7ee;
+  --radius: 14px;
+  --shadow: 0 4px 14px rgba(20, 30, 50, 0.08);
+  --shadow-hover: 0 10px 26px rgba(20, 30, 50, 0.16);
+}
+
+body {
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.container { max-width: 1200px; margin: 0 auto; padding: 40px 20px 60px; }
+
+.page-title { text-align: center; font-size: 2rem; margin-bottom: 28px; }
+
+/* ---------- Year tab bar ---------- */
+.year-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 6px;
+  box-shadow: var(--shadow);
+}
+
+.arrow-btn {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  border: none;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background .2s, transform .15s, opacity .2s;
+}
+.arrow-btn:hover:not(:disabled) { background: var(--primary-dark); transform: scale(1.06); }
+.arrow-btn:disabled { opacity: .35; cursor: not-allowed; }
+
+.year-track-wrapper {
+  flex: 1;
+  overflow: hidden;
+  /* soft fade on both edges */
+  mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+}
+
+.year-track {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  padding: 0 24px;
+}
+.year-track::-webkit-scrollbar { display: none; }
+
+.year-tab {
+  flex: 0 0 auto;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 600;
+  padding: 10px 20px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background .2s, color .2s;
+}
+.year-tab:hover { background: #eef3ff; color: var(--primary); }
+.year-tab.active { background: var(--primary); color: #fff; box-shadow: 0 3px 10px rgba(31, 111, 235, .35); }
+.year-tab:focus-visible,
+.arrow-btn:focus-visible { outline: 3px solid #9ec1ff; outline-offset: 2px; }
+
+.year-info { text-align: center; color: var(--muted); margin: 22px 0 26px; }
+.year-info strong { color: var(--text); }
+
+/* ---------- Cards ---------- */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 24px;
+}
+
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  transition: transform .25s, box-shadow .25s;
+  animation: fadeUp .4s ease both;
+}
+.card:hover { transform: translateY(-6px); box-shadow: var(--shadow-hover); }
+
+.card-img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  display: block;
+  background: #dde3ec;
+}
+
+.card-body { padding: 16px 18px 20px; text-align: center; }
+
+.card-name { font-size: 1.1rem; font-weight: 700; margin-bottom: 6px; }
+
+.card-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .9rem;
+  color: var(--muted);
+}
+.card-date svg { flex: 0 0 auto; color: var(--primary); }
+
+.empty-state {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--muted);
+  background: var(--card-bg);
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 600px) {
+  .page-title { font-size: 1.5rem; }
+  .arrow-btn { width: 36px; height: 36px; }
+  .year-tab { padding: 8px 14px; font-size: .95rem; }
+  .card-grid { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .card-body { padding: 12px; }
+  .card-name { font-size: 1rem; }
+}
