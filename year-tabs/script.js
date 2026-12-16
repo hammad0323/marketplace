@@ -69,7 +69,7 @@ function formatDate(str) {
 // Fallback image with the person's initials if the photo fails to load
 function initialsImage(name) {
   const initials = name.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="100%" height="100%" fill="#c9d6ec"/><text x="50%" y="54%" font-family="Arial" font-size="140" font-weight="bold" fill="#1f6feb" text-anchor="middle" dominant-baseline="middle">${initials}</text></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="100%" height="100%" fill="#d3dbec"/><text x="50%" y="54%" font-family="Arial" font-size="140" font-weight="bold" fill="#002060" text-anchor="middle" dominant-baseline="middle">${initials}</text></svg>`;
   return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
 }
 
