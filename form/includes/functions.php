@@ -549,6 +549,14 @@ function form_settings_defaults()
         'submit_text'      => 'Submit',
         'success_message'  => '<p>Thank you! Your registration has been submitted successfully.</p>',
         'redirect_url'     => '',
+        // confirmation screen after submit
+        'success_footer'   => '',          // closing text under the payment-method description
+        'success_icon'     => '1',         // round check mark above the message
+        'show_reference'   => '1',         // "Reference: FB-000123"
+        'show_home_button' => '0',         // "Return to Homepage" button
+        'home_url'         => '',          // empty = your website's main address
+        'home_button_text' => 'Return to Homepage',
+        'pay_button_text'  => 'Proceed to Payment',
         'start_at'         => '',
         'end_at'           => '',
         'max_submissions'  => '',

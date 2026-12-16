@@ -407,3 +407,15 @@ body.fb-embed .fb-form { --fb-padding: 4px; }
     padding-left: var(--fb-padding, 30px);
     padding-right: var(--fb-padding, 30px);
 }
+
+/* ---------- confirmation screen (after submit) ---------- */
+.fb-success { padding: 40px 28px; line-height: 1.6; }
+.fb-success h2, .fb-success h3 { color: var(--fb-heading, #011E5B); margin: 0 0 10px; font-size: calc(var(--fb-heading-fs, 24px) * .95); }
+.fb-success p { margin: 0 0 12px; }
+.fb-success-desc, .fb-success-footer { max-width: 680px; margin: 0 auto; }
+.fb-success-desc { margin-top: 16px; }
+.fb-success-footer { margin-top: 6px; }
+.fb-success-actions { margin-top: 24px; }
+.fb-success .fb-success-btn { display: inline-flex; width: auto; min-width: 240px; text-decoration: none; padding: 8px 34px; }
+/* after submit, show only the confirmation (not the form title / intro again) */
+.fb-submitted .fb-title, .fb-submitted .fb-description { display: none; }

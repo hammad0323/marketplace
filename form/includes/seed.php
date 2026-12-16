@@ -142,43 +142,129 @@ function seed_payment_options($pledge)
     ];
 }
 
-function seed_donation_pledge_forms()
+/* ---------------- Al Kitab Academy: Donation & Pledge forms ---------------- */
+
+function alkitab_address()
 {
-    if (!db_val("SELECT id FROM forms WHERE slug = 'donation-form'")) {
-        $tree = contact_fields('Contributor Information');
+    return "Al Kitab Academy Inc.\n7575 Danbro Crescent\nMississauga, Ontario L5N 6P9";
+}
+
+/** Contact block with every field required (as in the reference document). */
+function alkitab_contact_fields($heading)
+{
+    $f = [['type' => 'heading', 'label' => $heading, 'name' => keyify($heading), 'width' => 100, 'config' => ['heading_level' => 'h3']]];
+    foreach ([['full_name', 'Full Name', 'full_name', 100], ['email', 'Email Address', 'email', 100], ['phone', 'Phone Number', 'phone', 100],
+        ['text', 'Street Address', 'street_address', 100], ['text', 'City', 'city', 50], ['text', 'Province / State', 'province', 50],
+        ['text', 'Postal Code / ZIP Code', 'postal_code', 50], ['text', 'Country', 'country', 50]] as $c) {
+        $f[] = ['type' => $c[0], 'label' => $c[1], 'name' => $c[2], 'width' => $c[3], 'config' => ['required' => true]];
+    }
+    return $f;
+}
+
+function alkitab_option($key, $label, $action, $message, $button = '')
+{
+    return ['key' => $key, 'label' => $label, 'action' => $action, 'hint' => '', 'message' => $message, 'url' => '', 'auto_redirect' => '0', 'button_text' => $button];
+}
+
+/** Returns [title, description, settings, field tree] for slug donation-form or pledge-form. */
+function alkitab_form_definition($slug)
+{
+    $jazak = '<p><strong>Jazakum Allahu Khayran!</strong></p>';
+    $common = [
+        'show_title' => '1', 'success_icon' => '0', 'show_reference' => '0', 'show_home_button' => '1',
+        'home_button_text' => 'Return to Homepage', 'pay_button_text' => 'Proceed to Payment', 'success_footer' => $jazak,
+        'notify_submitter' => '0',
+    ];
+    if ($slug === 'donation-form') {
+        $verify = 'Our Finance Team will review your submission, verify your payment, and contact you if any additional information is required.';
+        $online = "Please proceed to the secure payment page to enter your payment details and complete your transaction.\n\n" . $verify;
+        $type = 'Kindly specify the donation type (e.g., General Donation, Sadaqah, or Zakah)';
+        $options = [
+            alkitab_option('debit_card', 'Debit Card', 'moneris', $online, 'Proceed to Payment'),
+            alkitab_option('credit_card', 'Credit Card', 'moneris', $online, 'Proceed to Payment'),
+            alkitab_option('paypal', 'PayPal', 'moneris', $online, 'Proceed to Payment'),
+            alkitab_option('interac', 'Interac e-Transfer', 'message',
+                "Please complete your donation via Interac e-Transfer using your online or mobile banking service.\n\nRecipient Email: info@alkitabacademy.com\n\nWhen submitting your e-Transfer, please specify the donation type (e.g., General Donation, Sadaqah, or Zakah) in the message field to ensure your payment is correctly allocated.\n\n" . $verify),
+            alkitab_option('pad', 'Pre-Authorized Debit', 'message',
+                "To establish a Pre-Authorized Debit (PAD) arrangement for your donation, please contact our Finance Team by phone or text at +1 (647) 404-6622 or by email at info@alkitabacademy.com. We will provide the necessary guidelines for securely submitting your banking information and completing the required authorization.\n\nFor your privacy and security, please do not disclose your banking information via email or text message."),
+            alkitab_option('cheque', 'Cheque or Bank Draft', 'message',
+                "Please make your cheque or bank draft payable to Al Kitab Academy Inc. " . $type . " on the memo line to ensure your donation is correctly allocated.\n\nOur Finance Team will review your submission and contact you to coordinate the pickup of your cheque or bank draft.\n\nAlternatively, you may mail your cheque or bank draft to the following address:\n" . alkitab_address()),
+            alkitab_option('cash', 'Cash', 'message',
+                "Our Finance Team will review your submission and contact you to coordinate the pickup of your cash donation.\n\nAlternatively, you may deliver your cash donation in person to the following address:\n" . alkitab_address()),
+        ];
+        $tree = alkitab_contact_fields('Contributor Information');
         $tree[] = ['type' => 'heading', 'label' => 'Contribution Details', 'name' => 'contribution_details', 'width' => 100, 'config' => ['heading_level' => 'h3']];
         $tree[] = ['type' => 'number', 'label' => 'Contribution Amount', 'name' => 'contribution_amount', 'width' => 50, 'config' => ['required' => true, 'min' => '1', 'step' => '0.01', 'placeholder' => '0.00']];
-        $tree[] = ['type' => 'select', 'label' => 'Contribution Type', 'name' => 'contribution_type', 'width' => 50, 'config' => ['placeholder' => 'Select'],
-            'options' => opts(['General Donation', 'Zakat', 'Sadaqah', 'Fitrana', 'Building Fund', 'Education Fund', 'Other'])];
-        $tree[] = ['type' => 'select', 'label' => 'Contribution Frequency', 'name' => 'contribution_frequency', 'width' => 50, 'config' => ['placeholder' => 'Select'],
-            'options' => opts(['One-time', 'Weekly', 'Monthly', 'Quarterly', 'Yearly'])];
-        $tree[] = ['type' => 'payment', 'label' => 'Payment Method', 'name' => 'payment_method', 'width' => 50, 'config' => ['display' => 'select', 'placeholder' => 'Select', 'show_total' => false]];
+        $tree[] = ['type' => 'select', 'label' => 'Contribution Type', 'name' => 'contribution_type', 'width' => 50, 'config' => ['required' => true, 'placeholder' => 'Select'], 'options' => opts(['General Donation', 'Sadaqah', 'Zakah'])];
+        $tree[] = ['type' => 'select', 'label' => 'Contribution Frequency', 'name' => 'contribution_frequency', 'width' => 50, 'config' => ['required' => true, 'placeholder' => 'Select'], 'options' => opts(['One-Time', 'Monthly', 'Yearly'])];
+        $tree[] = ['type' => 'payment', 'label' => 'Preferred Payment Method', 'name' => 'payment_method', 'width' => 50, 'config' => ['display' => 'select', 'placeholder' => 'Select', 'show_total' => false]];
         $tree[] = ['type' => 'heading', 'label' => 'Additional Information', 'name' => 'additional_information_heading', 'width' => 100, 'config' => ['heading_level' => 'h3']];
-        $tree[] = ['type' => 'textarea', 'label' => 'Additional Information', 'name' => 'additional_information', 'width' => 100, 'config' => ['hide_label' => true, 'rows' => '6']];
-        $id = create_form('Donation Form', 'Make a contribution.', [
-            'submit_text'     => 'Donate Now',
-            'success_message' => '<p>Thank you for your generous contribution!</p>',
-            'payment'         => array_merge(payment_form_defaults(), ['enabled' => '1', 'currency' => 'USD', 'amount_source' => 'field', 'amount_field' => 'contribution_amount', 'min_amount' => '1', 'options' => seed_payment_options(false), 'title' => 'Payment']),
-        ], 1, 'donation-form');
-        save_form_fields($id, $tree);
+        $tree[] = ['type' => 'textarea', 'label' => 'Additional Information', 'name' => 'additional_information', 'width' => 100, 'config' => ['hide_label' => true, 'rows' => '6', 'placeholder' => 'Message or Special Instructions (Optional)']];
+        return ['Donation Form',
+            '<p><strong>Thank you for your generous support.</strong></p><p>May Allāh accept your contribution, bless your sustenance, reward you abundantly, and grant you His pleasure.</p>',
+            $common + [
+                'submit_text'     => 'Submit',
+                'success_message' => '<h3>Thank you for your generous support.</h3><p>May Allāh accept your contribution, bless your sustenance, reward you abundantly, and grant you His pleasure.</p>',
+                'payment'         => array_merge(payment_form_defaults(), ['enabled' => '1', 'currency' => 'CAD', 'amount_source' => 'field', 'amount_field' => 'contribution_amount', 'min_amount' => '1', 'options' => $options, 'title' => 'Payment', 'item_name' => 'Donation - Al Kitab Academy']),
+            ],
+            $tree];
     }
-    if (!db_val("SELECT id FROM forms WHERE slug = 'pledge-form'")) {
-        $tree = contact_fields('Pledger Information', true);
-        $tree[] = ['type' => 'heading', 'label' => 'Pledge Details', 'name' => 'pledge_details', 'width' => 100, 'config' => ['heading_level' => 'h3']];
-        $tree[] = ['type' => 'number', 'label' => 'Pledge Amount', 'name' => 'pledge_amount', 'width' => 50, 'config' => ['required' => true, 'min' => '1', 'step' => '0.01', 'placeholder' => '0.00']];
-        $tree[] = ['type' => 'select', 'label' => 'Pledge Type', 'name' => 'pledge_type', 'width' => 50, 'config' => ['placeholder' => 'Select'],
-            'options' => opts(['General Pledge', 'Building Fund', 'Education Fund', 'Zakat', 'Sadaqah', 'Other'])];
-        $tree[] = ['type' => 'select', 'label' => 'Pledge Frequency', 'name' => 'pledge_frequency', 'width' => 50, 'config' => ['placeholder' => 'Select'],
-            'options' => opts(['One-time', 'Weekly', 'Monthly', 'Quarterly', 'Yearly'])];
-        $tree[] = ['type' => 'date', 'label' => 'Expected Contribution Date', 'name' => 'expected_contribution_date', 'width' => 50, 'config' => ['placeholder' => 'Choose Date']];
-        $tree[] = ['type' => 'payment', 'label' => 'Preferred Payment Method', 'name' => 'preferred_payment_method', 'width' => 50, 'config' => ['display' => 'select', 'placeholder' => 'Select', 'show_total' => false]];
-        $tree[] = ['type' => 'heading', 'label' => 'Additional Information', 'name' => 'additional_information_heading', 'width' => 100, 'config' => ['heading_level' => 'h3', 'new_row' => true]];
-        $tree[] = ['type' => 'textarea', 'label' => 'Additional Information', 'name' => 'additional_information', 'width' => 100, 'config' => ['hide_label' => true, 'rows' => '6']];
-        $id = create_form('Pledge Form', 'Make a pledge.', [
-            'submit_text'     => 'Submit Pledge',
-            'success_message' => '<p>Thank you for your pledge! We will be in touch.</p>',
-            'payment'         => array_merge(payment_form_defaults(), ['enabled' => '1', 'currency' => 'USD', 'amount_source' => 'field', 'amount_field' => 'pledge_amount', 'min_amount' => '1', 'options' => seed_payment_options(true), 'title' => 'Payment']),
-        ], 1, 'pledge-form');
-        save_form_fields($id, $tree);
+    // pledge
+    $received = 'Your pledge has been successfully received. Our team will review your submission and contact you regarding the next steps and any additional documentation required to complete the process.';
+    $options = [];
+    foreach (['debit_card' => 'Debit Card', 'credit_card' => 'Credit Card', 'paypal' => 'PayPal', 'interac' => 'Interac e-Transfer', 'pad' => 'Pre-Authorized Debit',
+        'cheque' => 'Cheque or Bank Draft', 'cash' => 'Cash', 'bank_deposit' => 'Direct Bank Deposit', 'tbd' => 'To Be Determined'] as $k => $l) {
+        $options[] = alkitab_option($k, $l, 'message', $received);
+    }
+    $tree = alkitab_contact_fields('Pledger Information');
+    $tree[] = ['type' => 'heading', 'label' => 'Pledge Details', 'name' => 'pledge_details', 'width' => 100, 'config' => ['heading_level' => 'h3']];
+    $tree[] = ['type' => 'number', 'label' => 'Pledge Amount', 'name' => 'pledge_amount', 'width' => 50, 'config' => ['required' => true, 'min' => '1', 'step' => '0.01', 'placeholder' => '0.00']];
+    $tree[] = ['type' => 'select', 'label' => 'Pledge Type', 'name' => 'pledge_type', 'width' => 50, 'config' => ['required' => true, 'placeholder' => 'Select'], 'options' => opts(['General', 'Sadaqah', 'Zakah'])];
+    $tree[] = ['type' => 'select', 'label' => 'Pledge Frequency', 'name' => 'pledge_frequency', 'width' => 50, 'config' => ['required' => true, 'placeholder' => 'Select'], 'options' => opts(['One-Time', 'Monthly', 'Yearly'])];
+    $tree[] = ['type' => 'date', 'label' => 'Expected Contribution Date', 'name' => 'expected_contribution_date', 'width' => 50, 'config' => ['required' => true]];
+    $tree[] = ['type' => 'payment', 'label' => 'Preferred Payment Method', 'name' => 'preferred_payment_method', 'width' => 50, 'config' => ['display' => 'select', 'placeholder' => 'Select', 'show_total' => false]];
+    $tree[] = ['type' => 'heading', 'label' => 'Additional Information', 'name' => 'additional_information_heading', 'width' => 100, 'config' => ['heading_level' => 'h3', 'new_row' => true]];
+    $tree[] = ['type' => 'textarea', 'label' => 'Additional Information', 'name' => 'additional_information', 'width' => 100, 'config' => ['hide_label' => true, 'rows' => '6', 'placeholder' => 'Message or Special Instructions (Optional)']];
+    return ['Pledge Form',
+        '<p><strong>Thank you for your noble commitment.</strong></p><p>May Allāh accept your sincere intention, bless your sustenance, enable you to fulfil your pledge, and grant you His pleasure.</p>',
+        $common + [
+            'submit_text'     => 'Submit',
+            'success_message' => '<h3>Thank you for your noble commitment.</h3><p>May Allāh accept your sincere intention, bless your sustenance, enable you to fulfil your pledge, and grant you His pleasure.</p>',
+            'payment'         => array_merge(payment_form_defaults(), ['enabled' => '1', 'currency' => 'CAD', 'amount_source' => 'field', 'amount_field' => 'pledge_amount', 'min_amount' => '1', 'options' => $options, 'title' => 'Payment', 'item_name' => 'Pledge - Al Kitab Academy']),
+        ],
+        $tree];
+}
+
+function seed_donation_pledge_forms()
+{
+    foreach (['donation-form', 'pledge-form'] as $slug) {
+        if (!db_val('SELECT id FROM forms WHERE slug = ?', [$slug])) {
+            list($title, $desc, $settings, $tree) = alkitab_form_definition($slug);
+            $id = create_form($title, $desc, $settings, 1, $slug);
+            save_form_fields($id, $tree);
+        }
+    }
+}
+
+/**
+ * Upgrade existing Donation / Pledge forms to the reference layout.
+ * Keeps the design, submit button text, notifications, custom CSS, header / footer and logo.
+ */
+function update_donation_pledge_forms()
+{
+    foreach (['donation-form', 'pledge-form'] as $slug) {
+        $form = db_row('SELECT * FROM forms WHERE slug = ?', [$slug]);
+        if (!$form) {
+            continue;
+        }
+        list($title, $desc, $new, $tree) = alkitab_form_definition($slug);
+        $fs = form_settings($form);
+        $keep = ['submit_text', 'notify_admin', 'notify_email', 'custom_css', 'header_html', 'footer_html', 'logo', 'design', 'ticket_display', 'start_at', 'end_at', 'max_submissions', 'closed_message'];
+        $settings = array_merge($fs, $new);
+        foreach ($keep as $k) {
+            $settings[$k] = $fs[$k];
+        }
+        db_exec('UPDATE forms SET title = ?, description = ?, settings = ? WHERE id = ?', [$title, $desc, json_encode($settings, JSON_UNESCAPED_UNICODE), (int) $form['id']]);
+        save_form_fields($form['id'], $tree);
     }
 }

@@ -472,20 +472,14 @@
                         return;
                     }
                     var $ok = $root.find('.fb-success');
-                    var extra = '';
-                    if (res.payment_url) {
-                        extra = (res.payment_instructions || '') + '<div class="fb-pay-redirect"><p>Total due: <strong>' + esc(res.payment.amount) + '</strong>. Complete your payment with ' + esc(res.payment.label) + ' to confirm your submission.</p>'
-                            + '<a class="fb-btn-submit fb-pay-now" href="' + esc(res.payment_url) + '" target="_top" rel="noopener">Pay now with ' + esc(res.payment.label) + '</a><p class="fb-help">Redirecting you to the secure payment page...</p></div>';
-                    } else if (res.payment_instructions) {
-                        extra = res.payment_instructions;
-                    } else if (res.payment_error) {
-                        extra = '<div class="fb-form-message fb-show">' + esc(res.payment_error) + '</div>';
-                    }
-                    $ok.html('<div class="fb-success-icon">&#10003;</div>' + (res.html || '<p>Thank you!</p>') + (res.id ? '<div class="fb-success-id">Reference: <strong>' + esc(res.id) + '</strong></div>' : '') + extra).prop('hidden', false);
-                    if (res.payment_url) {
+                    // the server builds the whole confirmation (message, method description, closing text, button)
+                    $root.addClass('fb-submitted');
+                    $ok.html((res.show_icon ? '<div class="fb-success-icon">&#10003;</div>' : '') + (res.html || '<p>Thank you!</p>')).prop('hidden', false);
+                    if (res.payment_url && res.auto_redirect) {
+                        $ok.append('<p class="fb-help">Redirecting you to the secure payment page...</p>');
                         setTimeout(function () {
                             try { (window.top || window).location.href = res.payment_url; } catch (e) { window.location.href = res.payment_url; }
-                        }, 1200);
+                        }, 1500);
                     }
                     $form.remove();
                     scrollTo($ok);
@@ -540,7 +534,6 @@
         // payment field: stays in the layout, only required when something is due
         var $field = $form.find('.fb-payment-field');
         $field.find('[name=payment_method]').prop('required', !free);
-        $field.find('.fb-label .fb-required').toggle(!free);
         $field.find('.fb-pay-inline-total').toggle(!free);
         $form.find('.fb-pay-total').text(fmtMoney(total));
         $form.find('.fb-pay-breakdown').text(parts.length ? '(' + parts.join(' ') + ')' : '');

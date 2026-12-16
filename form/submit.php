@@ -89,10 +89,36 @@ try {
 
 $pay = $payMethod ? payment_start($form, $fs, $res['id'], $payMethod, $payAmount) : [];
 
+// confirmation screen: message + description of the chosen payment method + closing text + button
+$uidSafe = e($res['uid']);
+$html = str_replace('{submission_id}', $uidSafe, sanitize_html($fs['success_message']));
+if (!empty($pay['payment_description'])) {
+    $html .= '<div class="fb-success-desc">' . $pay['payment_description'] . '</div>';
+}
+if (!empty($pay['payment_error'])) {
+    $html .= '<div class="fb-form-message fb-show">' . e($pay['payment_error']) . '</div>';
+}
+if (trim(strip_tags($fs['success_footer'])) !== '') {
+    $html .= '<div class="fb-success-footer">' . str_replace('{submission_id}', $uidSafe, sanitize_html($fs['success_footer'])) . '</div>';
+}
+if ($fs['show_reference'] === '1') {
+    $html .= '<div class="fb-success-id">Reference: <strong>' . $uidSafe . '</strong></div>';
+}
+if (!empty($pay['payment_url'])) {
+    $btn = ($pay['button_text'] ?? '') !== '' ? $pay['button_text'] : ($fs['pay_button_text'] ?: 'Proceed to Payment');
+    $html .= '<div class="fb-success-actions"><a class="fb-btn-submit fb-success-btn" href="' . e($pay['payment_url']) . '" target="_top" rel="noopener">' . e($btn) . '</a></div>';
+} elseif ($fs['show_home_button'] === '1') {
+    $home = filter_var($fs['home_url'], FILTER_VALIDATE_URL) ? $fs['home_url'] : preg_replace('#^(https?://[^/]+).*$#', '$1/', BASE_URL);
+    $btn = ($pay['button_text'] ?? '') !== '' ? $pay['button_text'] : ($fs['home_button_text'] ?: 'Return to Homepage');
+    $html .= '<div class="fb-success-actions"><a class="fb-btn-submit fb-success-btn" href="' . e($home) . '" target="_top">' . e($btn) . '</a></div>';
+}
+unset($pay['payment_description']);
+
 json_out($pay + [
     'ok'       => true,
     'id'       => $res['uid'],
     'message'  => 'Submitted successfully.',
-    'html'     => str_replace('{submission_id}', e($res['uid']), sanitize_html($fs['success_message'])),
+    'html'     => $html,
+    'show_icon' => $fs['success_icon'] === '1',
     'redirect' => (!$pay && filter_var($fs['redirect_url'], FILTER_VALIDATE_URL)) ? $fs['redirect_url'] : '',
 ]);

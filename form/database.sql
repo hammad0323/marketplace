@@ -244,9 +244,9 @@ CREATE TABLE IF NOT EXISTS rate_limits (
 SET FOREIGN_KEY_CHECKS = 1;
 
 INSERT IGNORE INTO settings (setting_key, setting_value) VALUES
-('site_name','Form Portal'),('pretty_urls','1'),('rate_limit','10'),('ticket_pad','4'),('date_format','d M Y'),('timezone','UTC'),('per_page','25'),('prebuilt_seeded','0'),('paypal_mode','sandbox'),('db_version','2');
+('site_name','Form Portal'),('pretty_urls','1'),('rate_limit','10'),('ticket_pad','4'),('date_format','d M Y'),('timezone','UTC'),('per_page','25'),('prebuilt_seeded','0'),('paypal_mode','sandbox'),('db_version','3');
 
-INSERT IGNORE INTO admins (name, username, email, password_hash, created_at) VALUES ('Administrator', 'admin', 'admin@example.com', '$2y$10$8PtCpLjevlZdO1uTFqOjt.K0oA8jHZi3JE7GpXvTZRPOHOse7AcEC', NOW());
+INSERT IGNORE INTO admins (name, username, email, password_hash, created_at) VALUES ('Administrator', 'admin', 'admin@example.com', '$2y$10$3WJxkts29.2/q1YbWpmpoOEn.yEbtawvHn/9xqQShOvNrIZCsj3mW', NOW());
 
 INSERT IGNORE INTO ticket_pools (id, name, prefix, pad, created_at) VALUES (1, 'Main Ticket Pool', '', 4, NOW());
 

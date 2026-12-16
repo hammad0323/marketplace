@@ -4,7 +4,7 @@
  * Runs once per version (tracked in settings.db_version) on the first request
  * after new files are uploaded. Every step is safe to run more than once.
  */
-const FB_DB_VERSION = 2;
+const FB_DB_VERSION = 3;
 
 function mig_column_exists($table, $column)
 {
@@ -41,6 +41,11 @@ function run_migrations()
         if ($current < 2) {
             migrate_to_2();
             set_setting('db_version', '2');
+        }
+        if ($current < 3) {
+            require_once APP_ROOT . '/includes/seed.php';
+            update_donation_pledge_forms();   // reference layout + per-method confirmation texts
+            set_setting('db_version', '3');
         }
     } catch (Throwable $e) {
         log_error('Migration failed: ' . $e->getMessage());

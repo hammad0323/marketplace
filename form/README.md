@@ -92,6 +92,14 @@ verified server-to-server before they are marked **Paid**; message and redirect 
 **Pending** until you click *Mark paid* on the submission. Card / PayPal options are hidden until
 their keys are configured.
 
+### Confirmation screen after submit
+Form → Settings → General → **Confirmation screen**: the success message is shown first, then the
+**description of the chosen payment method** (Payment tab → each option's *Description after
+submit*), then the **closing text** (e.g. *Jazakum Allahu Khayran!*), then a button:
+**Proceed to Payment** for card / PayPal / Moneris / redirect options (optionally opened
+automatically), otherwise **Return to Homepage** (address and texts are configurable).
+The Donation and Pledge forms ship with the Al Kitab Academy texts.
+
 ## 5. Data views and exports
 
 * **Parent Entries:** hierarchical; expand a parent to see its child records.

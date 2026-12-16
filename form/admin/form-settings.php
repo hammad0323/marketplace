@@ -25,6 +25,13 @@ if (is_post()) {
         flash('warning', 'Redirect URL was not a valid URL and has been cleared.');
     }
     $s['max_submissions'] = $s['max_submissions'] === '' ? '' : (string) max(0, (int) $s['max_submissions']);
+    $s['success_footer'] = sanitize_html($_POST['success_footer'] ?? '');
+    $s['home_url'] = filter_var(post('home_url'), FILTER_VALIDATE_URL) ? post('home_url') : '';
+    $s['home_button_text'] = mb_substr(post('home_button_text') ?: 'Return to Homepage', 0, 80);
+    $s['pay_button_text'] = mb_substr(post('pay_button_text') ?: 'Proceed to Payment', 0, 80);
+    foreach (['success_icon', 'show_reference', 'show_home_button'] as $k) {
+        $s[$k] = post($k) === '1' ? '1' : '0';
+    }
     foreach (['notify_admin', 'notify_submitter', 'show_title'] as $k) {
         $s[$k] = post($k) === '1' ? '1' : '0';
     }
@@ -71,6 +78,8 @@ if (is_post()) {
                     'hint'    => mb_substr(trim((string) ($o['hint'] ?? '')), 0, 1000),
                     'message' => mb_substr(trim((string) ($o['message'] ?? '')), 0, 3000),
                     'url'     => mb_substr(trim((string) ($o['url'] ?? '')), 0, 1000),
+                    'auto_redirect' => !empty($o['auto_redirect']) ? '1' : '0',
+                    'button_text'   => mb_substr(trim((string) ($o['button_text'] ?? '')), 0, 80),
                 ];
             }
             return $out;
@@ -147,6 +156,14 @@ function color_input($name, $label, $val)
           <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="show_title" value="1" id="showTitle"<?= $fs['show_title'] === '1' ? ' checked' : '' ?>><label class="form-check-label" for="showTitle">Show title &amp; description above the form</label></div></div>
           <div class="col-12"><label class="form-label">Success message</label><textarea class="form-control rich" name="success_message" rows="4"><?= e($fs['success_message']) ?></textarea><div class="form-text">Shown after a successful submission. Use <code>{submission_id}</code> to show the reference number.</div></div>
           <div class="col-12"><label class="form-label">Redirect URL after submission <span class="text-muted small">(optional - overrides the success message)</span></label><input class="form-control" name="redirect_url" type="url" value="<?= e($fs['redirect_url']) ?>" placeholder="https://example.com/thank-you"></div>
+          <div class="col-12"><hr class="my-1"><h3 class="h6 fw-bold mb-1">Confirmation screen</h3><div class="form-text mt-0">Shown in this order: <b>Success message</b> &rarr; <b>description of the chosen payment method</b> (set per method in the Payment tab) &rarr; <b>closing text</b> &rarr; button.</div></div>
+          <div class="col-12"><label class="form-label">Closing text (after the payment-method description)</label><textarea class="form-control rich" name="success_footer" rows="2"><?= e($fs['success_footer']) ?></textarea><div class="form-text">e.g. <i>Jazakum Allahu Khayran!</i></div></div>
+          <div class="col-md-4"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="success_icon" value="1" id="sIcon"<?= $fs['success_icon'] === '1' ? ' checked' : '' ?>><label class="form-check-label" for="sIcon">Show check-mark icon</label></div></div>
+          <div class="col-md-4"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="show_reference" value="1" id="sRef"<?= $fs['show_reference'] === '1' ? ' checked' : '' ?>><label class="form-check-label" for="sRef">Show reference number</label></div></div>
+          <div class="col-md-4"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="show_home_button" value="1" id="sHome"<?= $fs['show_home_button'] === '1' ? ' checked' : '' ?>><label class="form-check-label" for="sHome">Show "Return to Homepage" button</label></div></div>
+          <div class="col-md-6"><label class="form-label">Homepage address</label><input class="form-control" type="url" name="home_url" value="<?= e($fs['home_url']) ?>" placeholder="<?= e(preg_replace('#^(https?://[^/]+).*$#', '$1/', BASE_URL)) ?>"><div class="form-text">Leave empty to use your website's main address.</div></div>
+          <div class="col-md-3"><label class="form-label">Homepage button text</label><input class="form-control" name="home_button_text" value="<?= e($fs['home_button_text']) ?>"></div>
+          <div class="col-md-3"><label class="form-label">Payment button text</label><input class="form-control" name="pay_button_text" value="<?= e($fs['pay_button_text']) ?>"><div class="form-text">For card / PayPal / redirect options.</div></div>
         </div>
       </div>
 
@@ -213,7 +230,9 @@ function color_input($name, $label, $val)
               <div class="col-md-4 pay-url"><label class="form-label small mb-1">Redirect URL</label><input class="form-control form-control-sm" data-n="url" value="<?= e($o['url']) ?>" placeholder="https://example.com/pay?ref={submission_id}&amount={amount}"></div>
               <div class="col-md-1 text-end"><button type="button" class="btn btn-sm btn-light pay-up" title="Move up"><i class="bi bi-arrow-up"></i></button> <button type="button" class="btn btn-sm btn-light text-danger pay-del" title="Remove"><i class="bi bi-trash"></i></button></div>
               <div class="col-md-6"><label class="form-label small mb-1">Hint below the selector (before submit)</label><textarea class="form-control form-control-sm" rows="2" data-n="hint" placeholder="optional"><?= e($o['hint']) ?></textarea></div>
-              <div class="col-md-6 pay-msg"><label class="form-label small mb-1">Message after submit</label><textarea class="form-control form-control-sm" rows="2" data-n="message" placeholder="e.g. Thank you! Please pay {amount} in cash at our office."><?= e($o['message']) ?></textarea></div>
+              <div class="col-md-6 pay-msg"><label class="form-label small mb-1">Description after submit</label><textarea class="form-control form-control-sm" rows="4" data-n="message" placeholder="e.g. Please complete your donation via Interac e-Transfer..."><?= e($o['message']) ?></textarea><div class="form-text">Blank line = new paragraph.</div></div>
+              <div class="col-md-6"><label class="form-label small mb-1">Button text after submit <span class="text-muted">(optional)</span></label><input class="form-control form-control-sm" data-n="button_text" value="<?= e($o['button_text'] ?? '') ?>" placeholder="default: Proceed to Payment / Return to Homepage"></div>
+              <div class="col-md-6 pay-auto d-flex align-items-end"><div class="form-check"><input class="form-check-input" type="checkbox" data-n="auto_redirect" value="1"<?= ($o['auto_redirect'] ?? '1') === '1' ? ' checked' : '' ?>><label class="form-check-label small">Open the payment page automatically (otherwise the visitor clicks the button)</label></div></div>
             </div>
           </div></div>
           <?php endforeach; ?>
@@ -330,12 +349,12 @@ $(function(){
   if (window.tinymce) tinymce.init({selector:"textarea.rich", menubar:false, branding:false, promotion:false, height:220, plugins:"lists link autolink image code", toolbar:"bold italic underline | forecolor | bullist numlist | link image | alignleft aligncenter alignright | code removeformat", convert_urls:false});
   $("[data-tab]").on("shown.bs.tab", function(){ $("#tabInput").val($(this).data("tab")); });
   function payNames(){ $("#payOptions .pay-opt").each(function(i){ $(this).find("[data-n]").each(function(){ this.name = "payment[options][" + i + "][" + $(this).data("n") + "]"; }); }); }
-  function payToggle($o){ var a = $o.find(".pay-action").val(); $o.find(".pay-url").toggle(a === "redirect"); $o.find(".pay-msg label").text(a === "stripe" || a === "paypal" ? "Message after submit (optional, shown before redirect)" : "Message after submit"); }
+  function payToggle($o){ var a = $o.find(".pay-action").val(); $o.find(".pay-url").toggle(a === "redirect"); $o.find(".pay-auto").toggle(a !== "message"); }
   $("#payOptions .pay-opt").each(function(){ payToggle($(this)); });
   $("#payOptions").on("change", ".pay-action", function(){ payToggle($(this).closest(".pay-opt")); });
   $("#payOptions").on("click", ".pay-del", function(){ $(this).closest(".pay-opt").remove(); payNames(); });
   $("#payOptions").on("click", ".pay-up", function(){ var $o = $(this).closest(".pay-opt"); $o.prev(".pay-opt").before($o); payNames(); });
-  $("#payAdd").on("click", function(){ var $c = $("#payOptions .pay-opt").first().clone(); $c.find("input,textarea").val(""); $c.find(".pay-action").val("message"); $("#payOptions").append($c); payToggle($c); payNames(); $c.find("[data-n=label]").focus(); });
+  $("#payAdd").on("click", function(){ var $c = $("#payOptions .pay-opt").first().clone(); $c.find("input,textarea").not(":checkbox").val(""); $c.find(":checkbox").val("1").prop("checked", true); $c.find(".pay-action").val("message"); $("#payOptions").append($c); payToggle($c); payNames(); $c.find("[data-n=label]").focus(); });
   function srcToggle(){ var f = $("[name=\'payment[amount_source]\']:checked").val() === "field"; $(".js-src-field").toggle(f); $(".js-src-calc").toggle(!f); }
   $("[name=\'payment[amount_source]\']").on("change", srcToggle); srcToggle();
   $("#settingsForm").on("submit", payNames); payNames();

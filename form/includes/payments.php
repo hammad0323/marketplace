@@ -67,7 +67,7 @@ function payment_options(array $fs)
             if (!is_array($o) || trim($o['label'] ?? '') === '') {
                 continue;
             }
-            $out[] = array_merge(['key' => keyify($o['label']), 'action' => 'message', 'hint' => '', 'message' => '', 'url' => ''], $o);
+            $out[] = array_merge(['key' => keyify($o['label']), 'action' => 'message', 'hint' => '', 'message' => '', 'url' => '', 'auto_redirect' => '1', 'button_text' => ''], $o);
         }
         return $out;
     }
@@ -109,7 +109,7 @@ function payment_enabled_options(array $fs)
         return [];
     }
     return array_values(array_filter(payment_options($fs), function ($o) {
-        return payment_gateway_ready($o['action']);
+        return payment_gateway_ready($o['action']) || trim((string) $o['message']) !== '';
     }));
 }
 
@@ -407,13 +407,24 @@ function payment_start(array $form, array $fs, $submissionId, $optionKey, $amoun
     }
     $cur = strtoupper($fs['payment']['currency'] ?: 'USD');
     $action = $opt['action'];
-    $type = in_array($action, ['stripe', 'paypal', 'moneris'], true) ? $action : ($action === 'redirect' ? 'redirect' : 'manual');
+    $online = in_array($action, ['stripe', 'paypal', 'moneris'], true);
+    $ready = !$online || payment_gateway_ready($action);
+    $type = $online && $ready ? $action : ($action === 'redirect' ? 'redirect' : 'manual');
     $pid = payment_create_record($sub['id'], $type, $amount, $cur, $opt['label']);
     $payment = db_row('SELECT * FROM payments WHERE id = ?', [$pid]);
     $item = $fs['payment']['item_name'] !== '' ? $fs['payment']['item_name'] : $form['title'];
-    $out = ['payment' => ['method' => $opt['key'], 'label' => $opt['label'], 'amount' => money($amount, $cur)]];
     $msg = trim((string) $opt['message']) !== '' ? payment_placeholders($opt['message'], $sub, $amount, $cur, $opt['label']) : '';
-
+    $out = [
+        'payment'             => ['method' => $opt['key'], 'label' => $opt['label'], 'amount' => money($amount, $cur)],
+        'payment_description' => fb_text_html($msg),
+        'auto_redirect'       => ($opt['auto_redirect'] ?? '1') === '1',
+        'button_text'         => trim((string) ($opt['button_text'] ?? '')),
+    ];
+    if ($online && !$ready) {
+        log_error('Payment option "' . $opt['label'] . '" uses ' . $action . ' but the gateway is not configured (Settings > Payment gateways).');
+        $out['payment_description'] .= '<p class="fb-help">Online payment is not available at the moment. Our team will contact you to complete your payment.</p>';
+        return $out;
+    }
     if ($type === 'moneris') {
         // our own page hosts the Moneris Checkout widget; the ticket is created there
         $out['payment_url'] = moneris_pay_url($pid);
@@ -437,10 +448,21 @@ function payment_start(array $form, array $fs, $submissionId, $optionKey, $amoun
             $out['payment_url'] = $u;
         }
     }
-    $out['payment_instructions'] = '<div class="fb-pay-instructions"><h4>' . e($opt['label']) . ' &mdash; ' . e(money($amount, $cur)) . '</h4>'
-        . ($msg !== '' ? '<p>' . nl2br(e($msg)) . '</p>' : '')
-        . '<p class="fb-pay-ref">Reference: <strong>' . e($sub['submission_uid']) . '</strong></p></div>';
     return $out;
+}
+
+/** Plain text -> safe HTML: blank line = new paragraph, single line break = <br>. */
+function fb_text_html($text)
+{
+    $text = trim(str_replace("\r", '', (string) $text));
+    if ($text === '') {
+        return '';
+    }
+    $html = '';
+    foreach (preg_split("/\n\s*\n/", $text) as $para) {
+        $html .= '<p>' . nl2br(e(trim($para))) . '</p>';
+    }
+    return $html;
 }
 
 /* ---------------- Moneris Checkout (Canada) ---------------- */
