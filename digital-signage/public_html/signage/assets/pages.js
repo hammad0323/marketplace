@@ -522,6 +522,17 @@
             btn('', { cls: 'ghost icon sm', icon: 'open-in-new', title: 'Open', onclick: function () { window.open(direct, '_blank', 'noopener'); } }))))) });
   };
 
+  /** Big QR code + link of one screen (open it on the TV, or scan it with a phone). */
+  P.screenQr = function (s) {
+    var link = s.public_url || S.playerUrl(s.screen_code);
+    var md = S.modal({ title: '“' + s.name + '” on a TV', size: 'sm', body: h('div', { class: 'scr-qr-big' },
+      S.qrSvg(link, 'big'),
+      h('div', { class: 'copy-line' }, h('span', { class: 'mono strong grow' }, link.replace(/^https?:\/\//, '')),
+        btn('', { cls: 'ghost icon sm', icon: 'content-copy', title: 'Copy link', onclick: function () { S.copy(link); } })),
+      h('p', { class: 'small muted' }, 'Open this link in the TV\'s browser and “' + s.name + '” plays straight away. Or open the TV address and use “Scan TV QR”.')),
+      foot: [btn('Scan TV QR', { icon: 'qrcode-scan', cls: 'primary', onclick: function () { md.close(); P.scanTv(s); } }), btn('Close', { onclick: function () { md.close(); } })] });
+  };
+
   /** Reads the TV code from a scanned QR ("…/signage/#/claim/123456") or a typed code. */
   function tvCodeFrom(text) {
     var m = /#\/claim\/([A-Za-z0-9]{4,12})/.exec(text || '') || /^\s*([A-Za-z0-9]{4,12})\s*$/.exec((text || '').replace(/\s+/g, ''));
@@ -682,8 +693,8 @@
 
   P.screens = function (root) {
     var grid = h('div', { class: 'screen-grid' }, S.loading());
-    root.appendChild(h('div', { class: 'page wide' }, head('My screens', 'Each screen has its own code, QR code and address. Show a design on it, then connect any number of TVs.', [
-      btn('Scan TV QR', { icon: 'qrcode-scan', onclick: function () { P.scanTv(); } }),
+    root.appendChild(h('div', { class: 'page wide' }, head('My screens', 'Choose what each screen shows, then put it on a TV: open its link on the TV, or tap “Scan TV QR” and point your phone at the TV.', [
+      btn('Connected TVs', { icon: 'television', onclick: function () { S.go('#/devices'); } }),
       btn('Create screen', { icon: 'plus', cls: 'primary', onclick: function () { P.createScreen(); } })]), grid));
     function reload() { S.destroyStages(); load(); }
     function load() {
@@ -702,13 +713,10 @@
           else thumb.appendChild(h('div', { class: 'thumb-empty' }, icon(s.layout === 'classic' ? 'view-dashboard-outline' : 'palette-outline'), h('span', null, s.layout === 'classic' ? 'Classic layout' : 'No design yet')));
           var more = btn('', { cls: 'ghost icon sm', icon: 'dots-vertical', title: 'More actions', onclick: function () {
             S.menu(more, [
-              { label: 'Scan TV QR', icon: 'qrcode-scan', onclick: function () { P.scanTv(s); } },
-              { label: 'How to connect a TV', icon: 'help-circle-outline', onclick: function () { P.connect(s); } },
-              { label: pl ? 'Change design / playlist' : 'Change design or play a playlist', icon: 'palette-outline', onclick: function () { pickDesign(s, reload); } },
               pl ? { label: 'Edit playlist', icon: 'playlist-play', onclick: function () { S.go('#/playlist/' + pl.id); } } : null,
               d && !pl ? { label: 'Edit design', icon: 'pencil-outline', onclick: function () { S.go('#/editor/' + d.id); } } : null,
-              { label: 'Open display', icon: 'open-in-new', onclick: function () { window.open(s.public_url, '_blank', 'noopener'); } },
-              { label: 'Copy display address', icon: 'link-variant', onclick: function () { S.copy(s.public_url); } },
+              { label: 'How to put it on a TV', icon: 'help-circle-outline', onclick: function () { P.connect(s); } },
+              { label: 'Connected TVs', icon: 'television', onclick: function () { S.go('#/devices'); } },
               { label: 'Screen settings', icon: 'cog-outline', onclick: function () { P.screenSettings(s, reload); } },
               '-',
               { label: 'Delete screen', icon: 'delete-outline', danger: true, onclick: function () {
@@ -718,19 +726,40 @@
               } }
             ]);
           } });
+          // "What this screen shows": one simple list of playlists and designs.
+          var pick = h('select', { class: 'input sm grow', title: 'What this screen shows' },
+            h('option', { value: '', selected: !s.playlist_id && !s.design_id }, s.layout === 'classic' ? 'Classic layout (choose to change)' : '— Choose what to show —'),
+            r[2].playlists && r[2].playlists.length ? h('optgroup', { label: 'Playlists (designs in turn)' }, r[2].playlists.map(function (p) {
+              return h('option', { value: 'p' + p.id, selected: s.playlist_id === p.id }, '▶ ' + p.name + ' (' + p.items.length + ' designs)');
+            })) : null,
+            h('optgroup', { label: 'Designs' }, (r[1].designs || []).map(function (x) {
+              return h('option', { value: 'd' + x.id, selected: !s.playlist_id && s.design_id === x.id }, x.name);
+            })));
+          pick.addEventListener('change', function () {
+            var v = pick.value;
+            if (!v) return;
+            var req = v.charAt(0) === 'p'
+              ? S.api('assign_playlist.php', { body: { screen_id: s.id, playlist_id: +v.slice(1) } })
+              : S.api('assign_design.php', { body: { screen_id: s.id, design_id: +v.slice(1) } });
+            req.then(function () { S.toast('“' + s.name + '” updated. Its TVs change within a minute.', 'ok'); reload(); }, function (e) { S.fail(e); reload(); });
+          });
+          var link = s.public_url;
           grid.appendChild(h('div', { class: 'screen-card' },
-            h('div', { class: 'thumb-wrap', onclick: function () { if (pl && plDoc()) S.preview(plDoc(), s.name); else if (d) S.preview(d.published_document || d.document, s.name); else pickDesign(s, reload); } }, thumb,
+            h('div', { class: 'thumb-wrap', title: 'Preview', onclick: function () { if (pl && plDoc()) S.preview(plDoc(), s.name); else if (d) S.preview(d.published_document || d.document, s.name); else pick.focus(); } }, thumb,
               pl ? h('div', { class: 'pl-count' }, icon('playlist-play'), 'Playlist · ' + pl.items.length + ' designs') : null),
             h('div', { class: 'screen-body' },
               h('div', { class: 'row-gap' }, h('div', { class: 'tpl-name grow' }, s.name), onlineBadge(s), more),
-              h('div', { class: 'muted small' }, pl ? 'Playing playlist “' + pl.name + '”' : d ? 'Showing “' + d.name + '”' + (d.has_unpublished_changes ? ' · changes not published' : '') : (s.layout === 'classic' ? 'Classic layout' : 'Choose a design to show')),
-              h('div', { class: 'screen-code' },
-                h('span', { class: 'mono strong' }, s.screen_code),
-                h('span', { class: 'mono muted grow ellipsis' }, s.public_url.replace(/^https?:\/\//, '')),
-                btn('', { cls: 'ghost icon sm', icon: 'content-copy', title: 'Copy address', onclick: function () { S.copy(s.public_url); } })),
-              h('div', { class: 'row-gap' },
-                btn('Scan TV QR', { icon: 'qrcode-scan', cls: 'sm primary', onclick: function () { P.scanTv(s); } }),
-                btn(d ? 'Change design' : 'Choose design', { icon: 'palette-outline', cls: 'sm ' + (d ? '' : 'primary'), onclick: function () { pickDesign(s, reload); } })))));
+              h('div', { class: 'scr-label' }, 'Shows'),
+              h('div', { class: 'row-gap' }, pick),
+              h('div', { class: 'scr-label' }, 'Put it on a TV'),
+              h('div', { class: 'scr-tv' },
+                h('button', { type: 'button', class: 'scr-qr', title: 'Show this screen\'s QR code', onclick: function () { P.screenQr(s); } }, S.qrSvg(link)),
+                h('div', { class: 'scr-tv-main' },
+                  h('div', { class: 'copy-line' },
+                    h('span', { class: 'small grow ellipsis', title: link }, 'Link: ', h('b', { class: 'mono' }, '…/display/' + s.screen_code)),
+                    btn('', { cls: 'ghost icon sm', icon: 'content-copy', title: 'Copy link', onclick: function () { S.copy(link); } }),
+                    btn('', { cls: 'ghost icon sm', icon: 'open-in-new', title: 'Open link', onclick: function () { window.open(link, '_blank', 'noopener'); } })),
+                  btn('Scan TV QR', { icon: 'qrcode-scan', cls: 'primary block', onclick: function () { P.scanTv(s); } }))))));
         });
       }, function (e) { S.clear(grid); grid.appendChild(errorBox(e)); });
     }

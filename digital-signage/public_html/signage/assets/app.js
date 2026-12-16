@@ -14,7 +14,6 @@
     ['designs', 'My designs', 'palette-outline'],
     ['playlists', 'Playlists', 'playlist-play'],
     ['screens', 'My screens', 'monitor'],
-    ['devices', 'TVs & players', 'television'],
     ['media', 'Media library', 'image-multiple-outline']
   ];
   var PUBLIC = { login: 1, sso: 1, handoff: 1 };
@@ -108,7 +107,7 @@
     }
     if (!shell) buildShell();
     shell.classList.remove('nav-open');
-    var navOn = route === 'playlist' ? 'playlists' : route === 'editor' ? 'designs' : route;
+    var navOn = route === 'playlist' ? 'playlists' : route === 'editor' ? 'designs' : route === 'devices' ? 'screens' : route;
     Object.keys(navLinks).forEach(function (k) { navLinks[k].classList.toggle('on', k === navOn); });
     drawVenue();
     S.clear(content);

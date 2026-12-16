@@ -676,3 +676,16 @@ details.more .row-gap { margin-top: 8px; }
   .pls-thumb { width: 120px; }
   .pls-actions { flex-direction: row; width: 100%; justify-content: flex-end; }
 }
+
+/* ---- screen card: shows + put on a TV ---- */
+.scr-label { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #8A9594; margin-top: 4px; }
+.scr-tv { display: flex; gap: 12px; align-items: stretch; background: var(--bg); border-radius: 12px; padding: 10px; }
+.scr-qr { flex: none; width: 84px; height: 84px; padding: 4px; background: #fff; border: 1px solid var(--line); border-radius: 8px; cursor: zoom-in; }
+.scr-qr .qr, .scr-qr svg { width: 100%; height: 100%; display: block; }
+.scr-tv-main { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+.scr-tv-main .copy-line { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.scr-qr-big { display: flex; flex-direction: column; gap: 12px; align-items: stretch; }
+.scr-qr-big > .qr { width: 260px; height: 260px; margin: 0 auto; }
+.scr-qr-big .copy-line { display: flex; align-items: center; gap: 6px; background: var(--bg); border-radius: 10px; padding: 8px 10px; word-break: break-all; }
+.btn.block { width: 100%; justify-content: center; }
+.scr-qr-big .copy-line span { white-space: normal; overflow: visible; text-overflow: clip; }

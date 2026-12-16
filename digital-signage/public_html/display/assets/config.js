@@ -8,4 +8,4 @@ window.SIGNAGE_CONFIG = {
   dailyReloadHour: 3
 };
 
-window.SIGNAGE_VERSION = '2026.12.14';
+window.SIGNAGE_VERSION = '2026.12.16';

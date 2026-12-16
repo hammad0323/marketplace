@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../core/constants.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/screen_models.dart';
@@ -117,38 +120,8 @@ class ScreenCard extends StatelessWidget {
                         Flexible(child: Text(screen.playlistName != null ? 'Playlist: ${screen.playlistName}' : (screen.designName ?? screen.templateName!), style: const TextStyle(color: DisplayColors.textMuted, fontSize: 12), overflow: TextOverflow.ellipsis)),
                     ],
                   ),
-                  if (onScanTv != null)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: FilledButton.tonalIcon(
-                          onPressed: onScanTv,
-                          icon: const Icon(Icons.qr_code_scanner, size: 18),
-                          label: const Text('Scan TV QR'),
-                        ),
-                      ),
-                    ),
-                  if (screen.connection.hasCode)
-                    InkWell(
-                      onTap: onConnect,
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Row(
-                          children: [
-                            Icon(Icons.tv, size: 14, color: screen.connection.onlineDevices > 0 ? DisplayColors.primary : DisplayColors.textMuted),
-                            const SizedBox(width: 4),
-                            Expanded(
-                              child: Text(
-                                '${screen.connection.screenCode} · ${screen.connection.onlineDevices}/${screen.connection.devicesCount} online',
-                                style: const TextStyle(color: DisplayColors.textMuted, fontSize: 12),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                  if (screen.connection.publicUrl != null || onScanTv != null)
+                    _PutOnTv(screen: screen, onScanTv: onScanTv),
                 ],
               ),
             ),
@@ -164,5 +137,102 @@ class _PlaceholderThumb extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Center(child: Icon(Icons.tv_rounded, color: Colors.white24, size: 40));
+  }
+}
+
+
+/// "Put it on a TV": the screen's own link and QR code, and Scan TV QR.
+class _PutOnTv extends StatelessWidget {
+  final ScreenSummary screen;
+  final VoidCallback? onScanTv;
+  const _PutOnTv({required this.screen, this.onScanTv});
+
+  void _showQr(BuildContext context, String url) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('"${screen.name}" on a TV'),
+        content: SizedBox(
+          width: 280,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            QrImageView(data: url, size: 240, backgroundColor: Colors.white),
+            const SizedBox(height: 10),
+            SelectableText(url, textAlign: TextAlign.center, style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
+            const SizedBox(height: 8),
+            const Text('Open this link in the TV\'s browser and the screen plays straight away.', textAlign: TextAlign.center, style: TextStyle(color: DisplayColors.textMuted, fontSize: 12)),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+          if (onScanTv != null)
+            FilledButton.icon(
+              onPressed: () { Navigator.pop(ctx); onScanTv!(); },
+              icon: const Icon(Icons.qr_code_scanner, size: 18),
+              label: const Text('Scan TV QR'),
+            ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final url = screen.connection.publicUrl;
+    final online = screen.connection.onlineDevices;
+    return Container(
+      margin: const EdgeInsets.only(top: 10, right: 6, bottom: 4),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(color: const Color(0xFFF2F5F5), borderRadius: BorderRadius.circular(12)),
+      child: Row(children: [
+        if (url != null)
+          GestureDetector(
+            onTap: () => _showQr(context, url),
+            child: Container(
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6)),
+              child: QrImageView(data: url, size: 68, padding: EdgeInsets.zero),
+            ),
+          ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (url != null)
+              Row(children: [
+                Expanded(
+                  child: Text('Link: …/display/${screen.connection.screenCode ?? ''}',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
+                ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  tooltip: 'Copy link',
+                  icon: const Icon(Icons.copy, size: 18),
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: url));
+                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Link copied')));
+                  },
+                ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  tooltip: 'Open link',
+                  icon: const Icon(Icons.open_in_new, size: 18),
+                  onPressed: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+                ),
+              ]),
+            if (onScanTv != null)
+              FilledButton.icon(
+                onPressed: onScanTv,
+                icon: const Icon(Icons.qr_code_scanner, size: 18),
+                label: const Text('Scan TV QR'),
+              ),
+            if (screen.connection.devicesCount > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text('$online of ${screen.connection.devicesCount} TV${screen.connection.devicesCount == 1 ? '' : 's'} online',
+                    style: TextStyle(fontSize: 11, color: online > 0 ? DisplayColors.primary : DisplayColors.textMuted)),
+              ),
+          ]),
+        ),
+      ]),
+    );
   }
 }
