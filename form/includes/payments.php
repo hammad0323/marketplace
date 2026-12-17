@@ -49,8 +49,8 @@ function payment_actions()
 function payment_default_options()
 {
     return [
-        ['key' => 'card', 'label' => 'Credit / Debit Card', 'action' => 'stripe', 'hint' => 'You will be taken to a secure card payment page after submitting.', 'message' => '', 'url' => ''],
-        ['key' => 'paypal', 'label' => 'PayPal', 'action' => 'paypal', 'hint' => 'You will be taken to PayPal after submitting.', 'message' => '', 'url' => ''],
+        ['key' => 'card', 'label' => 'Credit / Debit Card', 'action' => 'stripe', 'hint' => '', 'message' => '', 'url' => ''],
+        ['key' => 'paypal', 'label' => 'PayPal', 'action' => 'paypal', 'hint' => '', 'message' => '', 'url' => ''],
         ['key' => 'bank', 'label' => 'Direct Bank Transfer', 'action' => 'message', 'hint' => '', 'message' => setting('bank_details'), 'url' => ''],
         ['key' => 'cheque', 'label' => 'Cheque', 'action' => 'message', 'hint' => '', 'message' => setting('cheque_details'), 'url' => ''],
         ['key' => 'cash', 'label' => 'Cash', 'action' => 'message', 'hint' => '', 'message' => "Thank you! Please pay {amount} in cash at our office and mention your reference {submission_id}.", 'url' => ''],

@@ -500,11 +500,9 @@ function render_payment_hints(array $options)
 {
     $html = '';
     foreach ($options as $o) {
+        // only the admin's own "Hint" text is shown on the form; the description is for the confirmation screen only
         $hint = trim((string) $o['hint']);
-        if ($hint === '' && $o['action'] === 'message') {
-            $hint = str_replace(['{submission_id}', '{amount}', '{name}', '{email}', '{phone}', '{method}', '{currency}'], ['your reference number', 'the total amount', 'your name', 'your email', 'your phone', $o['label'], ''], (string) $o['message']);
-        }
-        if (trim($hint) !== '') {
+        if ($hint !== '') {
             $html .= '<div class="fb-pay-hint" data-for="' . e($o['key']) . '">' . nl2br(e($hint)) . '</div>';
         }
     }
