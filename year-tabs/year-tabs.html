@@ -51,7 +51,10 @@
     place-items: center;
     transition: background .2s, transform .15s, opacity .2s;
   }
-  .yt2060-arrow:hover:not(:disabled) { background: var(--yt2060-primary-dark); transform: scale(1.06); }
+  .yt2060-wrap .yt2060-arrow:hover,
+  .yt2060-wrap .yt2060-arrow:focus,
+  .yt2060-wrap .yt2060-arrow:active { background: var(--yt2060-primary); color: #fff; }
+  .yt2060-wrap .yt2060-arrow:hover:not(:disabled) { background: var(--yt2060-primary-dark); transform: scale(1.06); }
   .yt2060-arrow:disabled { opacity: .35; cursor: not-allowed; }
 
   .yt2060-track-wrap {
@@ -86,8 +89,14 @@
     cursor: pointer;
     transition: background .2s, color .2s;
   }
-  .yt2060-tab:hover { background: #e6ebf5; color: var(--yt2060-primary); }
-  .yt2060-tab.yt2060-active { background: var(--yt2060-primary); color: #fff; box-shadow: 0 3px 10px rgba(0, 32, 96, .35); }
+  /* Hover / focus states (scoped so the site's theme button colours can't override them) */
+  .yt2060-wrap .yt2060-tab:hover,
+  .yt2060-wrap .yt2060-tab:focus,
+  .yt2060-wrap .yt2060-tab:active { background: #e6ebf5; color: var(--yt2060-text); box-shadow: none; }
+  .yt2060-wrap .yt2060-tab.yt2060-active,
+  .yt2060-wrap .yt2060-tab.yt2060-active:hover,
+  .yt2060-wrap .yt2060-tab.yt2060-active:focus,
+  .yt2060-wrap .yt2060-tab.yt2060-active:active { background: var(--yt2060-primary); color: #fff; box-shadow: 0 3px 10px rgba(0, 32, 96, .35); }
   .yt2060-tab:focus-visible,
   .yt2060-arrow:focus-visible { outline: 3px solid #7f9cd4; outline-offset: 2px; }
 
@@ -124,7 +133,7 @@
     width: 100%;
     height: auto;
     max-width: none;
-    aspect-ratio: 16 / 10;
+    height: 180px;
     object-fit: cover;
     display: block;
     margin: 0;
