@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Year Gallery</title>
+  <style>
+*,
+*::before,
+*::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --primary: #002060;
+  --primary-dark: #001540;
+  --text: #1c2330;
+  --muted: #6b7380;
+  --bg: #f4f6fa;
+  --card-bg: #ffffff;
+  --border: #e3e7ee;
+  --radius: 14px;
+  --shadow: 0 4px 14px rgba(20, 30, 50, 0.08);
+  --shadow-hover: 0 10px 26px rgba(20, 30, 50, 0.16);
+}
+
+body {
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.container { max-width: 1200px; margin: 0 auto; padding: 40px 20px 60px; }
+
+.page-title { text-align: center; font-size: 2rem; margin-bottom: 28px; }
+
+/* ---------- Year tab bar ---------- */
+.year-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 6px;
+  box-shadow: var(--shadow);
+}
+
+.arrow-btn {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  border: none;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background .2s, transform .15s, opacity .2s;
+}
+.arrow-btn:hover:not(:disabled) { background: var(--primary-dark); transform: scale(1.06); }
+.arrow-btn:disabled { opacity: .35; cursor: not-allowed; }
+
+.year-track-wrapper {
+  flex: 1;
+  overflow: hidden;
+  /* soft fade on both edges */
+  mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+}
+
+.year-track {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  padding: 0 24px;
+}
+.year-track::-webkit-scrollbar { display: none; }
+
+.year-tab {
+  flex: 0 0 auto;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 600;
+  padding: 10px 20px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background .2s, color .2s;
+}
+.year-tab:hover { background: #e6ebf5; color: var(--primary); }
+.year-tab.active { background: var(--primary); color: #fff; box-shadow: 0 3px 10px rgba(0, 32, 96, .35); }
+.year-tab:focus-visible,
+.arrow-btn:focus-visible { outline: 3px solid #7f9cd4; outline-offset: 2px; }
+
+.year-info { text-align: center; color: var(--muted); margin: 22px 0 26px; }
+.year-info strong { color: var(--text); }
+
+/* ---------- Cards ---------- */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 24px;
+}
+
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  transition: transform .25s, box-shadow .25s;
+  animation: fadeUp .4s ease both;
+}
+.card:hover { transform: translateY(-6px); box-shadow: var(--shadow-hover); }
+
+.card-img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  display: block;
+  background: #dde3ec;
+}
+
+.card-body { padding: 16px 18px 20px; text-align: center; }
+
+.card-name { font-size: 1.1rem; font-weight: 700; margin-bottom: 6px; }
+
+.card-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .9rem;
+  color: var(--muted);
+}
+.card-date svg { flex: 0 0 auto; color: var(--primary); }
+
+.empty-state {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--muted);
+  background: var(--card-bg);
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 600px) {
+  .page-title { font-size: 1.5rem; }
+  .arrow-btn { width: 36px; height: 36px; }
+  .year-tab { padding: 8px 14px; font-size: .95rem; }
+  .card-grid { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .card-body { padding: 12px; }
+  .card-name { font-size: 1rem; }
+}
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1 class="page-title">Our Members by Year</h1>
+
+    <!-- Year tab bar -->
+    <div class="year-bar">
+      <button class="arrow-btn" id="prevBtn" aria-label="Previous year">
+        <svg viewBox="0 0 24 24" width="20" height="20"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+
+      <div class="year-track-wrapper">
+        <div class="year-track" id="yearTrack" role="tablist" aria-label="Select year"></div>
+      </div>
+
+      <button class="arrow-btn" id="nextBtn" aria-label="Next year">
+        <svg viewBox="0 0 24 24" width="20" height="20"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
+    <!-- Info line -->
+    <p class="year-info" id="yearInfo"></p>
+
+    <!-- Cards -->
+    <section class="card-grid" id="cardGrid" role="tabpanel" aria-live="polite"></section>
+  </main>
+
+  <script>
+/* =========================================================
+   YEAR DATA
+   Add / edit cards for each year here.
+   Each year can have ANY number of cards (0, 5, 10, ...).
+   card = { image: "path or URL", name: "Full Name", date: "YYYY-MM-DD" }
+   ========================================================= */
+const START_YEAR = 2011;
+const END_YEAR = 2027;
+
+const cardsByYear = {
+  2011: [
+    { image: "https://picsum.photos/seed/ali/400", name: "Ali Raza",      date: "2011-02-14" },
+    { image: "https://picsum.photos/seed/sara/400", name: "Sara Khan",    date: "2011-05-09" },
+    { image: "https://picsum.photos/seed/umar/400", name: "Umar Farooq",  date: "2011-08-21" },
+    { image: "https://picsum.photos/seed/hina/400", name: "Hina Malik",   date: "2011-11-03" },
+    { image: "https://picsum.photos/seed/bilal/400", name: "Bilal Ahmed", date: "2011-12-18" },
+  ],
+  2012: [
+    { image: "https://picsum.photos/seed/ayesha/400", name: "Ayesha Siddiqui", date: "2012-01-10" },
+    { image: "https://picsum.photos/seed/hamza/400",  name: "Hamza Qureshi",   date: "2012-03-22" },
+    { image: "https://picsum.photos/seed/fatima/400", name: "Fatima Noor",     date: "2012-06-30" },
+  ],
+  // Years you don't define here are filled with demo data below.
+  // Set a year to [] to show the "no cards" message.
+  2020: [],
+};
+
+/* ---- Demo data generator (delete this block when you add real data) ---- */
+(function fillDemoData() {
+  const first = ["Ahmed", "Zara", "Usman", "Maryam", "Danish", "Iqra", "Saad", "Nida", "Faisal", "Amna", "Hassan", "Rabia"];
+  const last  = ["Khan", "Shah", "Butt", "Chaudhry", "Mirza", "Javed", "Iqbal", "Hussain", "Sheikh", "Akhtar"];
+  for (let y = START_YEAR; y <= END_YEAR; y++) {
+    if (cardsByYear[y]) continue;
+    const count = 3 + ((y * 7) % 8);              // varies between 3 and 10
+    cardsByYear[y] = Array.from({ length: count }, (_, i) => {
+      const name = `${first[(y + i * 3) % first.length]} ${last[(y * 2 + i) % last.length]}`;
+      const m = String(((i * 2 + y) % 12) + 1).padStart(2, "0");
+      const d = String(((i * 5 + y) % 28) + 1).padStart(2, "0");
+      return { image: `https://picsum.photos/seed/${y}-${i}/400`, name, date: `${y}-${m}-${d}` };
+    });
+  }
+})();
+
+/* =========================================================
+   UI LOGIC
+   ========================================================= */
+const years = [];
+for (let y = START_YEAR; y <= END_YEAR; y++) years.push(y);
+
+const track    = document.getElementById("yearTrack");
+const grid     = document.getElementById("cardGrid");
+const info     = document.getElementById("yearInfo");
+const prevBtn  = document.getElementById("prevBtn");
+const nextBtn  = document.getElementById("nextBtn");
+
+// Start on the current year if it is in range, otherwise the first year
+const thisYear = new Date().getFullYear();
+let currentIndex = years.includes(thisYear) ? years.indexOf(thisYear) : 0;
+
+const calendarIcon =
+  '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
+function formatDate(str) {
+  const dt = new Date(str + "T00:00:00");
+  if (isNaN(dt)) return str; // allow free-text dates too
+  return dt.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+// Fallback image with the person's initials if the photo fails to load
+function initialsImage(name) {
+  const initials = name.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="100%" height="100%" fill="#d3dbec"/><text x="50%" y="54%" font-family="Arial" font-size="140" font-weight="bold" fill="#002060" text-anchor="middle" dominant-baseline="middle">${initials}</text></svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+
+function escapeHTML(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function buildTabs() {
+  track.innerHTML = years
+    .map((y, i) => `<button class="year-tab" role="tab" data-index="${i}" aria-selected="false">${y}</button>`)
+    .join("");
+
+  track.addEventListener("click", e => {
+    const tab = e.target.closest(".year-tab");
+    if (tab) selectYear(Number(tab.dataset.index));
+  });
+}
+
+function renderCards(year) {
+  const cards = cardsByYear[year] || [];
+  info.innerHTML = `Showing <strong>${cards.length}</strong> ${cards.length === 1 ? "card" : "cards"} for <strong>${year}</strong>`;
+
+  if (!cards.length) {
+    grid.innerHTML = `<div class="empty-state">No cards available for ${year}.</div>`;
+    return;
+  }
+
+  grid.innerHTML = cards.map((c, i) => `
+    <article class="card" style="animation-delay:${i * 50}ms">
+      <img class="card-img" src="${escapeHTML(c.image)}" alt="${escapeHTML(c.name)}" loading="lazy"
+           data-name="${escapeHTML(c.name)}">
+      <div class="card-body">
+        <h3 class="card-name">${escapeHTML(c.name)}</h3>
+        <span class="card-date">${calendarIcon}${escapeHTML(formatDate(c.date))}</span>
+      </div>
+    </article>`).join("");
+
+  grid.querySelectorAll(".card-img").forEach(img => {
+    img.addEventListener("error", () => { img.src = initialsImage(img.dataset.name); }, { once: true });
+  });
+}
+
+function selectYear(index) {
+  currentIndex = Math.max(0, Math.min(years.length - 1, index));
+
+  track.querySelectorAll(".year-tab").forEach((tab, i) => {
+    const active = i === currentIndex;
+    tab.classList.toggle("active", active);
+    tab.setAttribute("aria-selected", active);
+    tab.tabIndex = active ? 0 : -1;
+  });
+
+  // Keep the active tab centred in the bar
+  const activeTab = track.children[currentIndex];
+  track.scrollLeft = activeTab.offsetLeft - track.clientWidth / 2 + activeTab.clientWidth / 2;
+
+  prevBtn.disabled = currentIndex === 0;
+  nextBtn.disabled = currentIndex === years.length - 1;
+
+  renderCards(years[currentIndex]);
+}
+
+prevBtn.addEventListener("click", () => selectYear(currentIndex - 1));
+nextBtn.addEventListener("click", () => selectYear(currentIndex + 1));
+
+// Keyboard: left/right arrows when the tab bar has focus
+track.addEventListener("keydown", e => {
+  if (e.key === "ArrowLeft")  { selectYear(currentIndex - 1); track.children[currentIndex].focus(); }
+  if (e.key === "ArrowRight") { selectYear(currentIndex + 1); track.children[currentIndex].focus(); }
+});
+
+buildTabs();
+selectYear(currentIndex);
+  </script>
+</body>
+</html>
