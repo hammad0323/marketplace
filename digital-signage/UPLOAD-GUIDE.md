@@ -156,11 +156,17 @@ Select your website's database (the same one `thehashirapi` uses), then **Import
    flutter pub get
    ```
 
-5. **iPhone/iPad only:** the app now scans the TV's QR code with the camera. Add these two lines inside `<dict>` in `ios/Runner/Info.plist`:
+5. **iPhone/iPad only:** Apple rejects the upload (error ITMS-90683) unless `ios/Runner/Info.plist` explains why the app uses the camera and photos. Add these lines inside `<dict>`, skipping any key that is already there:
 
    ```xml
    <key>NSCameraUsageDescription</key>
-   <string>Scan the QR code on a TV to connect it to a screen.</string>
+   <string>The Hashir uses the camera to scan the QR code shown on a TV, so the TV can show your mosque's screen.</string>
+   <key>NSPhotoLibraryUsageDescription</key>
+   <string>The Hashir lets you choose photos from your library to add to your mosque's display screens.</string>
+   <key>NSPhotoLibraryAddUsageDescription</key>
+   <string>The Hashir can save images to your photo library when you ask it to.</string>
+   <key>NSMicrophoneUsageDescription</key>
+   <string>The Hashir only uses the microphone if you record a video to add to a display screen.</string>
    ```
 
    Android needs nothing extra.
