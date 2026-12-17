@@ -47,15 +47,14 @@
     background: var(--yt2060-primary);
     color: #fff;
     cursor: pointer;
+    user-select: none;
     display: grid;
     place-items: center;
     transition: background .2s, transform .15s, opacity .2s;
   }
-  .yt2060-wrap .yt2060-arrow:hover,
-  .yt2060-wrap .yt2060-arrow:focus,
-  .yt2060-wrap .yt2060-arrow:active { background: var(--yt2060-primary); color: #fff; }
-  .yt2060-wrap .yt2060-arrow:hover:not(:disabled) { background: var(--yt2060-primary-dark); transform: scale(1.06); }
-  .yt2060-arrow:disabled { opacity: .35; cursor: not-allowed; }
+  .yt2060-arrow:hover { background: var(--yt2060-primary-dark); transform: scale(1.06); }
+  .yt2060-arrow.yt2060-disabled,
+  .yt2060-arrow.yt2060-disabled:hover { background: var(--yt2060-primary); opacity: .35; cursor: not-allowed; transform: none; }
 
   .yt2060-track-wrap {
     flex: 1;
@@ -87,16 +86,14 @@
     padding: 10px 20px;
     border-radius: 20px;
     cursor: pointer;
+    user-select: none;
     transition: background .2s, color .2s;
   }
-  /* Hover / focus states (scoped so the site's theme button colours can't override them) */
-  .yt2060-wrap .yt2060-tab:hover,
-  .yt2060-wrap .yt2060-tab:focus,
-  .yt2060-wrap .yt2060-tab:active { background: #e6ebf5; color: var(--yt2060-text); box-shadow: none; }
-  .yt2060-wrap .yt2060-tab.yt2060-active,
-  .yt2060-wrap .yt2060-tab.yt2060-active:hover,
-  .yt2060-wrap .yt2060-tab.yt2060-active:focus,
-  .yt2060-wrap .yt2060-tab.yt2060-active:active { background: var(--yt2060-primary); color: #fff; box-shadow: 0 3px 10px rgba(0, 32, 96, .35); }
+  .yt2060-tab:hover { background: #e6ebf5; color: var(--yt2060-text); }
+  .yt2060-tab.yt2060-active,
+  .yt2060-tab.yt2060-active:hover { background: var(--yt2060-primary); color: #fff; box-shadow: 0 3px 10px rgba(0, 32, 96, .35); }
+  .yt2060-tab:focus { outline: none; }
+  .yt2060-arrow:focus { outline: none; }
   .yt2060-tab:focus-visible,
   .yt2060-arrow:focus-visible { outline: 3px solid #7f9cd4; outline-offset: 2px; }
 
@@ -193,17 +190,17 @@
   <h2 class="yt2060-title">Our Members by Year</h2>
 
   <div class="yt2060-bar">
-    <button type="button" class="yt2060-arrow yt2060-prev" aria-label="Previous year">
+    <div class="yt2060-arrow yt2060-prev" role="button" tabindex="0" aria-label="Previous year">
       <svg viewBox="0 0 24 24" width="20" height="20"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    </button>
+    </div>
 
     <div class="yt2060-track-wrap">
       <div class="yt2060-track" role="tablist" aria-label="Select year"></div>
     </div>
 
-    <button type="button" class="yt2060-arrow yt2060-next" aria-label="Next year">
+    <div class="yt2060-arrow yt2060-next" role="button" tabindex="0" aria-label="Next year">
       <svg viewBox="0 0 24 24" width="20" height="20"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    </button>
+    </div>
   </div>
 
   <p class="yt2060-info"></p>
@@ -302,7 +299,7 @@
 
   function buildTabs() {
     track.innerHTML = years.map(function (yr, i) {
-      return '<button type="button" class="yt2060-tab" role="tab" data-index="' + i + '" aria-selected="false">' + yr + '</button>';
+      return '<div class="yt2060-tab" role="tab" tabindex="-1" data-index="' + i + '" aria-selected="false">' + yr + '</div>';
     }).join("");
 
     track.addEventListener("click", function (e) {
@@ -335,6 +332,11 @@
     });
   }
 
+  function setDisabled(el, off) {
+    el.classList.toggle("yt2060-disabled", off);
+    el.setAttribute("aria-disabled", off);
+  }
+
   function selectYear(index) {
     currentIndex = Math.max(0, Math.min(years.length - 1, index));
 
@@ -349,14 +351,21 @@
     var activeTab = track.children[currentIndex];
     track.scrollLeft = activeTab.offsetLeft - track.clientWidth / 2 + activeTab.clientWidth / 2;
 
-    prevBtn.disabled = currentIndex === 0;
-    nextBtn.disabled = currentIndex === years.length - 1;
+    setDisabled(prevBtn, currentIndex === 0);
+    setDisabled(nextBtn, currentIndex === years.length - 1);
 
     renderCards(years[currentIndex]);
   }
 
-  prevBtn.addEventListener("click", function () { selectYear(currentIndex - 1); });
-  nextBtn.addEventListener("click", function () { selectYear(currentIndex + 1); });
+  function onActivate(el, fn) {
+    el.addEventListener("click", fn);
+    el.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fn(); }
+    });
+  }
+
+  onActivate(prevBtn, function () { selectYear(currentIndex - 1); });
+  onActivate(nextBtn, function () { selectYear(currentIndex + 1); });
 
   // Keyboard: left/right arrows when the tab bar has focus
   track.addEventListener("keydown", function (e) {
