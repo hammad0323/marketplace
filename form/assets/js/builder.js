@@ -287,6 +287,14 @@
             g += inp(t === 'heading' ? 'Heading text' : (t === 'repeater' ? 'Repeater name (admin label)' : 'Field label'), 'label', f.label);
         }
         if (t === 'heading') { g += inp('Heading size', 'config.heading_level', c.heading_level || 'h3', { type: 'select', options: [['h2', 'Large (H2)'], ['h3', 'Medium (H3)'], ['h4', 'Small (H4)'], ['h5', 'Extra small (H5)']] }); }
+        if (t === 'heading') {
+            g += '<div class="small fw-semibold mt-2 mb-1">Style for this heading only <span class="text-muted fw-normal">(empty = form design)</span></div>'
+                + '<div class="row g-2">' + inp('Font size (px)', 'config.font_size', c.font_size || '', { type: 'number', col: true, ph: 'auto' })
+                + inp('Colour', 'config.text_color', c.text_color || '', { col: true, ph: '#011E5B' }) + '</div>'
+                + '<div class="row g-2">' + '<div class="col-6">' + inp('Weight', 'config.font_weight', c.font_weight || '', { type: 'select', options: [['', 'Form default'], ['400', 'Normal (not bold)'], ['500', 'Medium'], ['600', 'Semi-bold'], ['700', 'Bold'], ['800', 'Extra bold'], ['900', 'Black']] }) + '</div>'
+                + '<div class="col-6">' + inp('Alignment', 'config.text_align', c.text_align || '', { type: 'select', options: [['', 'Form default'], ['left', 'Left'], ['center', 'Center'], ['right', 'Right']] }) + '</div></div>'
+                + '<div class="d-flex gap-3">' + inp('Italic', 'config.italic', !!c.italic, { type: 'check' }) + inp('UPPERCASE', 'config.uppercase', !!c.uppercase, { type: 'check' }) + '</div>';
+        }
         if (!isLayout) {
             g += inp('Field name / database key', 'name', f.name, { help: 'Lowercase letters, numbers and _. Used in exports.' });
         }

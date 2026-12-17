@@ -621,6 +621,17 @@ function design_defaults()
         'label_font_size' => '16',
         'heading_color'  => '#011E5B',
         'heading_size'   => '24',
+        'heading_weight' => '700',
+        'heading_style'  => 'normal',
+        'heading_transform' => 'none',   // none | uppercase
+        'heading_align'  => 'left',
+        'title_color'    => '#1a1a1a',
+        'title_size'     => '28',
+        'title_weight'   => '700',
+        'title_align'    => 'left',
+        'success_heading_color' => '',   // empty = heading colour
+        'success_heading_size'  => '23',
+        'success_heading_weight' => '700',
         // submit button
         'button_height'  => '66',
         'button_width'   => '100',   // percent of the form width

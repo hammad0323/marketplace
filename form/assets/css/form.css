@@ -419,3 +419,14 @@ body.fb-embed .fb-form { --fb-padding: 4px; }
 .fb-success .fb-success-btn { display: inline-flex; width: auto; min-width: 240px; text-decoration: none; padding: 8px 34px; }
 /* after submit, show only the confirmation (not the form title / intro again) */
 .fb-submitted .fb-title, .fb-submitted .fb-description { display: none; }
+
+/* ---------- heading styles (Form > Settings > Design, and per heading in the builder) ---------- */
+.fb-heading {
+    font-weight: var(--fb-heading-weight, 700);
+    font-style: var(--fb-heading-style, normal);
+    text-transform: var(--fb-heading-transform, none);
+    text-align: var(--fb-heading-align, left);
+}
+.fb-title { color: var(--fb-title-color, #1a1a1a); font-size: var(--fb-title-fs, 28px); font-weight: var(--fb-title-weight, 700); text-align: var(--fb-title-align, left); }
+.fb-description { text-align: var(--fb-title-align, left); }
+.fb-success h2, .fb-success h3 { color: var(--fb-success-heading, #011E5B); font-size: var(--fb-success-heading-fs, 23px); font-weight: var(--fb-success-heading-weight, 700); }

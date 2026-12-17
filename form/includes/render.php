@@ -62,7 +62,26 @@ function render_field(array $f, $key, $value = null, array $ctx = [])
     // Layout elements
     if ($t === 'heading') {
         $lvl = in_array($c['heading_level'] ?? 'h3', ['h2', 'h3', 'h4', 'h5'], true) ? $c['heading_level'] : 'h3';
-        return $break . '<div class="' . e(implode(' ', $classes)) . '" data-field="' . e($f['name']) . '"' . $condAttr . fb_space_style($c) . '><' . $lvl . ' class="fb-heading">' . e(($c['content'] ?? '') !== '' ? strip_tags($c['content']) : $f['label']) . '</' . $lvl . '></div>';
+        $hs = '';
+        if (is_numeric($c['font_size'] ?? '') && (int) $c['font_size'] >= 8) {
+            $hs .= 'font-size:' . (int) $c['font_size'] . 'px;';
+        }
+        if (preg_match('/^#[0-9a-fA-F]{3,8}$/', (string) ($c['text_color'] ?? ''))) {
+            $hs .= 'color:' . $c['text_color'] . ';';
+        }
+        if (in_array((string) ($c['font_weight'] ?? ''), ['300', '400', '500', '600', '700', '800', '900'], true)) {
+            $hs .= 'font-weight:' . $c['font_weight'] . ';';
+        }
+        if (in_array($c['text_align'] ?? '', ['left', 'center', 'right'], true)) {
+            $hs .= 'text-align:' . $c['text_align'] . ';';
+        }
+        if (!empty($c['italic'])) {
+            $hs .= 'font-style:italic;';
+        }
+        if (!empty($c['uppercase'])) {
+            $hs .= 'text-transform:uppercase;';
+        }
+        return $break . '<div class="' . e(implode(' ', $classes)) . '" data-field="' . e($f['name']) . '"' . $condAttr . fb_space_style($c) . '><' . $lvl . ' class="fb-heading"' . ($hs !== '' ? ' style="' . $hs . '"' : '') . '>' . e(($c['content'] ?? '') !== '' ? strip_tags($c['content']) : $f['label']) . '</' . $lvl . '></div>';
     }
     if ($t === 'paragraph') {
         return $break . '<div class="' . e(implode(' ', $classes)) . '" data-field="' . e($f['name']) . '"' . $condAttr . fb_space_style($c) . '><div class="fb-paragraph">' . sanitize_html($c['content'] ?? '') . '</div></div>';
@@ -417,6 +436,17 @@ function form_design_css(array $fs, $scope = '.fb-form')
         . '--fb-label-fs:' . $num($d['label_font_size'] ?? 16, 16) . 'px;'
         . '--fb-heading:' . $clr($d['heading_color'] ?? '', '#011E5B') . ';'
         . '--fb-heading-fs:' . $num($d['heading_size'] ?? 24, 24) . 'px;'
+        . '--fb-heading-weight:' . $weight($d['heading_weight'] ?? '700', '700') . ';'
+        . '--fb-heading-style:' . (($d['heading_style'] ?? 'normal') === 'italic' ? 'italic' : 'normal') . ';'
+        . '--fb-heading-transform:' . (($d['heading_transform'] ?? 'none') === 'uppercase' ? 'uppercase' : 'none') . ';'
+        . '--fb-heading-align:' . (in_array($d['heading_align'] ?? 'left', ['left', 'center', 'right'], true) ? $d['heading_align'] : 'left') . ';'
+        . '--fb-title-color:' . $clr($d['title_color'] ?? '', '#1a1a1a') . ';'
+        . '--fb-title-fs:' . $num($d['title_size'] ?? 28, 28) . 'px;'
+        . '--fb-title-weight:' . $weight($d['title_weight'] ?? '700', '700') . ';'
+        . '--fb-title-align:' . (in_array($d['title_align'] ?? 'left', ['left', 'center', 'right'], true) ? $d['title_align'] : 'left') . ';'
+        . '--fb-success-heading:' . $clr($d['success_heading_color'] ?? '', $clr($d['heading_color'] ?? '', '#011E5B')) . ';'
+        . '--fb-success-heading-fs:' . $num($d['success_heading_size'] ?? 23, 23) . 'px;'
+        . '--fb-success-heading-weight:' . $weight($d['success_heading_weight'] ?? '700', '700') . ';'
         . '--fb-btn-h:' . $num($d['button_height'] ?? 66, 66) . 'px;'
         . '--fb-btn-w:' . max(10, min(100, $num($d['button_width'] ?? 100, 100))) . '%;'
         . '--fb-btn-fs:' . $num($d['button_font_size'] ?? 18, 18) . 'px;'
