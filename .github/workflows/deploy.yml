@@ -1,0 +1,64 @@
+# Automatic deployment of Fahim Store to your hosting over FTP.
+#
+# Every push to the branch below uploads the changed files to your website.
+# One-time setup (GitHub → repository → Settings → Secrets and variables → Actions → New repository secret):
+#   FTP_SERVER    e.g. ftp.yourdomain.pk
+#   FTP_USERNAME  your FTP / cPanel FTP account
+#   FTP_PASSWORD  its password
+#   FTP_DIR       (optional) website folder on the server, default /public_html/
+# Your uploaded images, logs and includes/config.local.php on the server are never touched.
+name: Deploy to website
+
+on:
+  push:
+    branches: [claude/brave-shannon-i2xilc]
+  workflow_dispatch: {}
+
+concurrency:
+  group: deploy-website
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check FTP settings
+        id: check
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+        run: |
+          if [ -z "$FTP_SERVER" ]; then
+            echo "FTP secrets are not set yet - skipping deployment."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.ready == 'true'
+
+      - name: Check PHP syntax before uploading
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          find . -name '*.php' -not -path './.git/*' -print0 | xargs -0 -n1 php -l > /dev/null
+
+      - name: Upload changed files
+        if: steps.check.outputs.ready == 'true'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          server-dir: ${{ secrets.FTP_DIR || '/public_html/' }}
+          exclude: |
+            **/.git*
+            **/.git*/**
+            .github/**
+            database/**
+            tools/**
+            docs/**
+            logs/**
+            uploads/**
+            includes/config.local.php
+            README.md
+            **/node_modules/**

@@ -19,7 +19,7 @@ Fahim Store is a mobile-first online store for school books, stationery, groceri
 1. **Upload** the whole project folder to your web root, for example `public_html/`. Keep the hidden `.htaccess` files.
 2. **Create a database** in cPanel → *MySQL Databases*: create the database and a user, then give that user *All Privileges* on it.
 3. **Import the database:** open phpMyAdmin → select the database → *Import* → choose `database/fahim_store.sql` → *Go*. This creates every table and loads the sample categories, products, banners, settings and admin users.
-4. **Configure the database connection.** Copy the lines below into a new file `includes/config.local.php`. This file is the recommended place for your settings because it is never overwritten by updates. You can also edit `includes/config.php` directly.
+4. **Configure the database connection.** Copy the lines below into a new file `includes/config.local.php`. Always put your settings in this file, not in `includes/config.php`: updates (including automatic deployment) replace `config.php`, but never touch `config.local.php`.
    ```php
    <?php
    define('DB_HOST', 'localhost');
@@ -74,6 +74,20 @@ Even without the API, every order screen has one-click **WhatsApp / Call** butto
 - Minified CSS/JS files (`*.min.css`, `*.min.js`) are included, and production mode serves them automatically. After you edit `assets/css/style.css` or the JS files, run `php tools/minify.php` to regenerate them.
 - Add your domain to Google Search Console and submit `https://yourdomain.pk/sitemap.xml`. The sitemap is generated live.
 - Optional cron job (weekly) to clear old logs: `find /path/to/logs -name "*.log" -mtime +30 -delete`.
+
+## 5b. Automatic updates (deploy from GitHub)
+
+The repository includes `.github/workflows/deploy.yml`. Once set up, every new version pushed to GitHub is uploaded to your hosting automatically; no manual file uploads.
+
+1. In cPanel → **FTP Accounts**, note your FTP server, username and password (or create a dedicated FTP account for your website folder).
+2. On GitHub, open the repository → **Settings → Secrets and variables → Actions → New repository secret**, and add:
+   - `FTP_SERVER` (e.g. `ftp.yourdomain.pk`)
+   - `FTP_USERNAME`
+   - `FTP_PASSWORD`
+   - `FTP_DIR` (optional; your website folder, default `/public_html/`)
+3. Open the **Actions** tab → **Deploy to website** → **Run workflow** for the first upload.
+
+After that, each push deploys only the changed files. Database changes apply themselves on the next page load. The deployment never uploads or deletes `uploads/`, `logs/` or `includes/config.local.php`, so your images and settings are safe. It checks PHP syntax first and stops if a file has an error.
 
 ## 6. Backup & restore
 
