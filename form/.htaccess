@@ -11,6 +11,10 @@ DirectoryIndex index.php
     # Public URL:  /form/f/ticket-registration
     RewriteRule ^f/([a-z0-9-]+)/?$ public.php?slug=$1 [L,QSA]
 
+    # Tabbed forms:  /form/t/donate   and   /form/tabs-embed/donate (iframe)
+    RewriteRule ^t/([a-z0-9-]+)/?$ tabs.php?slug=$1 [L,QSA]
+    RewriteRule ^tabs-embed/([a-z0-9-]+)/?$ tabs.php?slug=$1&embed=1 [L,QSA]
+
     # Short URL:   /form/ticket-registration  (only when no real file/folder exists)
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d

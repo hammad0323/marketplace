@@ -217,6 +217,18 @@ function schema_sql()
             CONSTRAINT fk_pay_sub FOREIGN KEY (submission_id) REFERENCES form_submissions(id) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
 
+        "CREATE TABLE IF NOT EXISTS tab_groups (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            name VARCHAR(190) NOT NULL,
+            slug VARCHAR(100) NOT NULL,
+            tabs LONGTEXT NULL,
+            settings LONGTEXT NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME NULL ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            UNIQUE KEY uq_tab_slug (slug)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+
         "CREATE TABLE IF NOT EXISTS submission_logs (
             id INT UNSIGNED NOT NULL AUTO_INCREMENT,
             submission_id INT UNSIGNED NULL,

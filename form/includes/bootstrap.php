@@ -3,7 +3,7 @@
  * Application bootstrap - included by every entry point.
  */
 define('APP_ROOT', dirname(__DIR__));
-define('APP_VERSION', '1.4.0');
+define('APP_VERSION', '1.5.0');
 
 require APP_ROOT . '/config.php';
 
@@ -40,6 +40,7 @@ require APP_ROOT . '/includes/tickets.php';
 require APP_ROOT . '/includes/processor.php';
 require APP_ROOT . '/includes/render.php';
 require APP_ROOT . '/includes/payments.php';
+require_once APP_ROOT . '/includes/tabs.php';
 
 $DB = null;
 if (!defined('FB_INSTALLER')) {

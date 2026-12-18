@@ -94,6 +94,8 @@ function seed_prebuilt_forms()
         tickets_generate(1, 700, 1);
     }
     seed_donation_pledge_forms();
+    require_once APP_ROOT . '/includes/tabs.php';
+    seed_tab_groups();
     set_setting('prebuilt_seeded', '1');
     set_setting('db_version', (string) FB_DB_VERSION);
 }

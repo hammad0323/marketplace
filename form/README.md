@@ -100,6 +100,13 @@ submit*), then the **closing text** (e.g. *Jazakum Allahu Khayran!*), then a but
 automatically), otherwise **Return to Homepage** (address and texts are configurable).
 The Donation and Pledge forms ship with the Al Kitab Academy texts.
 
+## 4b. Tabbed forms (toggle between forms)
+**Tabbed Forms** in the admin: create a group, click **Add Tab** for each tab, give it a title and
+choose a form. Each tab shows its form in its own iframe (its iframe code is shown next to it).
+Reorder or remove tabs, style the toggle bar, then copy the group's link
+(`/form/t/{slug}`) or iframe code (`/form/tabs-embed/{slug}` + `embed.js`) into WordPress.
+A "Donation & Pledge" group is created automatically.
+
 ## 5. Data views and exports
 
 * **Parent Entries:** hierarchical; expand a parent to see its child records.

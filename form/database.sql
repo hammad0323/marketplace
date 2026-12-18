@@ -218,6 +218,18 @@ CREATE TABLE IF NOT EXISTS payments (
     CONSTRAINT fk_pay_sub FOREIGN KEY (submission_id) REFERENCES form_submissions(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS tab_groups (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name VARCHAR(190) NOT NULL,
+    slug VARCHAR(100) NOT NULL,
+    tabs LONGTEXT NULL,
+    settings LONGTEXT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NULL ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_tab_slug (slug)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS submission_logs (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     submission_id INT UNSIGNED NULL,
@@ -244,9 +256,9 @@ CREATE TABLE IF NOT EXISTS rate_limits (
 SET FOREIGN_KEY_CHECKS = 1;
 
 INSERT IGNORE INTO settings (setting_key, setting_value) VALUES
-('site_name','Form Portal'),('pretty_urls','1'),('rate_limit','10'),('ticket_pad','4'),('date_format','d M Y'),('timezone','UTC'),('per_page','25'),('prebuilt_seeded','0'),('paypal_mode','sandbox'),('db_version','3');
+('site_name','Form Portal'),('pretty_urls','1'),('rate_limit','10'),('ticket_pad','4'),('date_format','d M Y'),('timezone','UTC'),('per_page','25'),('prebuilt_seeded','0'),('paypal_mode','sandbox'),('db_version','4');
 
-INSERT IGNORE INTO admins (name, username, email, password_hash, created_at) VALUES ('Administrator', 'admin', 'admin@example.com', '$2y$10$3WJxkts29.2/q1YbWpmpoOEn.yEbtawvHn/9xqQShOvNrIZCsj3mW', NOW());
+INSERT IGNORE INTO admins (name, username, email, password_hash, created_at) VALUES ('Administrator', 'admin', 'admin@example.com', '$2y$10$oqA6.uNQWHS/aSyBmb7h3.Lt3litdeC7NmSHkW5EQVIabO69218Em', NOW());
 
 INSERT IGNORE INTO ticket_pools (id, name, prefix, pad, created_at) VALUES (1, 'Main Ticket Pool', '', 4, NOW());
 

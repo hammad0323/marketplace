@@ -7,6 +7,7 @@ $nav = [
     ['__FORMS'],
     ['Form Builder', 'form-new.php', 'bi-plus-square', 'builder'],
     ['All Forms', 'forms.php', 'bi-ui-checks-grid', 'forms'],
+    ['Tabbed Forms', 'tabs.php', 'bi-segmented-nav', 'tabs'],
     ['__DATA'],
     ['Form Submissions', 'submissions.php', 'bi-inbox', 'submissions'],
     ['Parent Entries', 'entries.php?view=parents', 'bi-diagram-3', 'parents'],
