@@ -16,8 +16,8 @@ function tab_group_settings_defaults()
         'bar_padding'   => '8',
         'tab_height'    => '56',
         'gap_below'     => '24',
-        'max_width'     => '1000',
-        'card'          => '1',         // white card with border around tabs + form
+        'max_width'     => '0',         // 0 = full width
+        'card'          => '0',         // 1 = white card with a border around tabs + form
         'card_bg'       => '#ffffff',
         'card_border'   => '#e3e3e3',
         'card_radius'   => '24',

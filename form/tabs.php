@@ -46,7 +46,7 @@ $font = preg_replace('/[^a-zA-Z0-9 ,\'"\-]/', '', $s['font_family']);
   --tb-bar:<?= $clr($s['bar_bg'], '#011E5B') ?>;--tb-active-bg:<?= $clr($s['active_bg'], '#ffffff') ?>;--tb-active-text:<?= $clr($s['active_text'], '#1a1a1a') ?>;--tb-text:<?= $clr($s['text'], '#ffffff') ?>;
   --tb-fs:<?= $num($s['font_size'], 18) ?>px;--tb-weight:<?= in_array((string) $s['font_weight'], ['400', '500', '600', '700', '800', '900'], true) ? $s['font_weight'] : '700' ?>;
   --tb-radius:<?= $num($s['bar_radius'], 22) ?>px;--tb-pad:<?= $num($s['bar_padding'], 8) ?>px;--tb-h:<?= $num($s['tab_height'], 56) ?>px;--tb-gap:<?= $num($s['gap_below'], 24) ?>px;
-  --tb-max:<?= $num($s['max_width'], 1000) ?>px;--tb-card-bg:<?= $clr($s['card_bg'], '#ffffff') ?>;--tb-card-border:<?= $clr($s['card_border'], '#e3e3e3') ?>;
+  --tb-max:<?= (float) $s['max_width'] > 0 ? (float) $s['max_width'] . 'px' : 'none' ?>;--tb-card-bg:<?= $clr($s['card_bg'], '#ffffff') ?>;--tb-card-border:<?= $clr($s['card_border'], '#e3e3e3') ?>;
   --tb-card-radius:<?= $num($s['card_radius'], 24) ?>px;--tb-card-pad:<?= $num($s['card_padding'], 20) ?>px;
 }
 *,*::before,*::after{box-sizing:border-box}

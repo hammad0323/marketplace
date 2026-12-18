@@ -116,10 +116,10 @@ function tab_num($name, $label, $val, $min = 0, $max = 200)
           <?= tab_num('bar_radius', 'Bar corner radius (px)', $s['bar_radius'], 0, 60) ?>
           <?= tab_num('bar_padding', 'Bar inner padding (px)', $s['bar_padding'], 0, 30) ?>
           <?= tab_num('gap_below', 'Space below the bar (px)', $s['gap_below'], 0, 120) ?>
-          <?= tab_num('max_width', 'Max width (px)', $s['max_width'], 300, 2000) ?>
+          <?= tab_num('max_width', 'Max width (px, 0 = full width)', $s['max_width'], 0, 3000) ?>
           <div class="col-sm-6 col-lg-3"><label class="form-label small">Open first</label><select class="form-select form-select-sm" name="s[default_tab]" id="defaultTab"></select></div>
           <div class="col-12"><hr class="my-1"></div>
-          <div class="col-sm-6 col-lg-3 d-flex align-items-end"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="s[card]" value="1" id="tCard"<?= $s['card'] === '1' ? ' checked' : '' ?>><label class="form-check-label small" for="tCard">Card around tabs &amp; form</label></div></div>
+          <div class="col-sm-6 col-lg-3 d-flex align-items-end"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="s[card]" value="1" id="tCard"<?= $s['card'] === '1' ? ' checked' : '' ?>><label class="form-check-label small" for="tCard">Card with border around tabs &amp; form</label></div></div>
           <?= tab_color('card_bg', 'Card background', $s['card_bg']) ?>
           <?= tab_color('card_border', 'Card border', $s['card_border']) ?>
           <?= tab_num('card_radius', 'Card radius (px)', $s['card_radius'], 0, 60) ?>
