@@ -11,7 +11,7 @@ require_once FS_ROOT . '/partials/product-card.php';
  */
 function listing_filters(): array
 {
-    $sorts = ['relevance', 'newest', 'popular', 'price_asc', 'price_desc', 'name', 'rating', 'discount'];
+    $sorts = ['relevance', 'manual', 'newest', 'popular', 'price_asc', 'price_desc', 'name', 'rating', 'discount'];
     $sort = input('sort', '', 'get');
     return [
         'q' => mb_substr(input('q', '', 'get'), 0, 100),
@@ -24,6 +24,13 @@ function listing_filters(): array
         'cat' => input_int('cat'),
         'sort' => in_array($sort, $sorts, true) ? $sort : '',
     ];
+}
+
+/** Default sort for shop/category/brand pages (Admin > Website Settings). */
+function listing_default_sort(): string
+{
+    $s = setting('default_product_sort', 'manual');
+    return in_array($s, ['manual', 'newest', 'popular', 'price_asc', 'price_desc', 'name', 'discount'], true) ? $s : 'manual';
 }
 
 /**
@@ -42,9 +49,9 @@ function listing_run(array $base, array $f): array
     if ($f['on_sale']) $o['on_sale'] = 1;
     if ($f['featured']) $o['featured'] = 1;
     if ($f['cat']) $o['category_id'] = $f['cat'];
-    $sort = $f['sort'] ?: (isset($o['ids']) && ($o['sort'] ?? '') === 'ids' ? 'relevance' : 'popular');
+    $sort = $f['sort'] ?: (isset($o['ids']) && ($o['sort'] ?? '') === 'ids' ? 'relevance' : listing_default_sort());
     $o['sort'] = $sort === 'relevance' ? 'ids' : $sort;
-    if ($o['sort'] === 'ids' && !isset($o['ids'])) $o['sort'] = 'popular';
+    if ($o['sort'] === 'ids' && !isset($o['ids'])) $o['sort'] = listing_default_sort();
     $o['with_total'] = true;
 
     // Count first so we can clamp the page
@@ -124,7 +131,7 @@ function listing_sidebar(array $f, array $brands, array $subcats = [], ?int $act
 /** Results toolbar + grid + pagination. */
 function listing_results(array $res, array $f, bool $isSearch = false): string
 {
-    $sorts = ['popular' => 'Popularity', 'newest' => 'Newest', 'price_asc' => 'Price: Low to High', 'price_desc' => 'Price: High to Low', 'discount' => 'Biggest discount', 'rating' => 'Top rated', 'name' => 'Name A-Z'];
+    $sorts = ['manual' => 'Recommended', 'popular' => 'Popularity', 'newest' => 'Newest', 'price_asc' => 'Price: Low to High', 'price_desc' => 'Price: High to Low', 'discount' => 'Biggest discount', 'rating' => 'Top rated', 'name' => 'Name A-Z'];
     if ($isSearch) $sorts = ['relevance' => 'Best match'] + $sorts;
     $from = $res['total'] ? $res['pager']['offset'] + 1 : 0;
     $to = $res['pager']['offset'] + count($res['items']);

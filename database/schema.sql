@@ -186,6 +186,7 @@ CREATE TABLE products (
   is_bestseller TINYINT(1) NOT NULL DEFAULT 0,
   is_rashan_item TINYINT(1) NOT NULL DEFAULT 0,     -- appears in Monthly Rashan builder
   status ENUM('active','inactive','archived') NOT NULL DEFAULT 'active',
+  sort_order INT NOT NULL DEFAULT 0,       -- manual display order (1 = first, 0 = not ordered)
   sales_count INT NOT NULL DEFAULT 0,
   views_count INT UNSIGNED NOT NULL DEFAULT 0,
   rating_avg DECIMAL(3,2) NOT NULL DEFAULT 0.00,
@@ -205,6 +206,7 @@ CREATE TABLE products (
   KEY idx_product_listing (status, deleted_at, is_featured),
   KEY idx_product_sales (status, sales_count),
   KEY idx_product_created (status, created_at),
+  KEY idx_product_sort (status, sort_order),
   CONSTRAINT fk_product_brand FOREIGN KEY (brand_id) REFERENCES brands(id) ON DELETE SET NULL,
   CONSTRAINT fk_product_pcat FOREIGN KEY (primary_category_id) REFERENCES categories(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

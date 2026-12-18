@@ -47,6 +47,7 @@ function admin_menu(): array
         ['reports', 'Reports', 'bi-graph-up', 'reports.php', 'reports'],
         '— Catalog',
         ['products', 'Products', 'bi-box-seam', 'products.php', 'products'],
+        ['product-sort', 'Sort Products', 'bi-arrow-down-up', 'product-sort.php', 'products'],
         ['categories', 'Categories', 'bi-diagram-3', 'categories.php', 'categories'],
         ['brands', 'Brands', 'bi-award', 'brands.php', 'products'],
         ['import', 'Bulk Import / Export', 'bi-file-earmark-spreadsheet', 'import.php', 'import'],

@@ -74,6 +74,9 @@ function product_save_core(int $id, array $d)
         'is_bestseller' => (int) !empty($d['is_bestseller']),
         'is_rashan_item' => (int) !empty($d['is_rashan_item']),
         'status' => in_array($d['status'] ?? '', ['active', 'inactive', 'archived'], true) ? $d['status'] : 'active',
+        // keep the current display order unless the caller sends one (CSV imports without the column)
+        'sort_order' => (isset($d['sort_order']) && $d['sort_order'] !== '') ? max(0, (int) $d['sort_order'])
+            : ($id ? (int) db_val('SELECT sort_order FROM products WHERE id = ?', [$id]) : 0),
     ];
     if ($row['max_order_qty'] && $row['max_order_qty'] < $row['min_order_qty']) return 'Maximum order quantity cannot be less than the minimum.';
     return db_tx(function () use ($id, $row, $cats, $d, $old) {

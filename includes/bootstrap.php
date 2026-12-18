@@ -19,6 +19,9 @@ require FS_ROOT . '/includes/inventory.php';
 require FS_ROOT . '/includes/cart.php';
 require FS_ROOT . '/includes/orders.php';
 require FS_ROOT . '/includes/notify.php';
+require FS_ROOT . '/includes/migrate.php';
+
+fs_migrate();
 
 if (PHP_SAPI !== 'cli') {
     fs_session_start();

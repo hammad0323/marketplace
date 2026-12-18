@@ -232,6 +232,8 @@ function products_query(array $o = []): array
     $whereSql = ' WHERE ' . implode(' AND ', $where);
     $sort = $o['sort'] ?? 'newest';
     switch ($sort) {
+        case 'manual':     // admin-defined display order first (1, 2, 3 ...), unordered (0) after
+            $order = '(p.sort_order = 0), p.sort_order ASC, p.is_featured DESC, p.sales_count DESC, p.id DESC'; break;
         case 'price_asc':  $order = 'eff_price ASC, p.id DESC'; break;
         case 'price_desc': $order = 'eff_price DESC, p.id DESC'; break;
         case 'name':       $order = 'p.name ASC'; break;

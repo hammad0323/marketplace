@@ -33,7 +33,8 @@ if (is_post()) {
             $price = round(max(0, (float) ($r['price'] ?? $p['price'])), 2);
             $sale = ($r['sale_price'] ?? '') !== '' ? round((float) $r['sale_price'], 2) : null;
             if ($sale !== null && ($sale <= 0 || $sale >= $price)) $sale = null;
-            db_exec('UPDATE products SET price = ?, sale_price = ?, cost_price = ? WHERE id = ?', [$price, $sale, round(max(0, (float) ($r['cost_price'] ?? $p['cost_price'])), 2), $pid]);
+            $order = isset($r['sort_order']) && $r['sort_order'] !== '' ? max(0, (int) $r['sort_order']) : (int) $p['sort_order'];
+            db_exec('UPDATE products SET price = ?, sale_price = ?, cost_price = ?, sort_order = ? WHERE id = ?', [$price, $sale, round(max(0, (float) ($r['cost_price'] ?? $p['cost_price'])), 2), $order, $pid]);
             if (!$p['has_variations'] && isset($r['stock']) && $r['stock'] !== '' && (int) $r['stock'] !== stock_get($pid, 0)) {
                 stock_set($pid, 0, (int) $r['stock'], 'Bulk stock update');
             }
@@ -63,6 +64,14 @@ if (is_post()) {
                 db_exec("UPDATE product_variations SET price = ROUND(price * (1 + ? / 100), 0), sale_price = CASE WHEN sale_price IS NULL THEN NULL ELSE ROUND(sale_price * (1 + ? / 100), 0) END WHERE product_id IN ($in)", array_merge([$pct, $pct], $ids));
                 flash('success', 'Prices changed by ' . $pct . '% for ' . count($ids) . ' products.');
             }
+        } elseif ($act === 'set_order') {
+            // number the selected products in the order they appear on screen: start, start+1, ...
+            $n = max(1, input_int('order_start', 1));
+            foreach ($ids as $pid) db_exec('UPDATE products SET sort_order = ? WHERE id = ?', [$n++, $pid]);
+            flash('success', 'Display order set for ' . count($ids) . ' products.');
+        } elseif ($act === 'clear_order') {
+            db_exec("UPDATE products SET sort_order = 0 WHERE id IN ($in)", $ids);
+            flash('success', 'Display order cleared for ' . count($ids) . ' products.');
         } elseif ($act === 'set_category' && ($cid = input_int('category_id'))) {
             foreach ($ids as $pid) { db_exec('INSERT IGNORE INTO product_categories (product_id, category_id) VALUES (?, ?)', [$pid, $cid]); product_rebuild_search($pid); }
             flash('success', 'Category added to ' . count($ids) . ' products.');
@@ -93,7 +102,9 @@ if ($f['flag'] === 'featured') $where[] = 'p.is_featured = 1';
 if ($f['flag'] === 'bestseller') $where[] = 'p.is_bestseller = 1';
 if ($f['flag'] === 'rashan') $where[] = 'p.is_rashan_item = 1';
 if ($f['flag'] === 'noimage') $where[] = 'NOT EXISTS (SELECT 1 FROM product_images pi WHERE pi.product_id = p.id)';
-$sorts = ['newest' => 'p.id DESC', 'name' => 'p.name ASC', 'price_asc' => 'p.price ASC', 'price_desc' => 'p.price DESC', 'stock' => 'stock ASC', 'sales' => 'p.sales_count DESC'];
+$bulkEdit = input('mode') === 'bulk';
+if ($bulkEdit && input('sort') === '') $f['sort'] = 'manual';
+$sorts = ['manual' => '(p.sort_order = 0), p.sort_order ASC, p.id DESC', 'newest' => 'p.id DESC', 'name' => 'p.name ASC', 'price_asc' => 'p.price ASC', 'price_desc' => 'p.price DESC', 'stock' => 'stock ASC', 'sales' => 'p.sales_count DESC'];
 $order = $sorts[$f['sort']] ?? 'p.id DESC';
 $w = implode(' AND ', $where);
 $total = (int) db_val("SELECT COUNT(*) FROM products p WHERE $w", $params);
@@ -106,7 +117,6 @@ $catOpts = [];
 foreach (category_options() as $o) $catOpts[$o['id']] = $o['label'];
 $brandOpts = [];
 foreach (db_all('SELECT id, name FROM brands WHERE deleted_at IS NULL ORDER BY name') as $b) $brandOpts[$b['id']] = $b['name'];
-$bulkEdit = input('mode') === 'bulk';
 
 admin_header('Products', 'products');
 ?>
@@ -118,12 +128,13 @@ admin_header('Products', 'products');
     <?= a_sel('status', ['active' => 'Active', 'inactive' => 'Inactive', 'archived' => 'Archived'], $f['status'], 'Any status') ?>
     <?= a_sel('stock', ['low' => 'Low stock', 'out' => 'Out of stock'], $f['stock'], 'Any stock') ?>
     <?= a_sel('flag', ['featured' => 'Featured', 'bestseller' => 'Best seller', 'rashan' => 'Rashan item', 'noimage' => 'Without image'], $f['flag'], 'Any flag') ?>
-    <?= a_sel('sort', ['name' => 'Name', 'price_asc' => 'Price ↑', 'price_desc' => 'Price ↓', 'stock' => 'Stock ↑', 'sales' => 'Best selling'], $f['sort'] === 'newest' ? '' : $f['sort'], 'Newest') ?>
+    <?= a_sel('sort', ['manual' => 'Display order', 'name' => 'Name', 'price_asc' => 'Price ↑', 'price_desc' => 'Price ↓', 'stock' => 'Stock ↑', 'sales' => 'Best selling'], $f['sort'] === 'newest' ? '' : $f['sort'], 'Newest') ?>
     <?php if ($bulkEdit): ?><input type="hidden" name="mode" value="bulk"><?php endif; ?>
     <button class="btn btn-sm btn-light">Filter</button>
   </form>
   <div class="d-flex gap-2">
-    <a href="<?= e(url_with(['mode' => $bulkEdit ? null : 'bulk'])) ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil-square me-1"></i><?= $bulkEdit ? 'Exit bulk edit' : 'Bulk edit prices/stock' ?></a>
+    <a href="<?= e(url_with(['mode' => $bulkEdit ? null : 'bulk'])) ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil-square me-1"></i><?= $bulkEdit ? 'Exit bulk edit' : 'Bulk edit prices/stock/order' ?></a>
+    <a href="<?= aurl('product-sort.php') ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-down-up me-1"></i>Sort products</a>
     <button class="btn btn-sm btn-outline-brand" data-bs-toggle="modal" data-bs-target="#quickAdd"><i class="bi bi-lightning me-1"></i>Quick add</button>
     <a href="<?= aurl('product-edit.php') ?>" class="btn btn-sm btn-brand"><i class="bi bi-plus-lg me-1"></i>Add product</a>
   </div>
@@ -140,8 +151,10 @@ admin_header('Products', 'products');
       <option value="bestseller">Mark best seller</option><option value="unbestseller">Remove best seller</option>
       <option value="rashan">Add to Rashan builder</option><option value="unrashan">Remove from Rashan builder</option>
       <option value="price_percent">Change price by %</option><option value="set_category">Add to category</option>
+      <option value="set_order">Set display order (number in list order)</option><option value="clear_order">Clear display order</option>
       <option value="delete">Delete</option>
     </select>
+    <input type="number" min="1" name="order_start" class="form-control form-control-sm w-auto d-none js-bulk-order" value="1" title="Start numbering from" placeholder="Start at">
     <input type="number" step="0.1" name="percent" class="form-control form-control-sm w-auto d-none js-bulk-pct" placeholder="% e.g. 10 or -5">
     <select name="category_id" class="form-select form-select-sm w-auto d-none js-bulk-cat"><?php foreach ($catOpts as $k => $v): ?><option value="<?= $k ?>"><?= e($v) ?></option><?php endforeach; ?></select>
     <button class="btn btn-sm btn-dark" onclick="var a=document.getElementById('bulkAct').value; if(!a){return false;} if(a==='delete'){return confirm('Delete selected products?');}">Apply</button>
@@ -149,11 +162,11 @@ admin_header('Products', 'products');
   </div>
   <?php else: ?>
   <input type="hidden" name="act" value="bulk_save">
-  <div class="alert alert-info py-2 small d-flex justify-content-between align-items-center">Edit prices, cost and stock directly, then save. Stock changes are logged as adjustments. <button class="btn btn-sm btn-brand">Save all changes</button></div>
+  <div class="alert alert-info py-2 small d-flex justify-content-between align-items-center">Edit prices, cost, stock and <strong>display order</strong> (1 = shown first on the website, 0 = automatic) directly, then save. Stock changes are logged as adjustments. <button class="btn btn-sm btn-brand">Save all changes</button></div>
   <?php endif; ?>
   <div class="card"><div class="table-responsive">
   <table class="table table-hover align-middle mb-0">
-    <thead><tr><?php if (!$bulkEdit): ?><th><input type="checkbox" class="form-check-input js-check-all" data-target=".js-row-check" aria-label="Select all"></th><?php endif; ?><th></th><th>Product</th><th>Category</th><th>Price</th><?php if ($bulkEdit): ?><th>Sale</th><th>Cost</th><?php endif; ?><th>Stock</th><th>Status</th><th></th></tr></thead>
+    <thead><tr><?php if (!$bulkEdit): ?><th><input type="checkbox" class="form-check-input js-check-all" data-target=".js-row-check" aria-label="Select all"></th><?php endif; ?><th></th><th>Product</th><th>Category</th><th>Price</th><?php if ($bulkEdit): ?><th>Sale</th><th>Cost</th><?php endif; ?><th>Stock</th><th title="Display order on website">Order</th><th>Status</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($rows as $p): $low = $p['track_stock'] && $p['stock'] <= $p['low_stock_threshold']; ?>
     <tr>
@@ -168,9 +181,11 @@ admin_header('Products', 'products');
         <td><input type="number" step="0.01" min="0" name="row[<?= (int) $p['id'] ?>][sale_price]" class="form-control form-control-sm" style="width:100px" value="<?= e($p['sale_price']) ?>"></td>
         <td><input type="number" step="0.01" min="0" name="row[<?= (int) $p['id'] ?>][cost_price]" class="form-control form-control-sm" style="width:100px" value="<?= e($p['cost_price']) ?>"></td>
         <td><?php if ($p['has_variations']): ?><span class="small text-muted"><?= (int) $p['stock'] ?> (edit variations)</span><?php else: ?><input type="number" step="1" name="row[<?= (int) $p['id'] ?>][stock]" class="form-control form-control-sm" style="width:90px" value="<?= (int) $p['stock'] ?>"><?php endif; ?></td>
+        <td><input type="number" min="0" step="1" name="row[<?= (int) $p['id'] ?>][sort_order]" class="form-control form-control-sm" style="width:75px" value="<?= (int) $p['sort_order'] ?>" aria-label="Display order"></td>
       <?php else: ?>
         <td class="text-nowrap"><?= money(effective_price($p['price'], $p['sale_price'])) ?><?= discount_percent($p['price'], $p['sale_price']) ? '<br><del class="small text-muted">' . money($p['price']) . '</del>' : '' ?></td>
         <td><?= $p['track_stock'] ? '<span class="badge ' . ($p['stock'] <= 0 ? 'bg-danger' : ($low ? 'bg-warning text-dark' : 'bg-light text-dark border')) . '">' . (int) $p['stock'] . '</span>' : '<span class="text-muted small">Not tracked</span>' ?></td>
+        <td class="small text-muted"><?= (int) $p['sort_order'] ?: '—' ?></td>
       <?php endif; ?>
       <td><?= ['active' => '<span class="badge bg-success">Active</span>', 'inactive' => '<span class="badge bg-secondary">Inactive</span>', 'archived' => '<span class="badge bg-dark">Archived</span>'][$p['status']] ?></td>
       <td class="text-end text-nowrap"><a href="<?= e(product_url($p)) ?>" target="_blank" class="btn btn-sm btn-light" title="View"><i class="bi bi-eye"></i></a> <a href="<?= aurl('product-edit.php?id=' . $p['id']) ?>" class="btn btn-sm btn-outline-secondary">Edit</a> <a href="<?= aurl('product-edit.php?duplicate=' . $p['id']) ?>" class="btn btn-sm btn-light" title="Duplicate"><i class="bi bi-copy"></i></a></td>
@@ -211,7 +226,7 @@ admin_header('Products', 'products');
 </div>
 <?php admin_footer(); ?>
 <script>
-$('#bulkAct').on('change', function () { $('.js-bulk-pct').toggleClass('d-none', this.value !== 'price_percent'); $('.js-bulk-cat').toggleClass('d-none', this.value !== 'set_category'); });
+$('#bulkAct').on('change', function () { $('.js-bulk-order').toggleClass('d-none', this.value !== 'set_order'); $('.js-bulk-pct').toggleClass('d-none', this.value !== 'price_percent'); $('.js-bulk-cat').toggleClass('d-none', this.value !== 'set_category'); });
 $('#qaForm').on('submit', function (e) {
   e.preventDefault();
   var fd = new FormData(this);

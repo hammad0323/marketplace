@@ -117,7 +117,7 @@ $src = $p ?: ($dupFrom ? db_row('SELECT * FROM products WHERE id = ?', [$dupFrom
 $defaults = ['name' => '', 'name_urdu' => '', 'slug' => '', 'sku' => '', 'barcode' => '', 'product_code' => '', 'isbn' => '', 'brand_id' => null, 'primary_category_id' => null,
     'short_description' => '', 'description' => '', 'keywords' => '', 'price' => '', 'sale_price' => '', 'cost_price' => '', 'unit' => 'piece', 'unit_value' => '',
     'weight_grams' => '', 'length_cm' => '', 'width_cm' => '', 'height_cm' => '', 'low_stock_threshold' => 5, 'min_order_qty' => 1, 'max_order_qty' => '',
-    'track_stock' => 1, 'is_featured' => 0, 'is_bestseller' => 0, 'is_rashan_item' => 0, 'status' => 'active', 'has_variations' => 0];
+    'track_stock' => 1, 'is_featured' => 0, 'is_bestseller' => 0, 'is_rashan_item' => 0, 'status' => 'active', 'has_variations' => 0, 'sort_order' => 0];
 $v = array_merge($defaults, $src ?: []);
 if ($dupFrom && !$p) { $v['name'] .= ' (copy)'; $v['slug'] = ''; $v['sku'] = ''; $v['barcode'] = ''; }
 foreach ($defaults as $k => $_) if (isset($_SESSION['_old'][$k])) $v[$k] = $_SESSION['_old'][$k];
@@ -217,6 +217,7 @@ admin_header($p ? 'Edit: ' . $p['name'] : 'Add product', 'products');
   <div class="col-xl-4">
     <div class="card mb-3 position-sticky" style="top:70px;z-index:2"><div class="card-body">
       <?= af_select('status', 'Status', ['active' => 'Active (visible)', 'inactive' => 'Inactive (hidden)', 'archived' => 'Archived'], $v['status']) ?>
+      <?= af_text('sort_order', 'Display order on website', $v['sort_order'], ['type' => 'number', 'min' => 0, 'step' => 1], '1 shows first, 2 second… 0 = automatic (after the ordered ones). Used by the "Recommended" sort.') ?>
       <?= af_check('track_stock', 'Track stock', $v['track_stock'], 'Untick for services or unlimited items.') ?>
       <?= af_check('is_featured', 'Featured product', $v['is_featured']) ?>
       <?= af_check('is_bestseller', 'Best seller', $v['is_bestseller']) ?>

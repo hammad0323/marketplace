@@ -12,6 +12,11 @@ $groups = [
         'order_prefix' => ['Order number prefix', 'text'], 'currency_symbol' => ['Currency symbol', 'text'], 'products_per_page' => ['Products per page', 'number'],
         'stock_policy' => ['When to deduct stock', 'select', ['placed' => 'When the order is placed (recommended)', 'confirmed' => 'When the order is confirmed', 'completed' => 'When the order is completed']],
     ],
+    'Product display' => [
+        'default_product_sort' => ['Default product sorting on shop, category & brand pages', 'select', [
+            'manual' => 'Recommended (your display order from Sort Products)', 'popular' => 'Popularity (best sellers first)', 'newest' => 'Newest first',
+            'price_asc' => 'Price: low to high', 'price_desc' => 'Price: high to low', 'name' => 'Name A-Z', 'discount' => 'Biggest discount first']],
+    ],
     'Monthly Rashan' => ['rashan_title' => ['Page title', 'text'], 'rashan_intro' => ['Intro text', 'textarea'], 'rashan_default_budget' => ['Default monthly budget', 'number']],
     'Notifications' => [
         'notify_email' => ['Send new-order emails to', 'email'], 'notify_whatsapp' => ['Send new-order WhatsApp to (number)', 'text'],
@@ -41,7 +46,7 @@ admin_header('Website Settings', 'settings');
   <div class="col-lg-6"><div class="card h-100"><div class="card-header"><?= e($title) ?></div><div class="card-body">
   <?php foreach ($fields as $k => $f):
     if ($f[1] === 'bool') echo af_check($k, $f[0], setting($k) === '1');
-    elseif ($f[1] === 'select') echo af_select($k, $f[0], $f[2], setting($k, array_key_first($f[2])), [], $k === 'stock_policy' ? 'Stock is always validated at checkout. Cancelling an order returns deducted stock automatically.' : '');
+    elseif ($f[1] === 'select') echo af_select($k, $f[0], $f[2], setting($k, array_key_first($f[2])), [], $k === 'stock_policy' ? 'Stock is always validated at checkout. Cancelling an order returns deducted stock automatically.' : ($k === 'default_product_sort' ? 'Customers can still change the sort themselves. Arrange the order in <a href="' . aurl('product-sort.php') . '">Sort Products</a> or with the "Order" column in Products → Bulk edit.' : ''));
     elseif ($f[1] === 'textarea') echo af_textarea($k, $f[0], setting($k), ['rows' => 2]);
     else echo af_text($k, $f[0], setting($k), ['type' => $f[1]]);
   endforeach; ?>
