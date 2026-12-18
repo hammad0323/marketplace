@@ -42,7 +42,7 @@ $s = tab_group_settings($g);
 $tabs = tab_group_tabs($g) ?: [['title' => '', 'form_id' => 0]];
 $formMap = [];
 foreach ($forms as $f) {
-    $formMap[(int) $f['id']] = ['title' => $f['title'], 'status' => $f['status'], 'embed' => form_public_url($f, true), 'edit' => url('admin/form-builder.php?id=' . $f['id'])];
+    $formMap[(int) $f['id']] = ['title' => $f['title'], 'status' => $f['status'], 'embed' => form_embed_direct_url($f), 'edit' => url('admin/form-builder.php?id=' . $f['id'])];
 }
 $groupUrl = tab_group_url($g);
 $groupEmbed = tab_group_url($g, true);

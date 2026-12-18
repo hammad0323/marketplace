@@ -11,16 +11,21 @@ header('Content-Security-Policy: frame-ancestors *');
 
 $slug = preg_replace('/[^a-z0-9-]/', '', strtolower(get('slug')));
 $embed = get('embed') === '1';
-$g = $slug ? db_row('SELECT * FROM tab_groups WHERE slug = ?', [$slug]) : null;
+$tableOk = (bool) db_val("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tab_groups'");
+$g = ($tableOk && $slug) ? db_row('SELECT * FROM tab_groups WHERE slug = ?', [$slug]) : null;
 if (!$g) {
     http_response_code(404);
-    exit('Not found.');
+    $why = !$tableOk
+        ? 'The database has not been updated for Tabbed Forms yet. Open the admin once (it updates automatically) or run updates/v1.5-tabbed-forms.sql in phpMyAdmin.'
+        : ($slug === '' ? 'No tab group was given in the link.' : 'There is no tab group with the link name "' . $slug . '". Check the name under Admin &rarr; Tabbed Forms.');
+    exit('<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Not found</title></head><body style="font-family:Arial,sans-serif;padding:40px;color:#333">'
+        . '<h2 style="margin-top:0">Tabs not found</h2><p>' . (current_admin() ? $why : 'This page is not available.') . '</p></body></html>');
 }
 $s = tab_group_settings($g);
 $tabs = [];
 foreach (tab_group_tabs($g) as $t) {
     $form = $t['form_id'] ? get_form($t['form_id']) : null;
-    $tabs[] = ['title' => $t['title'], 'src' => $form && $form['status'] === 'active' ? form_public_url($form, true) : '', 'form' => $form];
+    $tabs[] = ['title' => $t['title'], 'src' => $form && $form['status'] === 'active' ? form_embed_direct_url($form) : '', 'form' => $form];
 }
 $default = max(1, min(count($tabs), (int) (get('tab') !== '' ? get('tab') : $s['default_tab']))) - 1;
 $clr = function ($v, $def) {

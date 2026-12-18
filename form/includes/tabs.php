@@ -48,11 +48,12 @@ function tab_group_tabs(array $g)
     return $out;
 }
 
+/**
+ * Link to a tab group. Always the direct file URL (tabs.php?slug=...), so it works on every
+ * server even without the .htaccess rewrite rules. (/t/{slug} still works where they exist.)
+ */
 function tab_group_url(array $g, $embed = false)
 {
-    if (setting('pretty_urls', '1') === '1') {
-        return url(($embed ? 'tabs-embed/' : 't/') . $g['slug']);
-    }
     return url('tabs.php?slug=' . rawurlencode($g['slug']) . ($embed ? '&embed=1' : ''));
 }
 
@@ -68,9 +69,15 @@ function tab_unique_slug($slug, $exceptId = 0)
 }
 
 /** iframe code for one form (used for each tab and shown in the admin). */
+/** Direct (rewrite-free) embed URL of a form, used inside tabs. */
+function form_embed_direct_url(array $form)
+{
+    return url('public.php?slug=' . rawurlencode($form['slug']) . '&embed=1');
+}
+
 function form_iframe_code(array $form, $height = 1200)
 {
-    return '<iframe src="' . form_public_url($form, true) . '" title="' . e($form['title']) . '" width="100%" height="' . (int) $height . '" frameborder="0" scrolling="no" style="border:0;width:100%;max-width:100%;display:block;"></iframe>';
+    return '<iframe src="' . form_embed_direct_url($form) . '" title="' . e($form['title']) . '" width="100%" height="' . (int) $height . '" frameborder="0" scrolling="no" style="border:0;width:100%;max-width:100%;display:block;"></iframe>';
 }
 
 /** Create "Donation & Pledge" tabs (like the reference) if those forms exist and no group exists yet. */
