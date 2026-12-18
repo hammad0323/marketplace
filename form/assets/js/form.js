@@ -474,6 +474,10 @@
                     var $ok = $root.find('.fb-success');
                     // the server builds the whole confirmation (message, method description, closing text, button)
                     $root.addClass('fb-submitted');
+                    // tell a parent page (e.g. tabbed forms) that this form was submitted
+                    if (window.parent !== window) {
+                        try { window.parent.postMessage({ fbFormSubmitted: true, slug: CFG.slug }, '*'); } catch (e) { }
+                    }
                     $ok.html((res.show_icon ? '<div class="fb-success-icon">&#10003;</div>' : '') + (res.html || '<p>Thank you!</p>')).prop('hidden', false);
                     if (res.payment_url && res.auto_redirect) {
                         $ok.append('<p class="fb-help">Redirecting you to the secure payment page...</p>');

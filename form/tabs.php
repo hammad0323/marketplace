@@ -131,6 +131,14 @@ body{font-family:<?= $font ?: 'Helvetica, Arial, sans-serif' ?>;background:<?= $
         var nh = Math.max(200, Math.min(20000, parseInt(d.fbFormHeight, 10) || 0));
         if (Math.abs(nh - fr.offsetHeight) > 2) { fr.style.height = nh + 'px'; postHeight(); }
       }
+      if (d.fbFormSubmitted) {
+        // a form was submitted: hide the toggle so only its confirmation is shown
+        var bar = document.querySelector('.tb-bar');
+        if (bar) { bar.style.display = 'none'; }
+        window.scrollTo(0, 0);
+        if (window.parent !== window) { try { window.parent.postMessage({ fbFormScroll: 0, slug: slug }, '*'); } catch (x) {} }
+        postHeight();
+      }
       if (d.fbFormScroll !== undefined) {
         var top = fr.getBoundingClientRect().top + (window.pageYOffset || 0) + d.fbFormScroll;
         if (window.parent !== window) { try { window.parent.postMessage({ fbFormScroll: top, slug: slug }, '*'); } catch (x) {} }
