@@ -46,6 +46,7 @@ require APP_PATH . '/includes/settings.php';
 require APP_PATH . '/includes/security.php';
 require APP_PATH . '/includes/auth.php';
 require APP_PATH . '/includes/uploads.php';
+require APP_PATH . '/includes/imaging.php';
 require APP_PATH . '/includes/catalog.php';
 require APP_PATH . '/includes/cart.php';
 require APP_PATH . '/includes/wishlist.php';

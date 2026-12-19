@@ -17,6 +17,7 @@ function admin_menu(): array
         ['Orders', 'bag-check', 'orders', 'orders.view'],
         ['Catalogue', 'box-seam', null, null, [
             ['Products', 'products', 'products.view'],
+            ['Bulk upload', 'bulk-upload', 'products.edit'],
             ['Categories', 'categories', 'categories.manage'],
             ['Collections', 'collections', 'collections.manage'],
             ['Inventory', 'inventory', 'inventory.manage'],

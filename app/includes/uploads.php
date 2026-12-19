@@ -49,7 +49,7 @@ function uploaded_files(string $field): array
  * Validate and store one uploaded image.
  * @return array{0:?string,1:?string} [relative path, error]
  */
-function store_image_upload(array $file, string $folder = 'media', int $maxDim = UPLOAD_MAX_DIMENSION): array
+function store_image_upload(array $file, string $folder = 'media', int $maxDim = UPLOAD_MAX_DIMENSION, int $maxBytes = UPLOAD_MAX_BYTES): array
 {
     if ($file['error'] !== UPLOAD_ERR_OK) {
         return [null, upload_error_message((int) $file['error'])];
@@ -57,15 +57,26 @@ function store_image_upload(array $file, string $folder = 'media', int $maxDim =
     if (!is_uploaded_file($file['tmp_name']) && PHP_SAPI !== 'cli') {
         return [null, 'Invalid upload.'];
     }
-    if ($file['size'] <= 0 || $file['size'] > UPLOAD_MAX_BYTES) {
-        return [null, 'Images must be smaller than ' . (UPLOAD_MAX_BYTES / 1024 / 1024) . ' MB.'];
+    return store_image_file($file['tmp_name'], $folder, $maxDim, $maxBytes);
+}
+
+/**
+ * Validate a local image file (an upload or a file extracted from a ZIP) and
+ * store a re-encoded copy under /uploads. The source file is left untouched.
+ * @return array{0:?string,1:?string} [relative path, error]
+ */
+function store_image_file(string $src, string $folder = 'media', int $maxDim = UPLOAD_MAX_DIMENSION, int $maxBytes = UPLOAD_MAX_BYTES): array
+{
+    $size = (int) @filesize($src);
+    if ($size <= 0 || $size > $maxBytes) {
+        return [null, 'Images must be smaller than ' . round($maxBytes / 1024 / 1024) . ' MB.'];
     }
-    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($src);
     $map = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'];
     if (!isset($map[$mime])) {
         return [null, 'Only JPG, PNG, WebP or GIF images are allowed.'];
     }
-    $info = @getimagesize($file['tmp_name']);
+    $info = @getimagesize($src);
     if (!$info || $info[0] < 10 || $info[1] < 10 || $info[0] * $info[1] > 40000000) {
         return [null, 'The file is not a valid image or is too large in pixels.'];
     }
@@ -78,9 +89,7 @@ function store_image_upload(array $file, string $folder = 'media', int $maxDim =
     }
     $name = date('His') . '-' . bin2hex(random_bytes(8)) . '.' . $ext;
     $dest = $absDir . '/' . $name;
-
-    $ok = reencode_image($file['tmp_name'], $dest, $mime, $maxDim);
-    if (!$ok) {
+    if (!reencode_image($src, $dest, $mime, $maxDim)) {
         return [null, 'The image could not be processed.'];
     }
     @chmod($dest, 0644);
@@ -90,11 +99,11 @@ function store_image_upload(array $file, string $folder = 'media', int $maxDim =
 function reencode_image(string $src, string $dest, string $mime, int $maxDim): bool
 {
     if (!function_exists('imagecreatefromstring')) {
-        return move_uploaded_file($src, $dest) || copy($src, $dest);
+        return copy($src, $dest);
     }
     if ($mime === 'image/gif') {
         // Preserve animation: GIFs are validated above and copied as-is.
-        return move_uploaded_file($src, $dest) || copy($src, $dest);
+        return copy($src, $dest);
     }
     $img = @imagecreatefromstring((string) file_get_contents($src));
     if (!$img) {

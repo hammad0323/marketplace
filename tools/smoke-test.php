@@ -50,7 +50,7 @@ function no_php_errors(string $html): bool
 $ajax = ['X-Requested-With: XMLHttpRequest'];
 
 echo "Storefront\n";
-foreach (['/', '/shop', '/category/bifold-wallets', '/collection/the-noir-edit', '/search?q=wallet', '/about-us', '/contact', '/track-order', '/account/login', '/cart', '/sitemap.xml', '/robots.txt'] as $p) {
+foreach (['/', '/shop', '/category/gift-sets', '/category/womens-long-wallets', '/collection/the-gift-edit', '/search?q=wallet', '/about-us', '/contact', '/track-order', '/account/login', '/cart', '/sitemap.xml', '/robots.txt'] as $p) {
     $r = req('GET', $base . $p);
     check("GET $p → 200", $r['code'] === 200 && no_php_errors($r['body']), (string) $r['code']);
 }
@@ -58,7 +58,7 @@ check('Unknown URL → 404', req('GET', $base . '/does-not-exist')['code'] === 4
 check('app/config.php is blocked', req('GET', $base . '/app/config.php')['code'] === 403);
 check('install/*.sql is blocked', req('GET', $base . '/install/database.sql')['code'] === 403);
 
-$pdp = req('GET', $base . '/product/heritage-bifold-wallet');
+$pdp = req('GET', $base . '/product/' . ($argv[4] ?? 'voyager-ship-4-in-1-gift-set'));
 check('Product page renders with JSON-LD', $pdp['code'] === 200 && strpos($pdp['body'], '"@type":"Product"') !== false);
 $csrf = csrf_from($pdp['body']);
 preg_match('/data-variants="([^"]+)"/', $pdp['body'], $m);
@@ -71,15 +71,18 @@ preg_match('/name="product_id" value="(\d+)"/', $pdp['body'], $pm);
 $pid = (int) ($pm[1] ?? 0);
 
 echo "Cart\n";
-$r = req('POST', $base . '/api/cart', ['action' => 'add', 'product_id' => $pid, 'variant_id' => 0, 'quantity' => 1, 'csrf_token' => $csrf], $ajax);
-check('Adding without choosing a variant is rejected', $r['code'] === 422);
-$r = req('POST', $base . '/api/cart', ['action' => 'add', 'product_id' => $pid, 'variant_id' => $variant['id'], 'quantity' => 2, 'csrf_token' => $csrf], $ajax);
-check('Add variant to cart', $r['code'] === 200 && (json_decode($r['body'], true)['count'] ?? 0) === 2, $r['body']);
-$r = req('POST', $base . '/api/cart', ['action' => 'add', 'product_id' => $pid, 'variant_id' => $variant['id'], 'quantity' => 1], $ajax);
+$vid = $variant['id'] ?? 0;
+if ($variants) {
+    $r = req('POST', $base . '/api/cart', ['action' => 'add', 'product_id' => $pid, 'variant_id' => 0, 'quantity' => 1, 'csrf_token' => $csrf], $ajax);
+    check('Adding without choosing a variant is rejected', $r['code'] === 422);
+}
+$r = req('POST', $base . '/api/cart', ['action' => 'add', 'product_id' => $pid, 'variant_id' => $vid, 'quantity' => 2, 'csrf_token' => $csrf], $ajax);
+check('Add product to cart', $r['code'] === 200 && (json_decode($r['body'], true)['count'] ?? 0) === 2, $r['body']);
+$r = req('POST', $base . '/api/cart', ['action' => 'add', 'product_id' => $pid, 'variant_id' => $vid, 'quantity' => 1], $ajax);
 check('Cart API without CSRF token is refused (403)', $r['code'] === 403);
-$r = req('POST', $base . '/api/cart', ['action' => 'add', 'product_id' => $pid, 'variant_id' => $variant['id'], 'quantity' => 9999, 'csrf_token' => $csrf], $ajax);
+$r = req('POST', $base . '/api/cart', ['action' => 'add', 'product_id' => $pid, 'variant_id' => $vid, 'quantity' => 9999, 'csrf_token' => $csrf], $ajax);
 $cnt = json_decode($r['body'], true)['count'] ?? 999;
-check('Huge quantity is capped by stock / per-line limit', $r['code'] === 422 || $cnt <= 20, $r['body']);
+check('Quantity beyond stock is refused', $r['code'] === 422, $r['body']);
 $r = req('POST', $base . '/api/cart', ['action' => 'coupon', 'code' => 'WELCOME10', 'csrf_token' => $csrf, 'view' => 'page'], $ajax);
 check('Coupon WELCOME10 applies', $r['code'] === 200, $r['body']);
 
@@ -115,7 +118,7 @@ $profile = req('GET', $base . '/admin/');
 if (strpos($profile['location'], 'profile') !== false) {
     echo "  (account has a temporary password — set a permanent one before running admin checks)\n";
 } else {
-    foreach (['', 'orders', 'products', 'product-edit?id=1', 'categories', 'collections', 'inventory', 'reviews', 'customers', 'newsletter', 'messages', 'coupons', 'homepage', 'section-edit?id=1', 'slides', 'slide-edit?id=1', 'testimonials', 'pages', 'theme', 'settings', 'shipping', 'shipping-zone?id=1', 'payments', 'transactions', 'seo', 'redirects', 'admins', 'roles', 'audit-log'] as $p) {
+    foreach (['', 'orders', 'products', 'product-edit?id=1', 'bulk-upload', 'categories', 'collections', 'inventory', 'reviews', 'customers', 'newsletter', 'messages', 'coupons', 'homepage', 'section-edit?id=1', 'slides', 'slide-edit?id=1', 'testimonials', 'pages', 'theme', 'settings', 'shipping', 'shipping-zone?id=1', 'payments', 'transactions', 'seo', 'redirects', 'admins', 'roles', 'audit-log'] as $p) {
         $r = req('GET', $base . '/admin/' . $p);
         check("GET /admin/$p → 200", $r['code'] === 200 && no_php_errors($r['body']), (string) $r['code']);
     }

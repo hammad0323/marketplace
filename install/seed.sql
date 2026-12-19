@@ -105,7 +105,7 @@ INSERT INTO `admin_role_permissions` (`role_id`,`permission_id`) VALUES
 
 -- Default administrator. Password: ChangeMe@2026 (you will be forced to change it on first login)
 INSERT INTO `admins` (`id`,`role_id`,`name`,`email`,`password_hash`,`status`,`must_change_password`) VALUES
-(1,1,'Store Owner','admin@example.com','$2y$10$sB1qeboRPQSSzcauSWJXbePEWxJ60eJGVUCzTw0BegKmuoIDzMj.C','active',1);
+(1,1,'Store Owner','admin@example.com','$2y$10$MWDi6n9XqQTp.3lz5UNEl.30MkBmj6UShNzxak1MJr9qd/S5/MAjC','active',1);
 
 INSERT INTO `site_settings` (`setting_key`,`setting_value`,`setting_group`) VALUES
 ('site_name','Beglet','general'),

@@ -44,7 +44,7 @@ admin_header('Products', 'products');
     <select class="form-select form-select-sm" style="width:140px" name="stock"><option value="">Any stock</option><option value="low"<?= $stock === 'low' ? ' selected' : '' ?>>Low stock</option><option value="out"<?= $stock === 'out' ? ' selected' : '' ?>>Out of stock</option></select>
     <button class="btn btn-sm btn-outline-primary">Filter</button>
   </form>
-  <?php if (can('products.edit')): ?><a class="btn btn-primary btn-sm" href="<?= e(admin_url('product-edit')) ?>"><i class="bi bi-plus-lg"></i> Add product</a><?php endif; ?>
+  <?php if (can('products.edit')): ?><span><a class="btn btn-outline-primary btn-sm" href="<?= e(admin_url('bulk-upload')) ?>"><i class="bi bi-cloud-upload"></i> Bulk upload</a> <a class="btn btn-primary btn-sm" href="<?= e(admin_url('product-edit')) ?>"><i class="bi bi-plus-lg"></i> Add product</a></span><?php endif; ?>
 </div>
 <form method="post" action="<?= e(admin_url('product-action')) ?>" data-confirm="Apply this action to the selected products?">
 <?= csrf_field() ?>

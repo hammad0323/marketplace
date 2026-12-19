@@ -9,7 +9,7 @@
    - For a clean store with no demo products, import `install/schema.sql` and then `install/seed.sql` instead.
 
 ## 2. Upload the files
-Upload everything into `public_html/` (or the addon domain's folder), including the hidden `.htaccess` files in the root, `admin/`, `app/`, `uploads/`, `install/`, `docs/`, `tools/` and `storage/`. Those folders contain `Require all denied` rules, so their contents are never served.
+Upload everything into `public_html/` (or the addon domain's folder), including the hidden `.htaccess` and `.user.ini` files in the root, `admin/`, `app/`, `uploads/`, `install/`, `docs/`, `tools/` and `storage/`. Those folders contain `Require all denied` rules, so their contents are never served.
 
 Make `storage/logs`, `storage/cache` and `uploads/` writable by PHP (usually `755`; use `775` if your host requires it).
 
@@ -43,6 +43,9 @@ Enable AutoSSL or Let's Encrypt in cPanel → **SSL/TLS Status**. Then uncomment
 ## 7. Search engines
 - Submit `https://your-domain/sitemap.xml` in Google Search Console and Bing Webmaster Tools. Add the verification codes under **Settings → SEO**.
 - The sitemap updates automatically as content changes. Both robots.txt and ads.txt are served dynamically from the SEO screen.
+
+## Upgrading an existing install
+If your database was imported before December 2026, run `install/upgrade-2026-12-bulk-uploader.sql` once in phpMyAdmin → **SQL**. It adds the table that the bulk uploader uses.
 
 ## Updating
 Back up the database (phpMyAdmin → Export) and `uploads/` before uploading new code. Never overwrite your config file or `uploads/`.

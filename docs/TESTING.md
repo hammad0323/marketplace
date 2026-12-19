@@ -34,14 +34,15 @@ find . -name '*.php' -not -path './assets/*' -exec php -l {} \; | grep -v 'No sy
 | Slugs | Change a product slug | The old URL 301-redirects to the new one |
 | SEO | View source on product and category pages; open `/sitemap.xml` and `/robots.txt` | Canonical, OG and JSON-LD tags present; sitemap lists published items |
 | Payments | See [PAYMENT-GATEWAYS.md](PAYMENT-GATEWAYS.md) | Sandbox success, cancel and IPN paths verified |
+| Bulk upload | Upload a ZIP with two product folders and a products.csv, using studio clean-up | Products created with CSV names and prices; progress bar reaches 100%; photos placed on the studio background |
 
 ## Pre-launch checklist
 **Content and honesty**
-- [ ] Replace every sample image (`assets/img/sample/…`) with real product photography, and add alt text to each image.
+- [ ] Confirm every product's name, price and stock (the current values are placeholders), and review the alt text on each image.
 - [ ] Review product materials, finishes and descriptions. Publish only claims you can substantiate (leather type, handmade, origin, warranty).
 - [ ] Delete the sample testimonials and turn **off** *Settings → Show sample content*. Add only genuine, permitted customer feedback.
 - [ ] Rewrite the About, Shipping, Returns, Privacy and Terms pages (remove the "Store owner:" notes) and have the policies reviewed.
-- [ ] Delete or replace the sample coupons `WELCOME10` and `FREESHIP`.
+- [ ] Delete or replace the sample coupon `WELCOME10`.
 
 **Configuration**
 - [ ] Use a unique `APP_KEY`, set `APP_ENV=production`, set `APP_URL` to `https://`, and keep the config file outside `public_html`.
