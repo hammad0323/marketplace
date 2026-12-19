@@ -121,10 +121,13 @@
     var autoplay = $hero.data('autoplay') === 1 || $hero.data('autoplay') === '1';
     var isSlide = $hero.hasClass('hero--slide');
     this.style.setProperty('--hero-interval', interval + 'ms');
+    $('#siteHeader').toggleClass('on-light', String($slides.eq(0).data('light')) === '1');
     if (n < 2) return;
     function go(to) {
       i = (to + n) % n;
       $slides.removeClass('is-active').eq(i).addClass('is-active');
+      // Dark header text while a light-background slide is showing.
+      $('#siteHeader').toggleClass('on-light', $slides.eq(i).data('light') === 1 || $slides.eq(i).data('light') === '1');
       $dots.removeClass('is-active');
       if ($dots.length) { void $dots[0].offsetWidth; $dots.eq(i).addClass('is-active'); }
       if (isSlide) { $hero.find('.hero__slides').css('transform', 'translateX(' + (-100 * i) + '%)'); }

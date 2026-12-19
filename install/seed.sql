@@ -105,14 +105,14 @@ INSERT INTO `admin_role_permissions` (`role_id`,`permission_id`) VALUES
 
 -- Default administrator. Password: ChangeMe@2026 (you will be forced to change it on first login)
 INSERT INTO `admins` (`id`,`role_id`,`name`,`email`,`password_hash`,`status`,`must_change_password`) VALUES
-(1,1,'Store Owner','admin@example.com','$2y$10$FP7oz6EiBPD.3Gl2GODZKO3zjF8zCm7b8L42/QrUAjmnl53EnID3u','active',1);
+(1,1,'Store Owner','admin@example.com','$2y$10$sB1qeboRPQSSzcauSWJXbePEWxJ60eJGVUCzTw0BegKmuoIDzMj.C','active',1);
 
 INSERT INTO `site_settings` (`setting_key`,`setting_value`,`setting_group`) VALUES
 ('site_name','Beglet','general'),
 ('brand_name','Beglet','general'),
-('site_tagline','Crafted Leather','general'),
-('browser_title','Beglet — Premium Crafted Leather Wallets & Accessories','general'),
-('seo_default_description','Beglet designs refined leather wallets, card holders and everyday carry accessories — timeless essentials built for daily use.','seo'),
+('site_tagline','Painted Leather','general'),
+('browser_title','Beglet — Painted Leather Wallets & 4-in-1 Gift Sets','general'),
+('seo_default_description','Beglet painted leather wallets, mobile wallets, handle clutches and 4-in-1 gift sets — each design carries its own artwork.','seo'),
 ('contact_phone','+92 300 0000000','general'),
 ('whatsapp_number','923000000000','general'),
 ('support_email','care@example.com','general'),
@@ -137,7 +137,7 @@ INSERT INTO `site_settings` (`setting_key`,`setting_value`,`setting_group`) VALU
 ('maintenance_message','We are refining a few details. Please check back shortly.','general'),
 ('logo_path','','general'),
 ('favicon_path','assets/img/brand/favicon.svg','general'),
-('footer_about','Refined leather essentials designed for everyday carry — considered details, enduring style.','general'),
+('footer_about','Painted leather wallets, clutches and 4-in-1 gift sets — art you can carry every day.','general'),
 ('copyright_text','Beglet. All rights reserved.','general'),
 ('store_country','Pakistan','general'),
 ('order_prefix','BG','general'),
@@ -152,13 +152,13 @@ INSERT INTO `site_settings` (`setting_key`,`setting_value`,`setting_group`) VALU
 ('checkout_require_terms','1','general'),
 ('unpaid_order_timeout_hours','2','general'),
 ('show_sample_content','1','general'),
-('popular_searches','bifold, card holder, travel, key fob','general'),
-('mega_menu_image','assets/img/sample/misc/mega-menu.jpg','general'),
-('mega_menu_link','/shop','general'),
-('mega_menu_caption','Shop the collection','general'),
-('main_menu','[{"label":"Shop","url":"/shop","mega":true},{"label":"New Arrivals","url":"/shop?sort=newest"},{"label":"The Noir Edit","url":"/collection/the-noir-edit"},{"label":"Our Story","url":"/about-us"},{"label":"Contact","url":"/contact"}]','general'),
+('popular_searches','gift set, long wallet, mobile wallet, sunflower','general'),
+('mega_menu_image','assets/img/catalog/misc/mega-menu.jpg','general'),
+('mega_menu_link','/category/gift-sets','general'),
+('mega_menu_caption','The 4-in-1 Gift Set','general'),
+('main_menu','[{"label":"Shop","url":"/shop","mega":true},{"label":"4-in-1 Gift Sets","url":"/category/gift-sets"},{"label":"Women","url":"/category/womens-long-wallets"},{"label":"Men","url":"/category/mens-wallets"},{"label":"Our Story","url":"/about-us"},{"label":"Contact","url":"/contact"}]','general'),
 ('announcement_enabled','1','general'),
-('announcement_messages','[{"text":"Free delivery on orders over Rs. 5,000","url":"/shop"},{"text":"Cash on delivery available nationwide","url":""},{"text":"Gift packaging available on selected pieces","url":"/shop"}]','general'),
+('announcement_messages','[{"text":"New: 4-in-1 Gift Sets — the perfect present","url":"/category/gift-sets"},{"text":"Free delivery on orders over Rs. 5,000","url":"/shop"},{"text":"Cash on delivery available nationwide","url":""}]','general'),
 ('announcement_bg','#0A1426','general'),
 ('announcement_color','#E8DDCC','general'),
 ('announcement_interval','5000','general'),
@@ -169,11 +169,11 @@ INSERT INTO `site_settings` (`setting_key`,`setting_value`,`setting_group`) VALU
 ('whatsapp_message','Hello Beglet, I have a question.','general'),
 ('contact_intro','Questions about a product or an order? We usually reply within one working day.','general'),
 ('shop_heading','Shop All','general'),
-('shop_intro','Wallets, card holders and everyday accessories — designed to be carried daily and kept for years.','general'),
-('shop_seo_title','Shop Leather Wallets, Card Holders & Accessories','seo'),
+('shop_intro','Painted long wallets, mobile wallets, men\'s wallets, handle clutches and our signature 4-in-1 gift sets.','general'),
+('shop_seo_title','Shop Painted Leather Wallets & Gift Sets','seo'),
 ('shop_meta_description','Browse the full Beglet collection of leather wallets, card holders, travel wallets and accessories.','seo'),
 ('home_seo_title','','seo'),
-('home_meta_description','Beglet designs refined leather wallets, card holders and everyday carry accessories — timeless essentials built for daily use.','seo'),
+('home_meta_description','Beglet painted leather wallets, mobile wallets, handle clutches and 4-in-1 gift sets — each design carries its own artwork.','seo'),
 ('shipping_default_rate','250','shipping'),
 ('shipping_default_estimate','3–5 working days','shipping'),
 ('free_shipping_enabled','1','shipping'),
@@ -190,7 +190,7 @@ INSERT INTO `site_settings` (`setting_key`,`setting_value`,`setting_group`) VALU
 ('ga4_measurement_id','','seo'),
 ('head_scripts','','seo'),
 ('body_scripts','','seo'),
-('og_default_image','assets/img/brand/og-default.jpg','seo'),
+('og_default_image','assets/img/catalog/misc/og-gift-sets.jpg','seo'),
 ('twitter_handle','','seo'),
 ('theme_primary','#214E9B','theme'),
 ('theme_secondary','#101D35','theme'),
@@ -255,13 +255,13 @@ INSERT INTO `pages` (`title`,`slug`,`footer_group`,`content`,`sort_order`,`is_pu
 
 INSERT INTO `homepage_sections` (`section_key`,`section_type`,`label`,`is_enabled`,`sort_order`,`settings`,`draft_settings`) VALUES
 ('hero','hero','Hero carousel',1,10,'{"autoplay":"1","interval":"6500","transition":"fade","transition_speed":"1400","show_arrows":"1","show_dots":"1","ken_burns":"1"}',NULL),
-('categories','categories','Shop by category',1,20,'{"eyebrow":"The collection","title":"Shop by Category","subtitle":"Six families of everyday essentials, each designed around how you actually carry.","source":"flagged","limit":"6","layout":"mosaic"}',NULL),
-('new_arrivals','new_arrivals','New arrivals',1,30,'{"eyebrow":"Just in","title":"New Arrivals","subtitle":"The latest additions to the Beglet collection.","source":"flagged","count":"8","cta_label":"Shop new arrivals","cta_url":"/shop?sort=newest"}',NULL),
-('brand_story','brand_story','Brand story',1,40,'{"eyebrow":"Crafted to last","title":"Made with patience. Designed for years.","body":"Every Beglet piece starts with a question: how will this be used, every single day? We obsess over the small things — the depth of a card slot, the weight of a fold, the way an edge feels in your hand.\\n\\nThe result is a collection of quiet, considered essentials that become more personal the longer you carry them.","image":"assets/img/sample/story/materials.jpg","image_alt":"A fan of leather swatches in cognac, espresso, oxblood, tan, navy and black","secondary_image":"assets/img/sample/story/stitch-detail.jpg","secondary_alt":"Close-up of contrast stitching on a cognac wallet","image_position":"left","parallax":"1","button_label":"Discover our story","button_url":"/about-us","bg_color":""}',NULL),
-('best_sellers','best_sellers','Best sellers',1,50,'{"eyebrow":"Most loved","title":"Best Sellers","subtitle":"The pieces our customers return to again and again.","source":"auto","count":"8","cta_label":"Shop best sellers","cta_url":"/shop?sort=popular","bg_color":"#101D35","text_theme":"light"}',NULL),
-('featured_collection','featured_collection','Featured collection',1,60,'{"eyebrow":"Limited edit","title":"The Noir Edit","description":"Black pebbled leather finished with antique-gold stitching. A study in understatement.","source_type":"collection","collection_id":"1","image":"assets/img/sample/misc/collection-noir.jpg","image_alt":"Black leather wallets with gold stitching on a navy background","layout":"split_left","product_count":"4","button_label":"Explore The Noir Edit"}',NULL),
-('benefits','benefits','Craftsmanship & benefits',1,70,'{"eyebrow":"The Beglet standard","title":"Considered in every detail","subtitle":"","bg_color":"","items":[{"icon":"gem","title":"Selected leathers","text":"Each material is chosen for how it feels, wears and ages."},{"icon":"scissors","title":"Careful construction","text":"Precise cutting, even stitching and finished edges."},{"icon":"grid-3x3-gap","title":"Everyday function","text":"Layouts designed around how you really carry."},{"icon":"gift","title":"Gift-ready packaging","text":"Optional presentation packaging on selected pieces."},{"icon":"headset","title":"Caring support","text":"Real people on WhatsApp, phone and email."}]}',NULL),
+('featured_collection','featured_collection','4-in-1 gift set highlight',1,20,'{"eyebrow":"Our signature gift","title":"The 4-in-1 Gift Set","description":"A long wallet, two card wallets and a key chain — all carrying the same painted artwork, presented in a gift box. Seven designs to choose from.","source_type":"category","category_id":"1","collection_id":"","image":"assets/img/catalog/misc/gift-sets-banner.jpg","image_alt":"Four Beglet 4-in-1 gift boxes","layout":"banner","product_count":"4","button_label":"Shop 4-in-1 gift sets","button_url":"/category/gift-sets"}',NULL),
+('categories','categories','Shop by category',1,30,'{"eyebrow":"The collection","title":"Shop by Category","subtitle":"Gift sets, long wallets, mobile wallets, men\'s wallets and handle clutches — each with its own artwork.","source":"flagged","limit":"6","layout":"mosaic"}',NULL),
+('new_arrivals','new_arrivals','New arrivals',1,40,'{"eyebrow":"Just in","title":"New Arrivals","subtitle":"The latest designs from the Beglet studio.","source":"flagged","count":"8","cta_label":"Shop new arrivals","cta_url":"/shop?sort=newest"}',NULL),
+('brand_story','brand_story','Brand story',1,50,'{"eyebrow":"Art you can carry","title":"Every piece tells its own story.","body":"Ships under full sail, sunflowers in bloom, a stag in gold shimmer — every Beglet design starts as a picture and becomes something you carry every day.\\n\\nBecause each artwork is different, no two pieces look quite alike. Choose the one that feels like you, or the one that says the most about someone you love.","image":"assets/img/catalog/misc/brand-story.jpg","image_alt":"A Beglet gift set, sunflower clutch and violin wallet","secondary_image":"assets/img/catalog/misc/artwork-detail.jpg","secondary_alt":"Close-up of the painted toucan artwork","image_position":"left","parallax":"1","button_label":"Discover our story","button_url":"/about-us","bg_color":""}',NULL),
+('best_sellers','best_sellers','Best sellers',1,60,'{"eyebrow":"Most loved","title":"Best Sellers","subtitle":"The designs our customers return to again and again.","source":"auto","count":"8","cta_label":"Shop best sellers","cta_url":"/shop?sort=popular","bg_color":"#101D35","text_theme":"light"}',NULL),
+('benefits','benefits','Brand benefits',1,70,'{"eyebrow":"The Beglet promise","title":"Considered in every detail","subtitle":"","bg_color":"","items":[{"icon":"palette","title":"Painted artwork","text":"Every design carries its own artwork, so pieces are distinct."},{"icon":"gift","title":"Gift-ready sets","text":"4-in-1 sets arrive in a presentation box, ready to give."},{"icon":"grid-3x3-gap","title":"Everyday function","text":"Card slots, note sections and secure closures."},{"icon":"cash-coin","title":"Cash on delivery","text":"Pay when your order arrives, across Pakistan."},{"icon":"headset","title":"Caring support","text":"Real people on WhatsApp, phone and email."}]}',NULL),
 ('testimonials','testimonials','Testimonials',1,80,'{"eyebrow":"Kind words","title":"From our customers","show_rating":"1","limit":"6"}',NULL),
-('newsletter','newsletter','Newsletter',1,90,'{"title":"Join the Beglet circle","text":"New collections, care guides and private offers — never more than twice a month.","consent_text":"I agree to receive marketing emails from Beglet. I can unsubscribe at any time.","button_label":"Subscribe","image":"assets/img/sample/misc/leather-texture.jpg"}',NULL);
+('newsletter','newsletter','Newsletter',1,90,'{"title":"Join the Beglet circle","text":"Be first to see new designs and gift sets — never more than twice a month.","consent_text":"I agree to receive marketing emails from Beglet. I can unsubscribe at any time.","button_label":"Subscribe","image":""}',NULL);
 
 SET FOREIGN_KEY_CHECKS = 1;

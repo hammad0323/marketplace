@@ -133,6 +133,9 @@ img { max-width: 100%; height: auto; }
 .site-header--overlay.is-scrolled { background: var(--bg-header-bg); }
 .site-header--overlay.is-scrolled::before { opacity: 0; }
 .site-header.is-hidden { transform: translateY(-100%); }
+.site-header--overlay.on-light:not(.is-scrolled) { --bg-header-text: var(--bg-secondary); }
+.site-header--overlay.on-light:not(.is-scrolled)::before { opacity: 0; }
+.site-header--overlay .main-nav__link, .site-header--overlay .icon-btn, .site-header--overlay .brand { transition: color .6s var(--ease); }
 .has-hero .announcement + .site-header--overlay { top: 38px; }
 .has-hero .announcement + .site-header--overlay.is-scrolled { top: 0; }
 .brand { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1; color: var(--bg-header-text); position: relative; z-index: 1; }
@@ -229,7 +232,7 @@ img { max-width: 100%; height: auto; }
 .hero--slide .hero__slide { flex: 0 0 100%; }
 .hero__media { position: absolute; inset: -6% 0; overflow: hidden; }
 .hero__media img { width: 100%; height: 100%; object-fit: var(--bg-size); object-position: var(--bg-pos); transform: scale(1.04); transition: transform 7s linear; will-change: transform; }
-.hero--kenburns .hero__slide.is-active .hero__media img { transform: scale(1.12); }
+.hero--kenburns .hero__slide.is-active .hero__media img { transform: scale(1.07); }
 .hero__overlay { position: absolute; inset: 0; background: var(--overlay); opacity: var(--overlay-opacity); }
 .hero__overlay::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10,20,38,.55) 0%, rgba(10,20,38,0) 65%); }
 .align-right .hero__overlay::after { background: linear-gradient(270deg, rgba(10,20,38,.55) 0%, rgba(10,20,38,0) 65%); }
@@ -287,6 +290,13 @@ img { max-width: 100%; height: auto; }
 .cat-grid--mosaic.cat-grid--n6 .cat-tile:nth-child(4) { grid-column: span 3; }
 .cat-grid--mosaic.cat-grid--n6 .cat-tile:nth-child(5) { grid-column: span 4; }
 .cat-grid--mosaic.cat-grid--n6 .cat-tile:nth-child(6) { grid-column: span 12; height: clamp(220px, 22vw, 320px); }
+.cat-grid--mosaic.cat-grid--n5 { grid-template-columns: repeat(12, 1fr); grid-auto-rows: clamp(240px, 25vw, 360px); }
+.cat-grid--mosaic.cat-grid--n5 .cat-tile:nth-child(1) { grid-column: span 5; grid-row: span 2; }
+.cat-grid--mosaic.cat-grid--n5 .cat-tile:nth-child(2) { grid-column: span 4; }
+.cat-grid--mosaic.cat-grid--n5 .cat-tile:nth-child(3) { grid-column: span 3; }
+.cat-grid--mosaic.cat-grid--n5 .cat-tile:nth-child(4) { grid-column: span 3; }
+.cat-grid--mosaic.cat-grid--n5 .cat-tile:nth-child(5) { grid-column: span 4; }
+.cat-grid--mosaic .cat-tile { min-height: 0; }
 .cat-tile { position: relative; display: block; overflow: hidden; border-radius: var(--radius); color: #fff; min-height: 300px; background: var(--bg-secondary); }
 .cat-grid--mosaic .cat-tile { min-height: 0; }
 .cat-tile__img { position: absolute; inset: 0; }
@@ -764,6 +774,9 @@ img { max-width: 100%; height: auto; }
   .cat-grid--mosaic.cat-grid--n6 { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 260px; }
   .cat-grid--mosaic.cat-grid--n6 .cat-tile:nth-child(n) { grid-column: span 1; grid-row: span 1; height: auto; }
   .cat-grid--mosaic.cat-grid--n6 .cat-tile:nth-child(1), .cat-grid--mosaic.cat-grid--n6 .cat-tile:nth-child(6) { grid-column: span 2; }
+  .cat-grid--mosaic.cat-grid--n5 { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 260px; }
+  .cat-grid--mosaic.cat-grid--n5 .cat-tile:nth-child(n) { grid-column: span 1; grid-row: span 1; }
+  .cat-grid--mosaic.cat-grid--n5 .cat-tile:nth-child(1) { grid-column: span 2; }
   .checkout__summary { order: -1; }
   .stat-row { grid-template-columns: 1fr; }
   .account-nav { grid-auto-flow: column; overflow-x: auto; }
@@ -801,7 +814,8 @@ img { max-width: 100%; height: auto; }
   .cart-line__total { grid-column: 2; }
   .spec-list { grid-template-columns: 1fr; }
   .order-steps li { font-size: .6rem; letter-spacing: .04em; }
-  .cat-grid, .cat-grid--mosaic.cat-grid--n6 { grid-template-columns: 1fr; }
+  .cat-grid, .cat-grid--mosaic.cat-grid--n6, .cat-grid--mosaic.cat-grid--n5 { grid-template-columns: 1fr; }
+  .cat-grid--mosaic.cat-grid--n5 .cat-tile:nth-child(1) { grid-column: span 1; }
   .cat-grid--mosaic.cat-grid--n6 .cat-tile:nth-child(n) { grid-column: span 1; }
   .buybox__actions { flex-wrap: wrap; }
 }

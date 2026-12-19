@@ -38,7 +38,7 @@ function ins(string $table, array $rows): string
     $sql = "INSERT INTO `$table` (`" . implode('`,`', $cols) . "`) VALUES\n";
     $vals = [];
     foreach ($rows as $r) {
-        $vals[] = '(' . implode(',', array_map('q', array_values($r))) . ')';
+        $vals[] = '(' . implode(',', array_map(fn($c) => q($r[$c] ?? null), $cols)) . ')';
     }
     return $sql . implode(",\n", $vals) . ";\n\n";
 }
@@ -85,9 +85,9 @@ $seed .= ins('admins', [['id' => 1, 'role_id' => 1, 'name' => 'Store Owner', 'em
 $care = "<p>Wipe clean with a soft, dry cloth. Keep away from prolonged moisture, direct sunlight and heat. Condition occasionally with a leather care product suited to the finish, testing on a hidden area first.</p>";
 $settings = [
     // general
-    ['site_name', 'Beglet', 'general'], ['brand_name', 'Beglet', 'general'], ['site_tagline', 'Crafted Leather', 'general'],
-    ['browser_title', 'Beglet — Premium Crafted Leather Wallets & Accessories', 'general'],
-    ['seo_default_description', 'Beglet designs refined leather wallets, card holders and everyday carry accessories — timeless essentials built for daily use.', 'seo'],
+    ['site_name', 'Beglet', 'general'], ['brand_name', 'Beglet', 'general'], ['site_tagline', 'Painted Leather', 'general'],
+    ['browser_title', 'Beglet — Painted Leather Wallets & 4-in-1 Gift Sets', 'general'],
+    ['seo_default_description', 'Beglet painted leather wallets, mobile wallets, handle clutches and 4-in-1 gift sets — each design carries its own artwork.', 'seo'],
     ['contact_phone', '+92 300 0000000', 'general'], ['whatsapp_number', '923000000000', 'general'], ['support_email', 'care@example.com', 'general'],
     ['notification_email', 'orders@example.com', 'general'], ['business_address', "Studio address\nCity, Pakistan", 'general'], ['business_hours', 'Mon–Sat, 10:00–19:00', 'general'],
     ['social_instagram', 'https://www.instagram.com/', 'general'], ['social_facebook', 'https://www.facebook.com/', 'general'], ['social_tiktok', '', 'general'],
@@ -96,31 +96,31 @@ $settings = [
     ['timezone', 'Asia/Karachi', 'general'], ['date_format', 'd M Y', 'general'], ['time_format', 'h:i A', 'general'], ['default_language', 'en', 'general'],
     ['maintenance_mode', '0', 'general'], ['maintenance_message', 'We are refining a few details. Please check back shortly.', 'general'],
     ['logo_path', '', 'general'], ['favicon_path', 'assets/img/brand/favicon.svg', 'general'],
-    ['footer_about', 'Refined leather essentials designed for everyday carry — considered details, enduring style.', 'general'],
+    ['footer_about', 'Painted leather wallets, clutches and 4-in-1 gift sets — art you can carry every day.', 'general'],
     ['copyright_text', 'Beglet. All rights reserved.', 'general'], ['store_country', 'Pakistan', 'general'], ['order_prefix', 'BG', 'general'],
     ['products_per_page', '12', 'general'], ['wishlist_enabled', '1', 'general'], ['reviews_enabled', '1', 'general'], ['recently_viewed_enabled', '1', 'general'],
     ['email_enabled', '1', 'general'], ['email_status_updates', '1', 'general'], ['newsletter_welcome_email', '1', 'general'], ['low_stock_email', '1', 'general'],
     ['checkout_require_terms', '1', 'general'], ['unpaid_order_timeout_hours', '2', 'general'], ['show_sample_content', '1', 'general'],
-    ['popular_searches', 'bifold, card holder, travel, key fob', 'general'],
-    ['mega_menu_image', 'assets/img/sample/misc/mega-menu.jpg', 'general'], ['mega_menu_link', '/shop', 'general'], ['mega_menu_caption', 'Shop the collection', 'general'],
-    ['main_menu', [['label' => 'Shop', 'url' => '/shop', 'mega' => true], ['label' => 'New Arrivals', 'url' => '/shop?sort=newest'], ['label' => 'The Noir Edit', 'url' => '/collection/the-noir-edit'], ['label' => 'Our Story', 'url' => '/about-us'], ['label' => 'Contact', 'url' => '/contact']], 'general'],
+    ['popular_searches', 'gift set, long wallet, mobile wallet, sunflower', 'general'],
+    ['mega_menu_image', 'assets/img/catalog/misc/mega-menu.jpg', 'general'], ['mega_menu_link', '/category/gift-sets', 'general'], ['mega_menu_caption', 'The 4-in-1 Gift Set', 'general'],
+    ['main_menu', [['label' => 'Shop', 'url' => '/shop', 'mega' => true], ['label' => '4-in-1 Gift Sets', 'url' => '/category/gift-sets'], ['label' => 'Women', 'url' => '/category/womens-long-wallets'], ['label' => 'Men', 'url' => '/category/mens-wallets'], ['label' => 'Our Story', 'url' => '/about-us'], ['label' => 'Contact', 'url' => '/contact']], 'general'],
     ['announcement_enabled', '1', 'general'],
-    ['announcement_messages', [['text' => 'Free delivery on orders over Rs. 5,000', 'url' => '/shop'], ['text' => 'Cash on delivery available nationwide', 'url' => ''], ['text' => 'Gift packaging available on selected pieces', 'url' => '/shop']], 'general'],
+    ['announcement_messages', [['text' => 'New: 4-in-1 Gift Sets — the perfect present', 'url' => '/category/gift-sets'], ['text' => 'Free delivery on orders over Rs. 5,000', 'url' => '/shop'], ['text' => 'Cash on delivery available nationwide', 'url' => '']], 'general'],
     ['announcement_bg', '#0A1426', 'general'], ['announcement_color', '#E8DDCC', 'general'], ['announcement_interval', '5000', 'general'],
     ['pdp_delivery_text', 'Dispatched within 1–2 working days', 'general'], ['pdp_returns_text', 'Easy returns — see our returns policy', 'general'],
     ['pdp_shipping_returns', "We deliver across Pakistan. Delivery charges and estimated delivery times are shown at checkout before you place your order.\n\nIf something is not right, you can request a return in line with our Returns Policy. Items should be unused and in their original packaging.", 'general'],
     ['whatsapp_float', '1', 'general'], ['whatsapp_message', 'Hello Beglet, I have a question.', 'general'],
     ['contact_intro', 'Questions about a product or an order? We usually reply within one working day.', 'general'],
-    ['shop_heading', 'Shop All', 'general'], ['shop_intro', 'Wallets, card holders and everyday accessories — designed to be carried daily and kept for years.', 'general'],
-    ['shop_seo_title', 'Shop Leather Wallets, Card Holders & Accessories', 'seo'], ['shop_meta_description', 'Browse the full Beglet collection of leather wallets, card holders, travel wallets and accessories.', 'seo'],
-    ['home_seo_title', '', 'seo'], ['home_meta_description', 'Beglet designs refined leather wallets, card holders and everyday carry accessories — timeless essentials built for daily use.', 'seo'],
+    ['shop_heading', 'Shop All', 'general'], ['shop_intro', 'Painted long wallets, mobile wallets, men\'s wallets, handle clutches and our signature 4-in-1 gift sets.', 'general'],
+    ['shop_seo_title', 'Shop Painted Leather Wallets & Gift Sets', 'seo'], ['shop_meta_description', 'Browse the full Beglet collection of leather wallets, card holders, travel wallets and accessories.', 'seo'],
+    ['home_seo_title', '', 'seo'], ['home_meta_description', 'Beglet painted leather wallets, mobile wallets, handle clutches and 4-in-1 gift sets — each design carries its own artwork.', 'seo'],
     // shipping
     ['shipping_default_rate', '250', 'shipping'], ['shipping_default_estimate', '3–5 working days', 'shipping'], ['free_shipping_enabled', '1', 'shipping'],
     ['free_shipping_threshold', '5000', 'shipping'], ['minimum_order_amount', '0', 'shipping'], ['express_enabled', '1', 'shipping'], ['checkout_regions', '', 'shipping'],
     // seo
     ['seo_title_template', '{title} | {site}', 'seo'], ['seo_indexing_enabled', '1', 'seo'], ['robots_txt', '', 'seo'], ['ads_txt', '', 'seo'],
     ['google_site_verification', '', 'seo'], ['bing_site_verification', '', 'seo'], ['ga4_measurement_id', '', 'seo'], ['head_scripts', '', 'seo'], ['body_scripts', '', 'seo'],
-    ['og_default_image', 'assets/img/brand/og-default.jpg', 'seo'], ['twitter_handle', '', 'seo'],
+    ['og_default_image', 'assets/img/catalog/misc/og-gift-sets.jpg', 'seo'], ['twitter_handle', '', 'seo'],
 ];
 $theme = [
     'theme_primary' => '#214E9B', 'theme_secondary' => '#101D35', 'theme_dark' => '#0A1426', 'theme_ivory' => '#F7F5F0', 'theme_beige' => '#E8DDCC',
@@ -176,153 +176,123 @@ $seed .= ins('pages', array_map(fn($p, $i) => ['title' => $p[0], 'slug' => $p[1]
 // Homepage sections
 $sections = [
     ['hero', 'hero', 'Hero carousel', ['autoplay' => '1', 'interval' => '6500', 'transition' => 'fade', 'transition_speed' => '1400', 'show_arrows' => '1', 'show_dots' => '1', 'ken_burns' => '1']],
-    ['categories', 'categories', 'Shop by category', ['eyebrow' => 'The collection', 'title' => 'Shop by Category', 'subtitle' => 'Six families of everyday essentials, each designed around how you actually carry.', 'source' => 'flagged', 'limit' => '6', 'layout' => 'mosaic']],
-    ['new_arrivals', 'new_arrivals', 'New arrivals', ['eyebrow' => 'Just in', 'title' => 'New Arrivals', 'subtitle' => 'The latest additions to the Beglet collection.', 'source' => 'flagged', 'count' => '8', 'cta_label' => 'Shop new arrivals', 'cta_url' => '/shop?sort=newest']],
-    ['brand_story', 'brand_story', 'Brand story', ['eyebrow' => 'Crafted to last', 'title' => 'Made with patience. Designed for years.', 'body' => "Every Beglet piece starts with a question: how will this be used, every single day? We obsess over the small things — the depth of a card slot, the weight of a fold, the way an edge feels in your hand.\n\nThe result is a collection of quiet, considered essentials that become more personal the longer you carry them.", 'image' => 'assets/img/sample/story/materials.jpg', 'image_alt' => 'A fan of leather swatches in cognac, espresso, oxblood, tan, navy and black', 'secondary_image' => 'assets/img/sample/story/stitch-detail.jpg', 'secondary_alt' => 'Close-up of contrast stitching on a cognac wallet', 'image_position' => 'left', 'parallax' => '1', 'button_label' => 'Discover our story', 'button_url' => '/about-us', 'bg_color' => '']],
-    ['best_sellers', 'best_sellers', 'Best sellers', ['eyebrow' => 'Most loved', 'title' => 'Best Sellers', 'subtitle' => 'The pieces our customers return to again and again.', 'source' => 'auto', 'count' => '8', 'cta_label' => 'Shop best sellers', 'cta_url' => '/shop?sort=popular', 'bg_color' => '#101D35', 'text_theme' => 'light']],
-    ['featured_collection', 'featured_collection', 'Featured collection', ['eyebrow' => 'Limited edit', 'title' => 'The Noir Edit', 'description' => 'Black pebbled leather finished with antique-gold stitching. A study in understatement.', 'source_type' => 'collection', 'collection_id' => '1', 'image' => 'assets/img/sample/misc/collection-noir.jpg', 'image_alt' => 'Black leather wallets with gold stitching on a navy background', 'layout' => 'split_left', 'product_count' => '4', 'button_label' => 'Explore The Noir Edit']],
-    ['benefits', 'benefits', 'Craftsmanship & benefits', ['eyebrow' => 'The Beglet standard', 'title' => 'Considered in every detail', 'subtitle' => '', 'bg_color' => '', 'items' => [
-        ['icon' => 'gem', 'title' => 'Selected leathers', 'text' => 'Each material is chosen for how it feels, wears and ages.'],
-        ['icon' => 'scissors', 'title' => 'Careful construction', 'text' => 'Precise cutting, even stitching and finished edges.'],
-        ['icon' => 'grid-3x3-gap', 'title' => 'Everyday function', 'text' => 'Layouts designed around how you really carry.'],
-        ['icon' => 'gift', 'title' => 'Gift-ready packaging', 'text' => 'Optional presentation packaging on selected pieces.'],
+    ['featured_collection', 'featured_collection', '4-in-1 gift set highlight', ['eyebrow' => 'Our signature gift', 'title' => 'The 4-in-1 Gift Set', 'description' => 'A long wallet, two card wallets and a key chain — all carrying the same painted artwork, presented in a gift box. Seven designs to choose from.', 'source_type' => 'category', 'category_id' => '1', 'collection_id' => '', 'image' => 'assets/img/catalog/misc/gift-sets-banner.jpg', 'image_alt' => 'Four Beglet 4-in-1 gift boxes', 'layout' => 'banner', 'product_count' => '4', 'button_label' => 'Shop 4-in-1 gift sets', 'button_url' => '/category/gift-sets']],
+    ['categories', 'categories', 'Shop by category', ['eyebrow' => 'The collection', 'title' => 'Shop by Category', 'subtitle' => 'Gift sets, long wallets, mobile wallets, men\'s wallets and handle clutches — each with its own artwork.', 'source' => 'flagged', 'limit' => '6', 'layout' => 'mosaic']],
+    ['new_arrivals', 'new_arrivals', 'New arrivals', ['eyebrow' => 'Just in', 'title' => 'New Arrivals', 'subtitle' => 'The latest designs from the Beglet studio.', 'source' => 'flagged', 'count' => '8', 'cta_label' => 'Shop new arrivals', 'cta_url' => '/shop?sort=newest']],
+    ['brand_story', 'brand_story', 'Brand story', ['eyebrow' => 'Art you can carry', 'title' => 'Every piece tells its own story.', 'body' => "Ships under full sail, sunflowers in bloom, a stag in gold shimmer — every Beglet design starts as a picture and becomes something you carry every day.\n\nBecause each artwork is different, no two pieces look quite alike. Choose the one that feels like you, or the one that says the most about someone you love.", 'image' => 'assets/img/catalog/misc/brand-story.jpg', 'image_alt' => 'A Beglet gift set, sunflower clutch and violin wallet', 'secondary_image' => 'assets/img/catalog/misc/artwork-detail.jpg', 'secondary_alt' => 'Close-up of the painted toucan artwork', 'image_position' => 'left', 'parallax' => '1', 'button_label' => 'Discover our story', 'button_url' => '/about-us', 'bg_color' => '']],
+    ['best_sellers', 'best_sellers', 'Best sellers', ['eyebrow' => 'Most loved', 'title' => 'Best Sellers', 'subtitle' => 'The designs our customers return to again and again.', 'source' => 'auto', 'count' => '8', 'cta_label' => 'Shop best sellers', 'cta_url' => '/shop?sort=popular', 'bg_color' => '#101D35', 'text_theme' => 'light']],
+    ['benefits', 'benefits', 'Brand benefits', ['eyebrow' => 'The Beglet promise', 'title' => 'Considered in every detail', 'subtitle' => '', 'bg_color' => '', 'items' => [
+        ['icon' => 'palette', 'title' => 'Painted artwork', 'text' => 'Every design carries its own artwork, so pieces are distinct.'],
+        ['icon' => 'gift', 'title' => 'Gift-ready sets', 'text' => '4-in-1 sets arrive in a presentation box, ready to give.'],
+        ['icon' => 'grid-3x3-gap', 'title' => 'Everyday function', 'text' => 'Card slots, note sections and secure closures.'],
+        ['icon' => 'cash-coin', 'title' => 'Cash on delivery', 'text' => 'Pay when your order arrives, across Pakistan.'],
         ['icon' => 'headset', 'title' => 'Caring support', 'text' => 'Real people on WhatsApp, phone and email.'],
     ]]],
     ['testimonials', 'testimonials', 'Testimonials', ['eyebrow' => 'Kind words', 'title' => 'From our customers', 'show_rating' => '1', 'limit' => '6']],
-    ['newsletter', 'newsletter', 'Newsletter', ['title' => 'Join the Beglet circle', 'text' => 'New collections, care guides and private offers — never more than twice a month.', 'consent_text' => 'I agree to receive marketing emails from Beglet. I can unsubscribe at any time.', 'button_label' => 'Subscribe', 'image' => 'assets/img/sample/misc/leather-texture.jpg']],
+    ['newsletter', 'newsletter', 'Newsletter', ['title' => 'Join the Beglet circle', 'text' => 'Be first to see new designs and gift sets — never more than twice a month.', 'consent_text' => 'I agree to receive marketing emails from Beglet. I can unsubscribe at any time.', 'button_label' => 'Subscribe', 'image' => '']],
 ];
 $seed .= ins('homepage_sections', array_map(fn($s, $i) => ['section_key' => $s[0], 'section_type' => $s[1], 'label' => $s[2], 'is_enabled' => 1, 'sort_order' => ($i + 1) * 10, 'settings' => json_encode($s[3], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'draft_settings' => null], $sections, array_keys($sections)));
 $seed .= "SET FOREIGN_KEY_CHECKS = 1;\n";
 
-// =========================================================== SAMPLE DATA
-$catalogue = require __DIR__ . '/sample-catalogue.php';
-$sample = "-- Beglet demo catalogue (generated by tools/build-sample-data.php)\n-- Images are procedurally rendered placeholders in assets/img/sample — replace with real photography.\nSET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS = 0;\n\n";
-$cats = [
-    [1, null, 'Bifold Wallets', 'bifold-wallets', 'The timeless fold — card slots, note compartments and a slim profile.', 1],
-    [2, null, 'Minimalist Wallets', 'minimalist-wallets', 'Slim designs for those who carry only what matters.', 2],
-    [3, null, 'Card Holders', 'card-holders', 'Compact holders for cards and folded notes.', 3],
-    [4, null, 'Long Wallets', 'long-wallets', 'Generous long wallets that keep notes flat and cards organised.', 4],
-    [5, null, 'Travel Wallets', 'travel-wallets', 'Passport covers and organisers for the journey.', 5],
-    [6, null, 'Leather Accessories', 'leather-accessories', 'Key holders, pouches and finishing touches.', 6],
-    [7, 1, 'Classic Bifold', 'classic-bifold', 'Traditional bifolds with multiple card slots.', 1],
-    [8, 1, 'Coin Pocket Bifold', 'coin-pocket-bifold', 'Bifolds with a dedicated coin pocket.', 2],
-    [9, 2, 'Slim Wallets', 'slim-wallets', 'Ultra-thin wallets for the front pocket.', 1],
-    [10, 6, 'Key Holders', 'key-holders', 'Leather key fobs and organisers.', 1],
-    [11, 6, 'Pouches', 'pouches', 'Coin and earphone pouches.', 2],
-];
+// =========================================================== CATALOGUE DATA
+$data = require __DIR__ . '/catalogue.php';
+$sample = "-- Beglet catalogue (generated by tools/build-sample-data.php from tools/catalogue.php)\n-- Product photos processed by tools/process-product-photos.py. Prices are placeholders.\nSET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS = 0;\n\n";
 $catRows = [];
 $catId = [];
-foreach ($cats as [$id, $parent, $name, $slug, $short, $sort]) {
-    $catId[$slug] = $id;
-    $top = $parent === null;
+foreach ($data['categories'] as $i => $c) {
+    $id = $i + 1;
+    $catId[$c['slug']] = $id;
     $catRows[] = [
-        'id' => $id, 'parent_id' => $parent, 'name' => $name, 'slug' => $slug, 'short_description' => $short,
-        'description' => '<p>' . $short . ' Explore the ' . strtolower($name) . ' collection from Beglet — designed for everyday carry with considered details.</p>',
-        'image' => $top ? "assets/img/sample/categories/$slug.jpg" : null,
-        'banner_image' => $top ? "assets/img/sample/categories/$slug-banner.jpg" : null,
-        'image_alt' => $name, 'seo_title' => $name . ' — Leather ' . ($top ? 'Collection' : 'Wallets'), 'meta_description' => $short,
-        'sort_order' => $sort, 'is_active' => 1, 'show_on_home' => $top ? 1 : 0,
+        'id' => $id, 'parent_id' => null, 'name' => $c['name'], 'slug' => $c['slug'], 'short_description' => $c['short'],
+        'description' => '<p>' . $c['short'] . ' Every Beglet piece carries its own painted artwork, so each design is distinct.</p>',
+        'image' => "assets/img/catalog/categories/{$c['slug']}.jpg", 'banner_image' => "assets/img/catalog/categories/{$c['slug']}-banner.jpg",
+        'image_alt' => $c['name'] . ' by Beglet', 'seo_title' => $c['name'] . ' — Painted Leather', 'meta_description' => $c['short'],
+        'sort_order' => $i + 1, 'is_active' => 1, 'show_on_home' => 1,
     ];
 }
 $sample .= ins('categories', $catRows);
 
-$prodRows = $imgRows = $varRows = $valRows = $invRows = $movRows = [];
+$types = array_column($data['categories'], 'type', 'slug');
+$prodRows = $imgRows = $invRows = $movRows = [];
 $imgId = 1;
-$varId = 1;
-$ago = 0;
-foreach ($catalogue as $i => $p) {
+$prefix = ['gift-sets' => 'GS', 'womens-long-wallets' => 'WL', 'mobile-wallets' => 'MW', 'mens-wallets' => 'MN', 'handle-clutches' => 'HC'];
+$counter = [];
+$views = ['front view', 'second view', 'artwork close-up'];
+foreach ($data['products'] as $i => $p) {
     $pid = $i + 1;
-    $catSlug = $p['cat'];
-    $desc = '<p>' . $p['short'] . '</p><p>Designed by Beglet for daily use, the ' . $p['name'] . ' pairs a clean silhouette with a practical interior. Edges are finished for a refined feel and the stitching is kept tight and even for durability.</p><ul><li>Material: ' . $p['material'] . '</li><li>Finish: ' . $p['finish'] . '</li><li>Dimensions: approx. ' . $p['l'] . ' × ' . $p['w'] . ' mm</li></ul>';
+    $counter[$p['cat']] = ($counter[$p['cat']] ?? 0) + 1;
+    $sku = 'BG-' . $prefix[$p['cat']] . '-' . str_pad((string) $counter[$p['cat']], 3, '0', STR_PAD_LEFT);
+    $isSet = $p['cat'] === 'gift-sets';
+    $desc = '<p>' . $p['short'] . '</p>'
+        . ($isSet
+            ? '<p>Each 4-in-1 set includes a long wallet, two card wallets and a key chain, all carrying the same artwork and arranged in a presentation box — ready to give.</p><ul><li>Long wallet</li><li>2 card wallets</li><li>Key chain</li><li>Presentation gift box</li></ul>'
+            : '<p>The artwork is unique to this design, so no two Beglet pieces look quite alike.</p>');
     $prodRows[] = [
-        'id' => $pid, 'category_id' => $catId[$catSlug], 'subcategory_id' => $p['sub'] ? $catId[$p['sub']] : null,
-        'name' => $p['name'], 'slug' => $p['slug'], 'sku' => $p['sku'], 'short_description' => $p['short'], 'description' => $desc,
-        'regular_price' => $p['price'], 'sale_price' => $p['sale'], 'cost_price' => round($p['price'] * 0.42),
-        'track_stock' => 1, 'stock_status' => 'in_stock', 'low_stock_threshold' => 5,
+        'id' => $pid, 'category_id' => $catId[$p['cat']], 'subcategory_id' => null,
+        'name' => $p['name'], 'slug' => $p['slug'], 'sku' => $sku, 'short_description' => $p['short'], 'description' => $desc,
+        'regular_price' => $p['price'], 'sale_price' => null, 'cost_price' => null,
+        'track_stock' => 1, 'stock_status' => 'in_stock', 'low_stock_threshold' => 2,
         'is_featured' => in_array('featured', $p['flags'], true) ? 1 : 0, 'is_new_arrival' => in_array('new', $p['flags'], true) ? 1 : 0, 'is_best_seller' => in_array('best', $p['flags'], true) ? 1 : 0,
-        'wallet_type' => $p['type'], 'material' => $p['material'], 'finish' => $p['finish'], 'care_instructions' => $care,
-        'weight_grams' => $p['g'], 'length_mm' => $p['l'], 'width_mm' => $p['w'], 'height_mm' => $p['h'],
-        'gift_wrap_available' => $p['gift'][0], 'gift_wrap_price' => $p['gift'][1], 'status' => 'published',
-        'seo_title' => null, 'meta_description' => null, 'published_at' => date('Y-m-d H:i:s', strtotime('2026-09-01') + $i * 86400),
-        'created_at' => date('Y-m-d H:i:s', strtotime('2026-09-01') + $i * 86400),
+        'wallet_type' => $types[$p['cat']], 'material' => 'Leather', 'finish' => 'Painted artwork', 'care_instructions' => $care,
+        'weight_grams' => null, 'length_mm' => null, 'width_mm' => null, 'height_mm' => null,
+        'gift_wrap_available' => $isSet ? 0 : 1, 'gift_wrap_price' => $isSet ? 0 : 300, 'status' => 'published',
+        'seo_title' => null, 'meta_description' => null, 'published_at' => date('Y-m-d H:i:s', strtotime('2026-12-01') + $i * 3600),
+        'created_at' => date('Y-m-d H:i:s', strtotime('2026-12-01') + $i * 3600),
     ];
-    // images: main colour gets 3 images, second colour 1 image
-    $firstColourImageIds = [];
-    foreach ([1, 2, 3] as $n) {
-        $imgRows[] = ['id' => $imgId, 'product_id' => $pid, 'file_path' => "assets/img/sample/products/{$p['slug']}-$n.jpg", 'alt_text' => $p['name'] . ' in ' . strtolower($p['colors'][0]['name']) . ' — ' . ['', 'front view', 'angled view', 'stitching detail'][$n], 'caption' => null, 'is_main' => $n === 1 ? 1 : 0, 'sort_order' => $n];
-        $firstColourImageIds[] = $imgId++;
+    $count = count($p['photos']) + (count($p['photos']) === 1 ? 2 : 1);
+    for ($n = 1; $n <= $count; $n++) {
+        $view = $n === $count ? $views[2] : ($n === 1 ? $views[0] : $views[1]);
+        $imgRows[] = ['id' => $imgId++, 'product_id' => $pid, 'file_path' => "assets/img/catalog/products/{$p['slug']}-$n.jpg", 'alt_text' => $p['name'] . ' — ' . $view, 'caption' => null, 'is_main' => $n === 1 ? 1 : 0, 'sort_order' => $n];
     }
-    $colourImage = [0 => $firstColourImageIds[0]];
-    if (isset($p['colors'][1])) {
-        $c = $p['colors'][1];
-        $imgRows[] = ['id' => $imgId, 'product_id' => $pid, 'file_path' => "assets/img/sample/products/{$p['slug']}-{$c['key']}-1.jpg", 'alt_text' => $p['name'] . ' in ' . strtolower($c['name']), 'caption' => null, 'is_main' => 0, 'sort_order' => 4];
-        $colourImage[1] = $imgId++;
-    }
-    foreach ($p['colors'] as $ci => $c) {
-        $varRows[] = ['id' => $varId, 'product_id' => $pid, 'sku' => $p['sku'] . '-' . strtoupper(substr($c['key'], 0, 3)), 'label' => $c['name'], 'color_name' => $c['name'], 'color_hex' => $c['hex'], 'price_override' => null, 'sale_override' => null, 'image_id' => $colourImage[$ci] ?? null, 'sort_order' => $ci, 'is_active' => 1];
-        $valRows[] = ['variant_id' => $varId, 'attribute_name' => 'Colour', 'attribute_value' => $c['name']];
-        $qty = $p['stock'][$ci] ?? 10;
-        $invRows[] = ['product_id' => $pid, 'variant_id' => $varId, 'quantity' => $qty];
-        $movRows[] = ['product_id' => $pid, 'variant_id' => $varId, 'change_qty' => $qty, 'balance' => $qty, 'reason' => 'initial', 'note' => 'Sample data'];
-        $varId++;
-    }
+    $qty = $isSet ? 6 : 4;
+    $invRows[] = ['product_id' => $pid, 'variant_id' => null, 'quantity' => $qty];
+    $movRows[] = ['product_id' => $pid, 'variant_id' => null, 'change_qty' => $qty, 'balance' => $qty, 'reason' => 'initial', 'note' => 'Opening stock (placeholder)'];
 }
 $sample .= ins('products', $prodRows);
 $sample .= ins('product_images', $imgRows);
-$sample .= ins('product_variants', $varRows);
-$sample .= ins('product_variant_values', $valRows);
 $sample .= ins('product_inventory', $invRows);
 $sample .= ins('inventory_movements', $movRows);
 
-$slugToId = [];
-foreach ($catalogue as $i => $p) {
-    $slugToId[$p['slug']] = $i + 1;
+// Related: same category; cross-sell: gift sets for wallets, a wallet for gift sets.
+$byCat = [];
+foreach ($data['products'] as $i => $p) {
+    $byCat[$p['cat']][] = $i + 1;
 }
 $rel = [];
-$relations = [
-    'heritage-bifold-wallet' => ['related' => ['signature-coin-bifold', 'executive-bifold-wallet', 'midnight-noir-bifold'], 'cross_sell' => ['loop-key-fob', 'atelier-card-holder'], 'upsell' => ['continental-zip-wallet']],
-    'slimline-minimalist-wallet' => ['related' => ['front-pocket-minimal-wallet', 'atelier-card-holder'], 'cross_sell' => ['loop-key-fob'], 'upsell' => ['heritage-bifold-wallet']],
-    'atelier-card-holder' => ['related' => ['quick-draw-card-sleeve', 'noir-card-case'], 'cross_sell' => ['ridge-key-organizer', 'cove-coin-pouch'], 'upsell' => ['slimline-minimalist-wallet']],
-    'voyager-passport-cover' => ['related' => ['nomad-travel-organizer'], 'cross_sell' => ['atelier-card-holder', 'loop-key-fob'], 'upsell' => ['nomad-travel-organizer']],
-    'continental-zip-wallet' => ['related' => ['classic-long-wallet'], 'cross_sell' => ['cove-coin-pouch'], 'upsell' => []],
-    'midnight-noir-bifold' => ['related' => ['noir-card-case', 'heritage-bifold-wallet'], 'cross_sell' => ['noir-card-case'], 'upsell' => []],
-];
-foreach ($relations as $src => $types) {
-    foreach ($types as $type => $targets) {
-        foreach ($targets as $k => $t) {
-            $rel[] = ['product_id' => $slugToId[$src], 'related_id' => $slugToId[$t], 'relation_type' => $type, 'sort_order' => $k];
-        }
+foreach ($data['products'] as $i => $p) {
+    $pid = $i + 1;
+    foreach (array_slice(array_values(array_diff($byCat[$p['cat']], [$pid])), 0, 4) as $k => $r) {
+        $rel[] = ['product_id' => $pid, 'related_id' => $r, 'relation_type' => 'related', 'sort_order' => $k];
+    }
+    $cross = $p['cat'] === 'gift-sets' ? array_slice($byCat['mens-wallets'], 0, 2) : array_slice($byCat['gift-sets'], 0, 2);
+    foreach ($cross as $k => $r) {
+        $rel[] = ['product_id' => $pid, 'related_id' => $r, 'relation_type' => 'cross_sell', 'sort_order' => $k];
     }
 }
 $sample .= ins('product_relations', $rel);
 
 $sample .= ins('collections', [
-    ['id' => 1, 'name' => 'The Noir Edit', 'slug' => 'the-noir-edit', 'description' => 'Black pebbled leather finished with antique-gold stitching. A study in understatement.', 'image' => 'assets/img/sample/misc/collection-noir.jpg', 'image_alt' => 'The Noir Edit', 'seo_title' => 'The Noir Edit — Black Leather Wallets', 'meta_description' => 'Black leather wallets and card cases with antique-gold stitching.', 'sort_order' => 1, 'is_active' => 1],
-    ['id' => 2, 'name' => 'The Gift Edit', 'slug' => 'the-gift-edit', 'description' => 'Thoughtful pieces with optional gift packaging — for birthdays, Eid and every occasion.', 'image' => 'assets/img/sample/categories/leather-accessories.jpg', 'image_alt' => 'Gift edit', 'seo_title' => 'Leather Gifts', 'meta_description' => 'Leather wallet and accessory gift ideas with optional gift packaging.', 'sort_order' => 2, 'is_active' => 1],
+    ['id' => 1, 'name' => 'The 4-in-1 Gift Edit', 'slug' => 'the-gift-edit', 'description' => 'Our signature 4-in-1 gift sets — a long wallet, two card wallets and a key chain in a presentation box, all carrying the same painted artwork.', 'image' => 'assets/img/catalog/misc/gift-sets-banner.jpg', 'image_alt' => 'Four Beglet 4-in-1 gift boxes on navy', 'seo_title' => '4-in-1 Leather Wallet Gift Sets', 'meta_description' => 'Painted leather 4-in-1 gift sets: long wallet, two card wallets and a key chain in a gift box.', 'sort_order' => 1, 'is_active' => 1],
 ]);
 $cp = [];
-foreach (['midnight-noir-bifold', 'noir-card-case', 'heritage-bifold-wallet', 'executive-bifold-wallet', 'continental-zip-wallet'] as $k => $s) {
-    $cp[] = ['collection_id' => 1, 'product_id' => $slugToId[$s], 'sort_order' => $k];
-}
-foreach (['loop-key-fob', 'atelier-card-holder', 'cove-coin-pouch', 'heritage-bifold-wallet', 'voyager-passport-cover', 'slimline-minimalist-wallet'] as $k => $s) {
-    $cp[] = ['collection_id' => 2, 'product_id' => $slugToId[$s], 'sort_order' => $k];
+foreach ($byCat['gift-sets'] as $k => $pid) {
+    $cp[] = ['collection_id' => 1, 'product_id' => $pid, 'sort_order' => $k];
 }
 $sample .= ins('collection_products', $cp);
 
+$slide = fn(array $o) => $o + ['text_align' => 'left', 'content_position' => 'middle', 'accent_color' => '#B99A5B', 'btn_text_color' => '#FFFFFF', 'overlay_color' => '#0A1426', 'height_desktop' => 760, 'height_mobile' => 680, 'bg_position' => 'center center', 'bg_size' => 'cover', 'is_active' => 1];
 $sample .= ins('banner_slides', [
-    ['title' => 'Crafted to be carried', 'subtitle' => 'The Autumn Collection', 'description' => 'Refined leather wallets and everyday essentials, designed for the way you move.', 'image_desktop' => 'assets/img/sample/hero/hero-1-desktop.jpg', 'image_mobile' => 'assets/img/sample/hero/hero-1-mobile.jpg', 'image_alt' => 'Cognac bifold, black card holder and tan key fob on a midnight blue surface', 'primary_btn_text' => 'Shop the collection', 'primary_btn_url' => '/shop', 'secondary_btn_text' => 'New arrivals', 'secondary_btn_url' => '/shop?sort=newest', 'text_align' => 'left', 'content_position' => 'middle', 'text_color' => '#F7F5F0', 'accent_color' => '#B99A5B', 'btn_bg_color' => '#214E9B', 'btn_text_color' => '#FFFFFF', 'overlay_color' => '#0A1426', 'overlay_opacity' => 30, 'height_desktop' => 760, 'height_mobile' => 640, 'bg_position' => 'center center', 'bg_size' => 'cover', 'sort_order' => 1, 'is_active' => 1],
-    ['title' => 'Quiet luxury, every day', 'subtitle' => 'Long wallets & bifolds', 'description' => 'Clean lines, tight stitching and layouts that keep everything in its place.', 'image_desktop' => 'assets/img/sample/hero/hero-2-desktop.jpg', 'image_mobile' => 'assets/img/sample/hero/hero-2-mobile.jpg', 'image_alt' => 'Espresso long wallet, navy bifold and stone minimalist wallet on warm beige', 'primary_btn_text' => 'Explore wallets', 'primary_btn_url' => '/category/bifold-wallets', 'secondary_btn_text' => 'Long wallets', 'secondary_btn_url' => '/category/long-wallets', 'text_align' => 'left', 'content_position' => 'middle', 'text_color' => '#101D35', 'accent_color' => '#8A6A2E', 'btn_bg_color' => '#101D35', 'btn_text_color' => '#FFFFFF', 'overlay_color' => '#F7F5F0', 'overlay_opacity' => 10, 'height_desktop' => 760, 'height_mobile' => 640, 'bg_position' => 'center center', 'bg_size' => 'cover', 'sort_order' => 2, 'is_active' => 1],
-    ['title' => 'Made for the journey', 'subtitle' => 'Travel wallets', 'description' => 'Passport covers and organisers that keep documents safe and close at hand.', 'image_desktop' => 'assets/img/sample/hero/hero-3-desktop.jpg', 'image_mobile' => 'assets/img/sample/hero/hero-3-mobile.jpg', 'image_alt' => 'Oxblood passport cover and tan coin pouch on navy', 'primary_btn_text' => 'Shop travel', 'primary_btn_url' => '/category/travel-wallets', 'secondary_btn_text' => null, 'secondary_btn_url' => null, 'text_align' => 'left', 'content_position' => 'middle', 'text_color' => '#F7F5F0', 'accent_color' => '#B99A5B', 'btn_bg_color' => '#B99A5B', 'btn_text_color' => '#0A1426', 'overlay_color' => '#0A1426', 'overlay_opacity' => 25, 'height_desktop' => 760, 'height_mobile' => 640, 'bg_position' => 'center center', 'bg_size' => 'cover', 'sort_order' => 3, 'is_active' => 1],
+    $slide(['title' => 'The 4-in-1 Gift Set', 'subtitle' => 'Our signature gift', 'description' => 'A long wallet, two card wallets and a key chain — one painted design, one presentation box.', 'image_desktop' => 'assets/img/catalog/hero/gift-sets-desktop.jpg', 'image_mobile' => 'assets/img/catalog/hero/gift-sets-mobile.jpg', 'image_alt' => 'Beglet 4-in-1 gift boxes with ship, locomotive and classic car designs', 'primary_btn_text' => 'Shop gift sets', 'primary_btn_url' => '/category/gift-sets', 'secondary_btn_text' => 'See all designs', 'secondary_btn_url' => '/shop', 'text_color' => '#F7F5F0', 'btn_bg_color' => '#B99A5B', 'btn_text_color' => '#0A1426', 'overlay_opacity' => 20, 'sort_order' => 1]),
+    $slide(['title' => 'Art you can carry', 'subtitle' => "Women's long wallets", 'description' => 'Painted designs, snap closures and beaded charms — every wallet tells its own story.', 'image_desktop' => 'assets/img/catalog/hero/womens-desktop.jpg', 'image_mobile' => 'assets/img/catalog/hero/womens-mobile.jpg', 'image_alt' => 'Painted long wallets with clock, toucan, butterfly and stag designs', 'primary_btn_text' => 'Shop long wallets', 'primary_btn_url' => '/category/womens-long-wallets', 'secondary_btn_text' => 'Mobile wallets', 'secondary_btn_url' => '/category/mobile-wallets', 'text_color' => '#101D35', 'accent_color' => '#8A6A2E', 'btn_bg_color' => '#101D35', 'overlay_color' => '#F7F5F0', 'overlay_opacity' => 0, 'sort_order' => 2]),
+    $slide(['title' => 'Bold designs for him', 'subtitle' => "Men's wallets", 'description' => 'Motorcycles, music and more — wallets with personality.', 'image_desktop' => 'assets/img/catalog/hero/mens-desktop.jpg', 'image_mobile' => 'assets/img/catalog/hero/mens-mobile.jpg', 'image_alt' => 'Painted men\'s wallets with motorcycle and violin designs', 'primary_btn_text' => "Shop men's wallets", 'primary_btn_url' => '/category/mens-wallets', 'secondary_btn_text' => null, 'secondary_btn_url' => null, 'text_color' => '#F7F5F0', 'btn_bg_color' => '#214E9B', 'overlay_opacity' => 20, 'sort_order' => 3]),
 ]);
 
 $sample .= "-- SAMPLE testimonials: flagged is_sample = 1 and only shown while 'Show sample content' is on.\n-- Replace with genuine customer feedback before launch.\n";
 $sample .= ins('testimonials', [
     ['author_name' => 'Sample Customer', 'author_meta' => 'Sample testimonial — replace', 'quote' => 'Replace this with genuine feedback from a real customer. Sample text shown for layout purposes only.', 'rating' => 5, 'is_sample' => 1, 'is_active' => 1, 'sort_order' => 1, 'source_note' => 'Demo content'],
-    ['author_name' => 'Sample Customer', 'author_meta' => 'Sample testimonial — replace', 'quote' => 'Testimonials should be real quotes you have permission to publish, ideally linked to a verified order.', 'rating' => 5, 'is_sample' => 1, 'is_active' => 1, 'sort_order' => 2, 'source_note' => 'Demo content'],
 ]);
 $sample .= ins('coupons', [
     ['code' => 'WELCOME10', 'description' => 'Sample: 10% off first order (max Rs. 1,000)', 'discount_type' => 'percent', 'discount_value' => 10, 'min_order_amount' => 3000, 'max_discount' => 1000, 'usage_limit' => null, 'per_customer_limit' => 1, 'is_active' => 1],
-    ['code' => 'FREESHIP', 'description' => 'Sample: free delivery', 'discount_type' => 'free_shipping', 'discount_value' => 0, 'min_order_amount' => 0, 'max_discount' => null, 'usage_limit' => 100, 'per_customer_limit' => null, 'is_active' => 1],
 ]);
 $sample .= "SET FOREIGN_KEY_CHECKS = 1;\n";
 
