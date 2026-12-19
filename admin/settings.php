@@ -24,6 +24,15 @@ $groups = [
     ],
     'Receipts & invoices' => ['pos_receipt_footer' => ['POS receipt footer', 'textarea'], 'invoice_footer' => ['Invoice footer', 'textarea']],
 ];
+if (is_post() && input('act') === 'test_email') {
+    csrf_check();
+    $to = input('test_to');
+    $ok = send_email($to, 'Test email from ' . setting('site_name', 'Fahim Store'), '<p>This is a test email from your store. If you can read this, customer emails are working.</p><p>Sent ' . e(date('d M Y h:i A')) . ' from ' . e(mail_from()) . '</p>');
+    flash($ok ? 'success' : 'danger', $ok
+        ? 'Test email handed to the mail server for ' . $to . '. If it does not arrive in a few minutes, check the spam folder and see the delivery tips below.'
+        : 'Sending failed: ' . mail_last_error());
+    redirect('admin/settings.php#email');
+}
 if (is_post()) {
     csrf_check();
     foreach ($groups as $fields) {
@@ -56,4 +65,14 @@ admin_header('Website Settings', 'settings');
 </div>
 <div class="mt-3"><button class="btn btn-brand btn-lg">Save settings</button></div>
 </form>
+
+<form method="post" class="card mt-4" id="email" style="max-width:820px"><div class="card-header">Test customer email</div><div class="card-body">
+  <?= csrf_field() ?><input type="hidden" name="act" value="test_email">
+  <div class="d-flex gap-2"><input type="email" name="test_to" class="form-control" placeholder="Your Gmail or any customer-style address" required aria-label="Test email address"><button class="btn btn-outline-brand text-nowrap">Send test</button></div>
+  <p class="small text-muted mt-2 mb-1">Emails are sent from <strong><?= e(mail_from()) ?></strong> using <?= SMTP_HOST ? 'SMTP (' . e(SMTP_HOST) . ')' : 'PHP mail()' ?>.</p>
+  <ul class="small text-muted mb-0">
+    <li>Customers only get emails when they enter an email address at checkout (it is optional). The order page shows whether each email was sent or failed.</li>
+    <li>If test emails reach your own mailbox but not Gmail/Yahoo: create a mailbox like <code>orders@<?= e(preg_replace('/^www\./', '', (string) parse_url(site_origin(), PHP_URL_HOST))) ?></code> in cPanel → Email Accounts and put it in <code>includes/config.local.php</code> as SMTP (most reliable), and make sure cPanel → <strong>Email Deliverability</strong> shows SPF and DKIM as valid.</li>
+  </ul>
+</div></form>
 <?php admin_footer();

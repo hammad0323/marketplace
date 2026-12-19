@@ -26,6 +26,10 @@ if (is_post()) {
         db_exec('UPDATE order_items SET is_picked = 0 WHERE order_id = ?', [$id]);
         if ($picked) db_exec('UPDATE order_items SET is_picked = 1 WHERE order_id = ? AND id IN (' . in_placeholders($picked) . ')', array_merge([$id], $picked));
         flash('success', 'Picking progress saved.');
+    } elseif ($act === 'resend_email') {
+        $r = order_email_customer($id, 'new');
+        if ($r === null) flash('warning', 'This customer has no email address on the order.');
+        else flash($r ? 'success' : 'danger', $r ? 'Confirmation email sent to ' . $o['customer_email'] . '.' : 'Email failed: ' . mail_last_error());
     } elseif ($act === 'admin_notes') {
         db_exec('UPDATE orders SET admin_notes = ? WHERE id = ?', [input('admin_notes') ?: null, $id]);
         flash('success', 'Internal notes saved.');
@@ -53,6 +57,7 @@ admin_header('Order ' . $o['order_number'], $o['order_type'] === 'rashan' ? 'ras
     <?php if ($o['status'] === 'draft' && admin_can('pos')): ?><a href="<?= aurl('pos.php?load=' . $id) ?>" class="btn btn-sm btn-brand">Open draft in POS</a><?php endif; ?>
     <a href="tel:<?= e($o['customer_phone']) ?>" class="btn btn-sm btn-outline-brand"><i class="bi bi-telephone me-1"></i>Call</a>
     <a href="<?= e(whatsapp_link($o['customer_phone'], $waText)) ?>" target="_blank" rel="noopener" class="btn btn-sm btn-success"><i class="bi bi-whatsapp me-1"></i>WhatsApp</a>
+    <?php if ($o['customer_email']): ?><form method="post" class="d-inline"><?= csrf_field() ?><input type="hidden" name="act" value="resend_email"><button class="btn btn-sm btn-outline-secondary" title="Resend order confirmation email"><i class="bi bi-envelope-arrow-up me-1"></i>Resend email</button></form><?php endif; ?>
     <?php if ($o['customer_email']): ?><a href="mailto:<?= e($o['customer_email']) ?>?subject=<?= rawurlencode('Your order ' . $o['order_number']) ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-envelope"></i></a><?php endif; ?>
   </div>
 </div>
@@ -110,7 +115,7 @@ admin_header('Order ' . $o['order_number'], $o['order_type'] === 'rashan' ? 'ras
     <div class="card mb-3"><div class="card-header">Customer</div><div class="card-body small">
       <div class="fs-6 fw-bold"><?= e($o['customer_name']) ?></div>
       <div><i class="bi bi-telephone me-1"></i><a href="tel:<?= e($o['customer_phone']) ?>"><?= e($o['customer_phone']) ?></a></div>
-      <?php if ($o['customer_email']): ?><div><i class="bi bi-envelope me-1"></i><?= e($o['customer_email']) ?></div><?php endif; ?>
+      <?php if ($o['customer_email']): ?><div><i class="bi bi-envelope me-1"></i><?= e($o['customer_email']) ?></div><?php else: ?><div class="text-muted"><i class="bi bi-envelope-slash me-1"></i>No email given, so no email updates</div><?php endif; ?>
       <?php if ($customer): ?><div class="mt-2"><a href="<?= aurl('customer-view.php?id=' . $customer['id']) ?>"><?= (int) $customer['orders'] ?> orders · view customer</a></div><?php endif; ?>
     </div></div>
     <div class="card mb-3"><div class="card-header"><?= $o['fulfillment'] === 'pickup' ? 'Store pickup' : ($o['fulfillment'] === 'walkin' ? 'Walk-in sale' : 'Home delivery') ?></div><div class="card-body small">

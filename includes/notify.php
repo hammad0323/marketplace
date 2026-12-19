@@ -18,17 +18,67 @@ function notify_admin(string $type, string $title, string $message = '', string 
 /* ------------------------------------------------------------------
  * EMAIL
  * ------------------------------------------------------------------ */
+/** Sender address: MAIL_FROM, else no-reply@<site domain> so SPF/DMARC checks pass. */
+function mail_from(): string
+{
+    if (MAIL_FROM !== '' && filter_var(MAIL_FROM, FILTER_VALIDATE_EMAIL)) return MAIL_FROM;
+    $host = strtolower((string) parse_url(site_origin(), PHP_URL_HOST));
+    $host = preg_replace('/^www\./', '', $host);
+    if ($host === '' || $host === 'localhost' || filter_var($host, FILTER_VALIDATE_IP)) $host = 'localhost.localdomain';
+    return 'no-reply@' . $host;
+}
+
+/** Last email error (shown in admin test / order notes). */
+function mail_last_error(?string $set = null): string
+{
+    static $err = '';
+    if ($set !== null) $err = $set;
+    return $err;
+}
+
+/** Build a multipart (plain text + HTML) message body; better for spam filters. */
+function mail_build(string $html, string &$contentType): string
+{
+    $boundary = 'fs_' . bin2hex(random_bytes(8));
+    $text = trim(html_entity_decode(strip_tags(preg_replace(['/<br\s*\/?>/i', '/<\/(p|div|tr|h\d|li)>/i'], "\n", $html)), ENT_QUOTES, 'UTF-8'));
+    $text = preg_replace("/\n{3,}/", "\n\n", preg_replace('/[ \t]+/', ' ', $text));
+    $contentType = 'multipart/alternative; boundary="' . $boundary . '"';
+    return "--$boundary\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($text))
+        . "--$boundary\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($html))
+        . "--$boundary--\r\n";
+}
+
 function send_email(string $to, string $subject, string $html): bool
 {
-    if (!filter_var($to, FILTER_VALIDATE_EMAIL)) return false;
+    mail_last_error('');
+    if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
+        mail_last_error('Invalid email address: ' . $to);
+        return false;
+    }
     try {
         if (SMTP_HOST !== '') {
             return smtp_send($to, $subject, $html);
         }
-        $headers = "MIME-Version: 1.0\r\nContent-type: text/html; charset=UTF-8\r\nFrom: " . MAIL_FROM_NAME . ' <' . MAIL_FROM . ">\r\n";
-        return @mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $html, $headers);
+        $from = mail_from();
+        $ct = '';
+        $body = mail_build($html, $ct);
+        $domain = substr(strrchr($from, '@'), 1);
+        $headers = 'From: =?UTF-8?B?' . base64_encode(MAIL_FROM_NAME) . '?= <' . $from . ">\r\n"
+            . (($reply = setting('store_email', '')) && filter_var($reply, FILTER_VALIDATE_EMAIL) ? 'Reply-To: ' . $reply . "\r\n" : '')
+            . 'Message-ID: <' . bin2hex(random_bytes(12)) . '@' . $domain . ">\r\n"
+            . 'Date: ' . date('r') . "\r\n"
+            . "MIME-Version: 1.0\r\nContent-Type: $ct\r\nX-Mailer: FahimStore";
+        // -f sets the envelope sender; without it many hosts send as user@server-name and Gmail/Yahoo reject it
+        $ok = @mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $body, $headers, '-f' . $from);
+        if (!$ok) {
+            $err = error_get_last()['message'] ?? 'PHP mail() returned false';
+            mail_last_error($err);
+            log_error('mail() to ' . $to . ' failed: ' . $err);
+        }
+        return $ok;
     } catch (Throwable $e) {
-        log_error('send_email: ' . $e->getMessage());
+        mail_last_error($e->getMessage());
+        log_error('send_email to ' . $to . ': ' . $e->getMessage());
         return false;
     }
 }
@@ -67,15 +117,21 @@ function smtp_send(string $to, string $subject, string $html): bool
         $cmd(base64_encode(SMTP_USER), [334]);
         $cmd(base64_encode(SMTP_PASS), [235]);
     }
-    $cmd('MAIL FROM:<' . MAIL_FROM . '>', [250]);
+    $from = mail_from();
+    $cmd('MAIL FROM:<' . (SMTP_USER !== '' && filter_var(SMTP_USER, FILTER_VALIDATE_EMAIL) && MAIL_FROM === '' ? SMTP_USER : $from) . '>', [250]);
     $cmd('RCPT TO:<' . $to . '>', [250, 251]);
     $cmd('DATA', [354]);
-    $msg = 'From: =?UTF-8?B?' . base64_encode(MAIL_FROM_NAME) . '?= <' . MAIL_FROM . ">\r\n"
+    $ct = '';
+    $body = mail_build($html, $ct);
+    $fromHdr = (SMTP_USER !== '' && filter_var(SMTP_USER, FILTER_VALIDATE_EMAIL) && MAIL_FROM === '') ? SMTP_USER : $from;
+    $msg = 'From: =?UTF-8?B?' . base64_encode(MAIL_FROM_NAME) . '?= <' . $fromHdr . ">\r\n"
         . 'To: <' . $to . ">\r\n"
         . 'Subject: =?UTF-8?B?' . base64_encode($subject) . "?=\r\n"
+        . (($reply = setting('store_email', '')) && filter_var($reply, FILTER_VALIDATE_EMAIL) ? 'Reply-To: ' . $reply . "\r\n" : '')
         . 'Date: ' . date('r') . "\r\n"
-        . "MIME-Version: 1.0\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n"
-        . chunk_split(base64_encode($html));
+        . 'Message-ID: <' . bin2hex(random_bytes(12)) . '@' . substr(strrchr($fromHdr, '@'), 1) . ">\r\n"
+        . "MIME-Version: 1.0\r\nContent-Type: $ct\r\n\r\n"
+        . str_replace("\r\n.", "\r\n..", $body);
     $cmd($msg . "\r\n.", [250]);
     $cmd('QUIT', [221]);
     fclose($fp);
@@ -179,9 +235,7 @@ function order_notify_new(int $orderId): void
         if ($adminWa = setting('notify_whatsapp', '')) {
             send_whatsapp($adminWa, $text);
         }
-        if ($o['customer_email']) {
-            send_email($o['customer_email'], 'Order received - ' . $o['order_number'], order_email_html($o, $items, 'Dear ' . e($o['customer_name']) . ', thank you for shopping with Fahim Store! We have received your order.'));
-        }
+        order_email_customer($orderId, 'new');
         if (setting('whatsapp_customer_updates', '0') === '1') {
             send_whatsapp($o['customer_phone'], "Assalam-o-Alaikum {$o['customer_name']}! Your Fahim Store order {$o['order_number']} has been received. Total: " . money($o['total']) . '. We will update you soon.');
         }
@@ -205,9 +259,7 @@ function order_notify_status(int $orderId): void
         ];
         if (!isset($messages[$o['status']])) return;
         $text = sprintf($messages[$o['status']], $o['order_number']);
-        if ($o['customer_email']) {
-            send_email($o['customer_email'], 'Order ' . $o['order_number'] . ' - ' . status_label($o['status']), order_email_html($o, order_items($orderId), e($text)));
-        }
+        order_email_customer($orderId, 'status', $text);
         if (setting('whatsapp_customer_updates', '0') === '1') {
             send_whatsapp($o['customer_phone'], $text);
         }
@@ -215,3 +267,33 @@ function order_notify_status(int $orderId): void
         log_error('order_notify_status: ' . $e->getMessage());
     }
 }
+
+/**
+ * Email the customer about an order and record the result on the order's
+ * history (internal note), so staff can see whether it was sent.
+ * $kind: 'new' (order confirmation) or 'status' (status update)
+ * @return bool|null null when the customer has no email address
+ */
+function order_email_customer(int $orderId, string $kind = 'new', string $statusText = ''): ?bool
+{
+    $o = db_row('SELECT * FROM orders WHERE id = ?', [$orderId]);
+    if (!$o || !$o['customer_email']) return null;
+    $items = order_items($orderId);
+    if ($kind === 'status') {
+        $subject = 'Order ' . $o['order_number'] . ' - ' . status_label($o['status']);
+        $html = order_email_html($o, $items, e($statusText ?: 'Your order status is now: ' . status_label($o['status'])));
+    } else {
+        $subject = 'Order received - ' . $o['order_number'];
+        $html = order_email_html($o, $items, 'Dear ' . e($o['customer_name']) . ', thank you for shopping with ' . e(setting('site_name', 'Fahim Store')) . '! We have received your order.');
+    }
+    $ok = send_email($o['customer_email'], $subject, $html);
+    $note = ($kind === 'status' ? 'Status email' : 'Confirmation email') . ($ok ? ' sent to ' : ' FAILED to ') . $o['customer_email'] . ($ok ? '' : ' - ' . mail_last_error());
+    try {
+        db_insert('INSERT INTO order_status_history (order_id, from_status, to_status, note, is_internal, admin_id) VALUES (?, ?, ?, ?, 1, ?)',
+            [$orderId, $o['status'], $o['status'], mb_substr($note, 0, 500), admin_id() ?: null]);
+    } catch (Throwable $e) {
+        log_error('order_email_customer note: ' . $e->getMessage());
+    }
+    return $ok;
+}
+

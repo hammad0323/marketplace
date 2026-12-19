@@ -53,7 +53,8 @@ defined('SMTP_PORT')   || define('SMTP_PORT', (int) fs_env('FS_SMTP_PORT', 587))
 defined('SMTP_SECURE') || define('SMTP_SECURE', fs_env('FS_SMTP_SECURE', 'tls')); // tls | ssl | none
 defined('SMTP_USER')   || define('SMTP_USER', fs_env('FS_SMTP_USER', ''));
 defined('SMTP_PASS')   || define('SMTP_PASS', fs_env('FS_SMTP_PASS', ''));
-defined('MAIL_FROM')   || define('MAIL_FROM', fs_env('FS_MAIL_FROM', 'no-reply@fahimstore.pk'));
+// Sender address. Leave empty to use no-reply@<your website domain> (best for delivery).
+defined('MAIL_FROM')   || define('MAIL_FROM', fs_env('FS_MAIL_FROM', ''));
 defined('MAIL_FROM_NAME') || define('MAIL_FROM_NAME', 'Fahim Store');
 
 // ---------------------------------------------------------------
