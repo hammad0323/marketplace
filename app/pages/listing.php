@@ -156,9 +156,9 @@ partial('header');
           <div class="filter-group">
             <h3>Price</h3>
             <div class="price-range">
-              <input type="number" name="min_price" class="form-control" min="0" step="1" placeholder="<?= e((string) floor((float) ($facets['price']['min_p'] ?? 0))) ?>" value="<?= e($filters['min_price']) ?>" aria-label="Minimum price">
+              <input type="number" name="min_price" class="form-control" min="0" step="1" placeholder="<?= e((string) floor(convert_price((float) ($facets['price']['min_p'] ?? 0), null, false))) ?>" value="<?= e($filters['min_price']) ?>" aria-label="Minimum price">
               <span>–</span>
-              <input type="number" name="max_price" class="form-control" min="0" step="1" placeholder="<?= e((string) ceil((float) ($facets['price']['max_p'] ?? 0))) ?>" value="<?= e($filters['max_price']) ?>" aria-label="Maximum price">
+              <input type="number" name="max_price" class="form-control" min="0" step="1" placeholder="<?= e((string) ceil(convert_price((float) ($facets['price']['max_p'] ?? 0), null, false))) ?>" value="<?= e($filters['max_price']) ?>" aria-label="Maximum price">
             </div>
           </div>
           <div class="filter-group">

@@ -4,6 +4,7 @@
  *   require __DIR__ . '/_inc/bootstrap.php';
  *   $admin = require_admin('permission.key');
  */
+define('ADMIN_AREA', true);
 require dirname(__DIR__, 2) . '/app/bootstrap.php';
 require __DIR__ . '/form.php';
 header('X-Robots-Tag: noindex, nofollow');
@@ -40,6 +41,7 @@ function admin_menu(): array
         ]],
         ['Settings', 'gear', null, null, [
             ['General', 'settings', 'settings.general'],
+            ['Currencies & country prices', 'currencies', 'settings.general'],
             ['Shipping & delivery', 'shipping', 'shipping.manage'],
             ['Payments', 'payments', 'payments.manage'],
             ['Transactions', 'transactions', 'payments.manage'],

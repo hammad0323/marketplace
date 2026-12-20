@@ -30,6 +30,9 @@ if (is_post()) {
                     $_POST[$f] = (string) $addr[$f];
                 }
             }
+            if (input('country') === '') {
+                $_POST['country'] = array_search($addr['country'], country_names(), true) ?: 'PK';
+            }
         }
     }
     if ($customer) {
@@ -56,7 +59,7 @@ if (is_post()) {
     }
     unset($_SESSION['checkout_keys'][$key], $_SESSION['checkout_errors']);
     clear_old();
-    if ($order['payment_method'] === 'cod') {
+    if (in_array($order['payment_method'], ['cod', 'bank'], true)) {
         redirect(path_url('order/' . $order['order_number']));
     }
     $payment = db_one('SELECT * FROM payments WHERE order_id = ? ORDER BY id DESC LIMIT 1', [$order['id']]);
@@ -88,8 +91,16 @@ $prefill = [
     'address_line1' => $default['address_line1'] ?? '', 'address_line2' => $default['address_line2'] ?? '',
     'city' => $default['city'] ?? '', 'region' => $default['region'] ?? '', 'postal_code' => $default['postal_code'] ?? '',
 ];
+$shipCountries = shipping_countries();
+$detected = detect_country();
+$defaultCountry = $default ? (array_search($default['country'], country_names(), true) ?: 'PK') : (isset($shipCountries[$detected]) ? $detected : 'PK');
+$country = strtoupper($v('country', $defaultCountry));
+if (!isset($shipCountries[$country])) {
+    $country = 'PK';
+}
 $methods = checkout_payment_methods();
 $quote = checkout_quote($lines, [
+    'country' => $country,
     'city' => $v('city', $prefill['city']), 'region' => $v('region', $prefill['region']), 'shipping_method' => $v('shipping_method', 'standard'),
     'payment_method' => $v('payment_method', $methods[0]['code'] ?? ''), 'coupon_code' => cart_coupon_code(),
     'customer_id' => customer_id(), 'email' => $customer['email'] ?? old('email'),
@@ -97,6 +108,8 @@ $quote = checkout_quote($lines, [
 $cities = array_values(array_unique(db_col("SELECT city FROM shipping_zone_locations WHERE city IS NOT NULL AND city <> '' ORDER BY city")));
 $fieldErr = function ($k) use ($errors) { return isset($errors[$k]) ? '<div class="invalid-feedback d-block">' . e($errors[$k]) . '</div>' : ''; };
 $cls = function ($k) use ($errors) { return isset($errors[$k]) ? ' is-invalid' : ''; };
+pixel_track('InitiateCheckout', ['value' => round((float) $quote['total'], 2), 'currency' => current_currency()['code'], 'num_items' => (int) $quote['item_count'],
+    'content_ids' => array_values(array_map(fn($l) => $l['product']['sku'] ?: (string) $l['product']['id'], $lines)), 'content_type' => 'product']);
 $GLOBALS['body_class'] = 'page-checkout';
 partial('header');
 ?>
@@ -123,7 +136,7 @@ partial('header');
           </div>
           <div class="col-md-6">
             <label class="form-label" for="phone">Mobile number</label>
-            <input type="tel" class="form-control<?= $cls('phone') ?>" id="phone" name="phone" maxlength="30" required autocomplete="tel" placeholder="03xx xxxxxxx" value="<?= e($v('phone', $prefill['phone'])) ?>">
+            <input type="tel" class="form-control<?= $cls('phone') ?>" id="phone" name="phone" maxlength="30" required autocomplete="tel" placeholder="<?= $country === 'PK' ? '03xx xxxxxxx' : 'Include country code, e.g. +1 …' ?>" value="<?= e($v('phone', $prefill['phone'])) ?>">
             <?= $fieldErr('phone') ?>
           </div>
         </div>
@@ -135,7 +148,7 @@ partial('header');
           <div class="saved-addresses">
             <?php foreach ($addresses as $i => $a): ?>
               <label class="saved-address">
-                <input type="radio" name="address_id" value="<?= (int) $a['id'] ?>" data-address="<?= json_attr($a) ?>" <?= $i === 0 ? 'checked' : '' ?>>
+                <input type="radio" name="address_id" value="<?= (int) $a['id'] ?>" data-address="<?= json_attr($a + ["country_code" => array_search($a["country"], country_names(), true) ?: "PK"]) ?>" <?= $i === 0 ? 'checked' : '' ?>>
                 <span><strong><?= e($a['label']) ?></strong> — <?= e($a['full_name']) ?>, <?= e($a['address_line1']) ?>, <?= e($a['city']) ?></span>
               </label>
             <?php endforeach; ?>
@@ -143,6 +156,14 @@ partial('header');
           </div>
         <?php endif; ?>
         <div class="row g-3" data-address-fields>
+          <div class="col-12">
+            <label class="form-label" for="country">Country</label>
+            <select class="form-select<?= $cls('country') ?>" id="country" name="country" required autocomplete="country" data-quote-trigger data-country-select>
+              <?php foreach ($shipCountries as $cc => $cn): ?><option value="<?= e($cc) ?>"<?= $cc === $country ? ' selected' : '' ?>><?= e($cn) ?></option><?php endforeach; ?>
+            </select>
+            <?= $fieldErr('country') ?>
+            <?php if (!is_base_currency()): ?><p class="form-text mb-0">Prices are shown and charged in <?= e(current_currency()['name']) ?> (<?= e(current_currency()['code']) ?>).</p><?php endif; ?>
+          </div>
           <div class="col-12">
             <label class="form-label" for="full_name">Full name</label>
             <input class="form-control<?= $cls('full_name') ?>" id="full_name" name="full_name" maxlength="150" required autocomplete="name" value="<?= e($v('full_name', $prefill['full_name'])) ?>">
@@ -165,10 +186,11 @@ partial('header');
           </div>
           <div class="col-md-4">
             <label class="form-label" for="region">Province / region</label>
-            <select class="form-select<?= $cls('region') ?>" id="region" name="region" required autocomplete="address-level1" data-quote-trigger>
+            <select class="form-select<?= $cls('region') ?>" id="region" name="region" required autocomplete="address-level1" data-quote-trigger data-region-pk <?= $country === 'PK' ? '' : 'disabled hidden' ?>>
               <option value="">Select…</option>
               <?php foreach (pk_regions() as $r): ?><option<?= $v('region', $prefill['region']) === $r ? ' selected' : '' ?>><?= e($r) ?></option><?php endforeach; ?>
             </select>
+            <input class="form-control<?= $cls('region') ?>" name="region" maxlength="100" required autocomplete="address-level1" placeholder="State / province" data-quote-trigger data-region-intl value="<?= $country === 'PK' ? '' : e($v('region', $prefill['region'])) ?>" <?= $country === 'PK' ? 'disabled hidden' : '' ?>>
             <?= $fieldErr('region') ?>
           </div>
           <div class="col-md-3">
@@ -206,9 +228,10 @@ partial('header');
               <span class="choice__body">
                 <strong><?= e($m['name']) ?><?= $m['sandbox'] ? ' <span class="badge text-bg-warning">Test mode</span>' : '' ?></strong>
                 <small><?= e($m['description']) ?></small>
+                <?php if ($m['code'] === 'bank' && $m['instructions']): ?><small class="d-block"><?= e($m['instructions']) ?></small><?php endif; ?>
                 <?php if ($m['code'] === 'cod'): ?><small class="d-block" data-cod-note><?= e($m['instructions']) ?><?= $quote['cod_fee_setting'] > 0 ? ' A ' . e(money($quote['cod_fee_setting'])) . ' cash handling fee applies.' : '' ?></small><?php endif; ?>
               </span>
-              <span class="choice__icon"><i class="bi <?= ['cod' => 'bi-cash-stack', 'card' => 'bi-credit-card', 'easypaisa' => 'bi-phone', 'jazzcash' => 'bi-phone'][$m['code']] ?? 'bi-wallet2' ?>"></i></span>
+              <span class="choice__icon"><i class="bi <?= ['cod' => 'bi-cash-stack', 'bank' => 'bi-bank', 'card' => 'bi-credit-card', 'easypaisa' => 'bi-phone', 'jazzcash' => 'bi-phone'][$m['code']] ?? 'bi-wallet2' ?>"></i></span>
             </label>
           <?php endforeach; ?>
         </div>

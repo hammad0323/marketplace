@@ -2,7 +2,7 @@
 /** @var array $lines @var string $mode 'page'|'mini' */
 $mode = $mode ?? 'page';
 $quote = checkout_quote($lines, ['coupon_code' => cart_coupon_code(), 'customer_id' => customer_id(), 'email' => current_customer()['email'] ?? null]);
-$threshold = setting_bool('free_shipping_enabled', true) ? (float) setting('free_shipping_threshold', '0') : 0;
+$threshold = free_shipping_threshold_display();
 $hasErrors = (bool) array_filter($lines, fn($l) => $l['error']);
 ?>
 <?php if (!$lines): ?>
@@ -28,7 +28,7 @@ $hasErrors = (bool) array_filter($lines, fn($l) => $l['error']);
           <?php if ($l['variant_label']): ?><p class="cart-line__variant"><?= e($l['variant_label']) ?></p><?php endif; ?>
           <p class="cart-line__price"><?= e(money($l['unit_price'])) ?><?php if ($l['regular_price'] > $l['unit_price']): ?> <del><?= e(money($l['regular_price'])) ?></del><?php endif; ?></p>
           <?php if ($p && (int) $p['gift_wrap_available'] && $mode === 'page'): ?>
-            <label class="gift-opt gift-opt--sm"><input type="checkbox" data-gift-toggle="<?= (int) $l['id'] ?>" <?= $l['gift_wrap'] ? 'checked' : '' ?>> Gift packaging<?= (float) $p['gift_wrap_price'] > 0 ? ' (+' . e(money($p['gift_wrap_price'])) . ' each)' : '' ?></label>
+            <label class="gift-opt gift-opt--sm"><input type="checkbox" data-gift-toggle="<?= (int) $l['id'] ?>" <?= $l['gift_wrap'] ? 'checked' : '' ?>> Gift packaging<?= (float) $p['gift_wrap_price'] > 0 ? ' (+' . e(money(convert_price($p['gift_wrap_price']))) . ' each)' : '' ?></label>
           <?php elseif ($l['gift_wrap'] && $l['gift_wrap_price'] >= 0 && $p && (int) $p['gift_wrap_available']): ?>
             <p class="cart-line__variant"><i class="bi bi-gift"></i> Gift packaging</p>
           <?php endif; ?>
@@ -67,7 +67,7 @@ $hasErrors = (bool) array_filter($lines, fn($l) => $l['error']);
       <div><dt>Delivery</dt><dd class="text-muted">Calculated at checkout</dd></div>
       <div class="totals__grand"><dt>Estimated total</dt><dd><?= e(money($quote['subtotal'] - $quote['discount'] + $quote['gift_wrap_total'])) ?></dd></div>
     </dl>
-    <?php $minOrder = (float) setting('minimum_order_amount', '0'); if ($minOrder > 0 && $quote['subtotal'] < $minOrder): ?>
+    <?php $minOrder = convert_price((float) setting('minimum_order_amount', '0')); if ($minOrder > 0 && $quote['subtotal'] < $minOrder): ?>
       <p class="cart-line__error">Minimum order value is <?= e(money($minOrder)) ?>.</p>
     <?php endif; ?>
     <a class="btn-lux btn-lux--block<?= $hasErrors ? ' disabled' : '' ?>" href="<?= e(path_url('checkout')) ?>" <?= $hasErrors ? 'aria-disabled="true"' : '' ?>>Secure checkout <i class="bi bi-lock"></i></a>

@@ -117,9 +117,10 @@ function theme_css_vars(): string
     return $css;
 }
 
+/** Code of the currency prices are shown in (the base currency in admin). */
 function currency_code(): string
 {
-    return setting('currency_code', 'PKR');
+    return function_exists('current_currency') ? current_currency()['code'] : setting('currency_code', 'PKR');
 }
 
 /**

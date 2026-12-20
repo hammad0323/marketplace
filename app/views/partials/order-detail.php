@@ -27,18 +27,18 @@ $currentIdx = array_search($order['status'], $keys, true);
           <li>
             <span class="summary-lines__img"><img src="<?= e(media_url($it['image_path'])) ?>" alt="" width="56" height="70"><em><?= (int) $it['quantity'] ?></em></span>
             <span class="summary-lines__name"><?= e($it['product_name']) ?><?php if ($it['variant_label']): ?><small><?= e($it['variant_label']) ?></small><?php endif; ?><?php if ($it['gift_wrap']): ?><small><i class="bi bi-gift"></i> Gift packaging</small><?php endif; ?><small>SKU <?= e($it['sku']) ?></small></span>
-            <span><?= e(money($it['line_total'])) ?></span>
+            <span><?= e(money($it['line_total'], $order['currency'])) ?></span>
           </li>
         <?php endforeach; ?>
       </ul>
       <dl class="totals">
-        <div><dt>Subtotal</dt><dd><?= e(money($order['subtotal'])) ?></dd></div>
-        <?php if ((float) $order['gift_wrap_total'] > 0): ?><div><dt>Gift packaging</dt><dd><?= e(money($order['gift_wrap_total'])) ?></dd></div><?php endif; ?>
-        <?php if ((float) $order['discount_total'] > 0): ?><div class="totals__discount"><dt>Discount<?= $order['coupon_code'] ? ' (' . e($order['coupon_code']) . ')' : '' ?></dt><dd>− <?= e(money($order['discount_total'])) ?></dd></div><?php endif; ?>
-        <div><dt>Delivery<?= $order['shipping_label'] ? ' · ' . e($order['shipping_label']) : '' ?></dt><dd><?= (float) $order['shipping_total'] > 0 ? e(money($order['shipping_total'])) : 'Free' ?></dd></div>
-        <?php if ((float) $order['cod_fee'] > 0): ?><div><dt>Cash on delivery fee</dt><dd><?= e(money($order['cod_fee'])) ?></dd></div><?php endif; ?>
-        <div class="totals__grand"><dt>Total</dt><dd><?= e(money($order['grand_total'])) ?></dd></div>
-        <?php if ((float) $order['refunded_total'] > 0): ?><div><dt>Refunded</dt><dd>− <?= e(money($order['refunded_total'])) ?></dd></div><?php endif; ?>
+        <div><dt>Subtotal</dt><dd><?= e(money($order['subtotal'], $order['currency'])) ?></dd></div>
+        <?php if ((float) $order['gift_wrap_total'] > 0): ?><div><dt>Gift packaging</dt><dd><?= e(money($order['gift_wrap_total'], $order['currency'])) ?></dd></div><?php endif; ?>
+        <?php if ((float) $order['discount_total'] > 0): ?><div class="totals__discount"><dt>Discount<?= $order['coupon_code'] ? ' (' . e($order['coupon_code']) . ')' : '' ?></dt><dd>− <?= e(money($order['discount_total'], $order['currency'])) ?></dd></div><?php endif; ?>
+        <div><dt>Delivery<?= $order['shipping_label'] ? ' · ' . e($order['shipping_label']) : '' ?></dt><dd><?= (float) $order['shipping_total'] > 0 ? e(money($order['shipping_total'], $order['currency'])) : 'Free' ?></dd></div>
+        <?php if ((float) $order['cod_fee'] > 0): ?><div><dt>Cash on delivery fee</dt><dd><?= e(money($order['cod_fee'], $order['currency'])) ?></dd></div><?php endif; ?>
+        <div class="totals__grand"><dt>Total</dt><dd><?= e(money($order['grand_total'], $order['currency'])) ?></dd></div>
+        <?php if ((float) $order['refunded_total'] > 0): ?><div><dt>Refunded</dt><dd>− <?= e(money($order['refunded_total'], $order['currency'])) ?></dd></div><?php endif; ?>
       </dl>
     </div>
     <div class="order-detail__side">
@@ -59,7 +59,7 @@ $currentIdx = array_search($order['status'], $keys, true);
       <?php if ($address): ?>
         <div class="info-card">
           <h3>Delivery address</h3>
-          <p><?= e($address['full_name']) ?><br><?= e($address['address_line1']) ?><?= $address['address_line2'] ? '<br>' . e($address['address_line2']) : '' ?><br><?= e($address['city']) ?>, <?= e($address['region']) ?> <?= e($address['postal_code']) ?><br><?= e($address['phone']) ?></p>
+          <p><?= e($address['full_name']) ?><br><?= e($address['address_line1']) ?><?= $address['address_line2'] ? '<br>' . e($address['address_line2']) : '' ?><br><?= e($address['city']) ?>, <?= e($address['region']) ?> <?= e($address['postal_code']) ?><?= $address['country'] !== 'Pakistan' ? '<br>' . e($address['country']) : '' ?><br><?= e($address['phone']) ?></p>
         </div>
       <?php endif; ?>
       <?php if ($history || $notes): ?>

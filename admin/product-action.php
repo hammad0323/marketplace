@@ -28,6 +28,7 @@ function duplicate_product(int $id): int
         $p['status'] = 'draft';
         $p['view_count'] = 0;
         $newId = db_insert('products', $p);
+        db_exec('INSERT INTO product_prices (product_id, currency, regular_price, sale_price) SELECT ?, currency, regular_price, sale_price FROM product_prices WHERE product_id = ?', [$newId, $id]);
         $imgMap = [];
         foreach (db_all('SELECT * FROM product_images WHERE product_id = ?', [$id]) as $img) {
             $old = $img['id'];

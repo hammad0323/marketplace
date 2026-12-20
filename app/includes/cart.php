@@ -153,7 +153,7 @@ function cart_lines(?int $cartId = null): array
                 $line['error'] = "Only $stock available.";
             }
         }
-        $giftPrice = ($line['gift_wrap'] && (int) $p['gift_wrap_available']) ? (float) $p['gift_wrap_price'] : 0.0;
+        $giftPrice = ($line['gift_wrap'] && (int) $p['gift_wrap_available']) ? convert_price((float) $p['gift_wrap_price']) : 0.0;
         $line['variant'] = $variant;
         $line['variant_label'] = $variant['label'] ?? null;
         $line['unit_price'] = $pricing['price'];

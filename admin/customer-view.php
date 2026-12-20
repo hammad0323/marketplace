@@ -36,7 +36,7 @@ if (is_post()) {
     redirect(admin_url('customer-view', ['id' => $id]));
 }
 $orders = db_all('SELECT * FROM orders WHERE customer_id = ? OR (customer_id IS NULL AND email = ?) ORDER BY created_at DESC', [$id, $c['email']]);
-$spent = array_sum(array_map(fn($o) => in_array($o['status'], ['cancelled', 'refunded'], true) ? 0 : (float) $o['grand_total'] - (float) $o['refunded_total'], $orders));
+$spent = array_sum(array_map(fn($o) => in_array($o['status'], ['cancelled', 'refunded'], true) ? 0 : ((float) $o['grand_total'] - (float) $o['refunded_total']) * (float) $o['exchange_rate'], $orders));
 $addresses = db_all('SELECT * FROM customer_addresses WHERE customer_id = ? ORDER BY is_default DESC', [$id]);
 $sub = db_one('SELECT * FROM newsletter_subscribers WHERE email = ?', [$c['email']]);
 admin_header(trim($c['first_name'] . ' ' . $c['last_name']), 'customers');
@@ -63,7 +63,7 @@ admin_header(trim($c['first_name'] . ' ' . $c['last_name']), 'customers');
   </div>
   <div class="col-lg-8"><div class="card"><div class="card-header">Order history</div><div class="table-responsive"><table class="table table-hover align-middle">
     <thead><tr><th>Order</th><th>Date</th><th>Status</th><th>Payment</th><th class="text-end">Total</th></tr></thead>
-    <tbody><?php foreach ($orders as $o): ?><tr><td><a href="<?= e(admin_url('order-view', ['id' => $o['id']])) ?>"><?= e($o['order_number']) ?></a><?= $o['customer_id'] ? '' : ' <span class="badge text-bg-light">guest</span>' ?></td><td><small><?= e(format_date($o['created_at'], true)) ?></small></td><td><?= badge($o['status']) ?></td><td><?= badge($o['payment_status']) ?></td><td class="text-end"><?= e(money($o['grand_total'])) ?></td></tr><?php endforeach; ?>
+    <tbody><?php foreach ($orders as $o): ?><tr><td><a href="<?= e(admin_url('order-view', ['id' => $o['id']])) ?>"><?= e($o['order_number']) ?></a><?= $o['customer_id'] ? '' : ' <span class="badge text-bg-light">guest</span>' ?></td><td><small><?= e(format_date($o['created_at'], true)) ?></small></td><td><?= badge($o['status']) ?></td><td><?= badge($o['payment_status']) ?></td><td class="text-end"><?= e(money($o['grand_total'], $o['currency'])) ?></td></tr><?php endforeach; ?>
     <?php if (!$orders): ?><tr><td colspan="5" class="text-muted text-center py-4">No orders.</td></tr><?php endif; ?></tbody>
   </table></div></div></div>
 </div>

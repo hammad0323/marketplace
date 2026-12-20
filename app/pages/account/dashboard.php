@@ -2,7 +2,7 @@
 $customer = require_customer();
 meta_set(['title' => 'My account', 'noindex' => true]);
 $orders = db_all('SELECT * FROM orders WHERE customer_id = ? ORDER BY created_at DESC LIMIT 5', [(int) $customer['id']]);
-$stats = db_one("SELECT COUNT(*) n, COALESCE(SUM(CASE WHEN status NOT IN ('cancelled','refunded') THEN grand_total ELSE 0 END), 0) spent FROM orders WHERE customer_id = ?", [(int) $customer['id']]);
+$stats = db_one("SELECT COUNT(*) n, COALESCE(SUM(CASE WHEN status NOT IN ('cancelled','refunded') THEN grand_total * exchange_rate ELSE 0 END), 0) spent FROM orders WHERE customer_id = ?", [(int) $customer['id']]);
 $address = db_one('SELECT * FROM customer_addresses WHERE customer_id = ? ORDER BY is_default DESC, id DESC LIMIT 1', [(int) $customer['id']]);
 partial('header');
 ?>

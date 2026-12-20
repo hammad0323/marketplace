@@ -21,7 +21,7 @@ function order_filters(): array
         $where[] = 'o.payment_status = ?';
         $params[] = $f['payment_status'];
     }
-    if (in_array($f['payment_method'], ['cod', 'easypaisa', 'jazzcash', 'card'], true)) {
+    if (in_array($f['payment_method'], ['cod', 'easypaisa', 'jazzcash', 'card', 'bank'], true)) {
         $where[] = 'o.payment_method = ?';
         $params[] = $f['payment_method'];
     }

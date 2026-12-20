@@ -97,9 +97,11 @@ $footerLayout = theme('theme_footer_layout');
 window.BEGLET = <?= json_encode([
     'base' => base_path(),
     'csrf' => csrf_token(),
-    'currency' => setting('currency_symbol', 'Rs.'),
-    'currencyPos' => setting('currency_position', 'before'),
-    'decimals' => (int) setting('currency_decimals', '0'),
+    'currency' => current_currency()['symbol'],
+    'currencyCode' => current_currency()['code'],
+    'currencyPos' => current_currency()['symbol_position'],
+    'decimals' => (int) current_currency()['decimals'],
+    'pixel' => pixel_enabled(),
     'animations' => setting_bool('theme_animations', true),
 ], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;
 </script>

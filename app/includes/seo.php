@@ -312,3 +312,54 @@ function pagination_meta(array $pg): void
         meta_set(['next' => url(current_path(), ['page' => $pg['page'] + 1])]);
     }
 }
+
+/* ---------------------------------------------------------------------------
+ * Meta (Facebook) Pixel — enabled by entering a Pixel ID in Admin → SEO.
+ * Pages queue standard events with pixel_track(); the header prints them.
+ * ------------------------------------------------------------------------- */
+
+function meta_pixel_id(): string
+{
+    $id = trim((string) setting('meta_pixel_id', ''));
+    return preg_match('/^[0-9]{10,20}$/', $id) ? $id : '';
+}
+
+function pixel_enabled(): bool
+{
+    return meta_pixel_id() !== '' && !homepage_preview_mode() && !defined('ADMIN_AREA');
+}
+
+/** Queue a standard Pixel event (ViewContent, AddToCart, InitiateCheckout, Purchase…). */
+function pixel_track(string $event, array $data = []): void
+{
+    if (pixel_enabled()) {
+        $GLOBALS['pixel_events'][] = [$event, $data];
+    }
+}
+
+/** Pixel payload for a product (current currency, server-side price). */
+function pixel_product_data(array $product, int $qty = 1, ?array $variant = null): array
+{
+    $pr = unit_pricing($product, $variant);
+    return [
+        'content_ids' => [$product['sku'] ?: (string) $product['id']], 'content_type' => 'product',
+        'content_name' => $product['name'], 'value' => round($pr['price'] * $qty, 2), 'currency' => current_currency()['code'],
+    ];
+}
+
+function pixel_head_html(): string
+{
+    if (!pixel_enabled()) {
+        return '';
+    }
+    $id = meta_pixel_id();
+    $js = "!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};"
+        . "if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;"
+        . "s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');\n"
+        . "fbq('init'," . json_encode($id) . ");fbq('track','PageView');\n";
+    foreach ($GLOBALS['pixel_events'] ?? [] as [$event, $data]) {
+        $js .= 'fbq(\'track\',' . json_encode($event) . ($data ? ',' . json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) : '') . ");\n";
+    }
+    return "<script>\n" . $js . "</script>\n"
+        . '<noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=' . e($id) . '&amp;ev=PageView&amp;noscript=1"></noscript>' . "\n";
+}

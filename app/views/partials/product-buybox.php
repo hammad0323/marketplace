@@ -71,7 +71,7 @@ $wish = wishlist_enabled() && in_wishlist((int) $p['id']);
   <?php if ((int) $p['gift_wrap_available']): ?>
     <label class="gift-opt">
       <input type="checkbox" name="gift_wrap" value="1">
-      <span><i class="bi bi-gift"></i> Add gift packaging<?= (float) $p['gift_wrap_price'] > 0 ? ' (+' . e(money($p['gift_wrap_price'])) . ' each)' : ' (complimentary)' ?></span>
+      <span><i class="bi bi-gift"></i> Add gift packaging<?= (float) $p['gift_wrap_price'] > 0 ? ' (+' . e(money(convert_price($p['gift_wrap_price']))) . ' each)' : ' (complimentary)' ?></span>
     </label>
   <?php endif; ?>
 
@@ -93,9 +93,9 @@ $wish = wishlist_enabled() && in_wishlist((int) $p['id']);
   <?php if (empty($compact)): ?>
   <ul class="buybox__assurances">
     <?php if (setting('pdp_delivery_text')): ?><li><i class="bi bi-truck"></i> <?= e(setting('pdp_delivery_text')) ?></li><?php endif; ?>
-    <?php if (setting_bool('free_shipping_enabled', true) && (float) setting('free_shipping_threshold', '0') > 0): ?><li><i class="bi bi-box-seam"></i> Free delivery on orders over <?= e(money(setting('free_shipping_threshold'))) ?></li><?php endif; ?>
+    <?php if (free_shipping_threshold_display() > 0): ?><li><i class="bi bi-box-seam"></i> Free delivery on orders over <?= e(money(free_shipping_threshold_display())) ?></li><?php endif; ?>
     <?php if (setting('pdp_returns_text')): ?><li><i class="bi bi-arrow-repeat"></i> <?= e(setting('pdp_returns_text')) ?></li><?php endif; ?>
-    <?php if (gateway_is_configured('cod') && (int) (payment_gateway('cod')['is_enabled'] ?? 0)): ?><li><i class="bi bi-cash-coin"></i> Cash on delivery available</li><?php endif; ?>
+    <?php if (is_base_currency() && gateway_is_configured('cod') && (int) (payment_gateway('cod')['is_enabled'] ?? 0)): ?><li><i class="bi bi-cash-coin"></i> Cash on delivery available</li><?php endif; ?>
   </ul>
   <?php else: ?>
     <a class="link-arrow mt-3" href="<?= e(product_url($p)) ?>">View full details <i class="bi bi-arrow-right"></i></a>

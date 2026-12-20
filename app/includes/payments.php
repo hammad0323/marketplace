@@ -60,6 +60,13 @@ function gateway_definitions(): array
                 'expiry_hours' => ['label' => 'Payment link expiry (hours)', 'type' => 'number', 'required' => false, 'default' => '2'],
             ],
         ],
+        'bank' => [
+            'label' => 'Bank transfer / payment link (international orders)',
+            'fields' => [
+                'currencies' => ['label' => 'Offer for these currencies', 'type' => 'text', 'required' => false, 'default' => 'USD,CAD,AED,GBP', 'help' => 'Comma-separated currency codes. COD, JazzCash, Easypaisa and cards only accept PKR, so this is how customers abroad order.'],
+                'instructions' => ['label' => 'What the customer is told', 'type' => 'text', 'required' => false, 'default' => 'After you place your order we will email you bank transfer details or a secure payment link. Your order ships once payment is received.'],
+            ],
+        ],
         'card' => [
             'label' => 'Debit / Credit Card (hosted)',
             'fields' => [
@@ -102,7 +109,7 @@ function gateway_is_configured(string $code): bool
     if (!$gw) {
         return false;
     }
-    if ($code === 'cod') {
+    if ($code === 'cod' || $code === 'bank') {
         return true;
     }
     if ($code === 'card') {
@@ -125,19 +132,29 @@ function card_provider(): string
 }
 
 /** Payment options shown at checkout. */
+/** Currencies a gateway can charge in: everything except bank transfer is PKR-only. */
+function gateway_currencies(array $gw): array
+{
+    if ($gw['code'] === 'bank') {
+        return array_values(array_filter(array_map('trim', explode(',', strtoupper((string) (gateway_config($gw)['currencies'] ?? ''))))));
+    }
+    return [base_currency()['code']];
+}
+
 function checkout_payment_methods(): array
 {
     $out = [];
+    $cur = current_currency()['code'];
     foreach (db_all('SELECT * FROM payment_gateways WHERE is_enabled = 1 ORDER BY sort_order') as $gw) {
-        if (!gateway_is_configured($gw['code'])) {
+        if (!gateway_is_configured($gw['code']) || !in_array($cur, gateway_currencies($gw), true)) {
             continue;
         }
         $out[] = [
             'code' => $gw['code'],
             'name' => $gw['display_name'],
             'description' => $gw['description'],
-            'sandbox' => $gw['code'] !== 'cod' && $gw['mode'] === 'sandbox',
-            'instructions' => $gw['code'] === 'cod' ? (gateway_config($gw)['instructions'] ?? '') : '',
+            'sandbox' => !in_array($gw['code'], ['cod', 'bank'], true) && $gw['mode'] === 'sandbox',
+            'instructions' => in_array($gw['code'], ['cod', 'bank'], true) ? (gateway_config($gw)['instructions'] ?? '') : '',
         ];
     }
     return $out;
@@ -265,5 +282,5 @@ function payment_method_label(string $method): string
     if ($gw) {
         return $gw['display_name'];
     }
-    return ['cod' => 'Cash on Delivery', 'easypaisa' => 'Easypaisa', 'jazzcash' => 'JazzCash', 'card' => 'Debit / Credit Card'][$method] ?? ucfirst($method);
+    return ['cod' => 'Cash on Delivery', 'easypaisa' => 'Easypaisa', 'jazzcash' => 'JazzCash', 'card' => 'Debit / Credit Card', 'bank' => 'Bank transfer / payment link'][$method] ?? ucfirst($method);
 }

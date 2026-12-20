@@ -10,18 +10,18 @@ $total = array_sum($counts);
 $today = (int) db_val('SELECT COUNT(*) FROM orders WHERE created_at >= CURDATE()');
 $valid = "status NOT IN ('cancelled','refunded')";
 $rev = db_one("SELECT
-    COALESCE(SUM(CASE WHEN created_at >= CURDATE() THEN grand_total END), 0) today,
-    COALESCE(SUM(CASE WHEN created_at >= CURDATE() - INTERVAL 6 DAY THEN grand_total END), 0) week,
-    COALESCE(SUM(CASE WHEN created_at >= CURDATE() - INTERVAL 29 DAY THEN grand_total END), 0) month,
-    COALESCE(SUM(grand_total - refunded_total), 0) all_time
+    COALESCE(SUM(CASE WHEN created_at >= CURDATE() THEN grand_total * exchange_rate END), 0) today,
+    COALESCE(SUM(CASE WHEN created_at >= CURDATE() - INTERVAL 6 DAY THEN grand_total * exchange_rate END), 0) week,
+    COALESCE(SUM(CASE WHEN created_at >= CURDATE() - INTERVAL 29 DAY THEN grand_total * exchange_rate END), 0) month,
+    COALESCE(SUM((grand_total - refunded_total) * exchange_rate), 0) all_time
     FROM orders WHERE $valid");
 $pay = db_one("SELECT
     SUM(payment_status = 'paid') paid, SUM(payment_status IN ('pending','unpaid') AND $valid) pending,
-    COALESCE(SUM(CASE WHEN payment_status = 'paid' THEN grand_total - refunded_total END), 0) paid_amount,
-    COALESCE(SUM(CASE WHEN payment_status IN ('pending','unpaid') AND $valid THEN grand_total END), 0) pending_amount
+    COALESCE(SUM(CASE WHEN payment_status = 'paid' THEN (grand_total - refunded_total) * exchange_rate END), 0) paid_amount,
+    COALESCE(SUM(CASE WHEN payment_status IN ('pending','unpaid') AND $valid THEN grand_total * exchange_rate END), 0) pending_amount
     FROM orders");
 $days = [];
-foreach (db_all("SELECT DATE(created_at) d, SUM(grand_total) t, COUNT(*) n FROM orders WHERE $valid AND created_at >= CURDATE() - INTERVAL 13 DAY GROUP BY DATE(created_at)") as $r) {
+foreach (db_all("SELECT DATE(created_at) d, SUM(grand_total * exchange_rate) t, COUNT(*) n FROM orders WHERE $valid AND created_at >= CURDATE() - INTERVAL 13 DAY GROUP BY DATE(created_at)") as $r) {
     $days[$r['d']] = $r;
 }
 $series = [];
@@ -30,7 +30,7 @@ for ($i = 13; $i >= 0; $i--) {
     $series[] = ['d' => $d, 't' => (float) ($days[$d]['t'] ?? 0), 'n' => (int) ($days[$d]['n'] ?? 0)];
 }
 $maxT = max(1, max(array_column($series, 't')));
-$top = db_all("SELECT oi.product_id, oi.product_name, SUM(oi.quantity) qty, SUM(oi.line_total) revenue
+$top = db_all("SELECT oi.product_id, oi.product_name, SUM(oi.quantity) qty, SUM(oi.line_total * o.exchange_rate) revenue
     FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE o.$valid GROUP BY oi.product_id, oi.product_name ORDER BY qty DESC LIMIT 6");
 $low = db_all('SELECT p.id, p.name, p.sku, p.low_stock_threshold, i.quantity, v.label FROM product_inventory i JOIN products p ON p.id = i.product_id
     LEFT JOIN product_variants v ON v.id = i.variant_id WHERE p.track_stock = 1 AND p.status = \'published\' AND (v.id IS NULL OR v.is_active = 1) AND i.quantity <= p.low_stock_threshold ORDER BY i.quantity ASC LIMIT 8');
@@ -114,7 +114,7 @@ admin_header('Dashboard', 'index');
         <tbody>
         <?php foreach ($recent as $o): ?>
           <tr><td><a href="<?= e(admin_url('order-view', ['id' => $o['id']])) ?>"><strong><?= e($o['order_number']) ?></strong></a><br><small class="text-muted"><?= e(format_date($o['created_at'], true)) ?></small></td>
-            <td><?= e($o['customer_name']) ?></td><td><?= badge($o['status']) ?></td><td><?= e(payment_method_label($o['payment_method'])) ?><br><?= badge($o['payment_status']) ?></td><td class="text-end"><?= e(money($o['grand_total'])) ?></td></tr>
+            <td><?= e($o['customer_name']) ?></td><td><?= badge($o['status']) ?></td><td><?= e(payment_method_label($o['payment_method'])) ?><br><?= badge($o['payment_status']) ?></td><td class="text-end"><?= e(money($o['grand_total'], $o['currency'])) ?></td></tr>
         <?php endforeach; ?>
         <?php if (!$recent): ?><tr><td colspan="5" class="text-muted text-center py-4">No orders yet.</td></tr><?php endif; ?>
         </tbody></table></div>

@@ -22,7 +22,7 @@ if (is_post()) {
     flash('success', 'Delivery settings saved.');
     redirect(admin_url('shipping'));
 }
-$zones = db_all('SELECT z.*, (SELECT GROUP_CONCAT(COALESCE(NULLIF(city, \'\'), CONCAT(\'[\', region, \']\')) SEPARATOR \', \') FROM shipping_zone_locations l WHERE l.zone_id = z.id) locations FROM shipping_zones z ORDER BY sort_order, name');
+$zones = db_all('SELECT z.*, (SELECT GROUP_CONCAT(COALESCE(NULLIF(city, \'\'), CONCAT(\'[\', region, \']\'), CONCAT(\'🌐 \', country)) SEPARATOR \', \') FROM shipping_zone_locations l WHERE l.zone_id = z.id) locations FROM shipping_zones z ORDER BY sort_order, name');
 $rates = [];
 foreach (db_all('SELECT * FROM shipping_rates ORDER BY method') as $r) {
     $rates[(int) $r['zone_id']][] = $r;

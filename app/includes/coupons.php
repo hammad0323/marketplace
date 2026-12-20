@@ -29,8 +29,9 @@ function coupon_validate(string $code, float $subtotal, ?int $customerId, ?strin
     if ($c['usage_limit'] !== null && (int) $c['times_used'] >= (int) $c['usage_limit']) {
         return [null, 'This coupon has reached its usage limit.'];
     }
-    if ((float) $c['min_order_amount'] > 0 && $subtotal < (float) $c['min_order_amount']) {
-        return [null, 'Spend at least ' . money($c['min_order_amount']) . ' to use this coupon.'];
+    $min = convert_price((float) $c['min_order_amount']);
+    if ($min > 0 && $subtotal < $min) {
+        return [null, 'Spend at least ' . money($min) . ' to use this coupon.'];
     }
     if ($c['per_customer_limit'] !== null && ($customerId || $email)) {
         $used = (int) db_val(
@@ -51,11 +52,11 @@ function coupon_discount(array $c, float $subtotal): float
         case 'percent':
             $d = $subtotal * min(100, (float) $c['discount_value']) / 100;
             if ($c['max_discount'] !== null && (float) $c['max_discount'] > 0) {
-                $d = min($d, (float) $c['max_discount']);
+                $d = min($d, convert_price((float) $c['max_discount']));
             }
             break;
         case 'fixed':
-            $d = (float) $c['discount_value'];
+            $d = convert_price((float) $c['discount_value']);
             break;
         default:
             $d = 0.0;
@@ -69,7 +70,7 @@ function coupon_summary(array $c): string
         case 'percent':
             return rtrim(rtrim(number_format((float) $c['discount_value'], 2), '0'), '.') . '% off';
         case 'fixed':
-            return money($c['discount_value']) . ' off';
+            return money(convert_price((float) $c['discount_value'])) . ' off';
         default:
             return 'Free delivery';
     }

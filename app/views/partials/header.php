@@ -62,6 +62,7 @@ foreach ($jsonld as $ld): ?>
 <script async src="https://www.googletagmanager.com/gtag/js?id=<?= e($ga) ?>"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','<?= e($ga) ?>');</script>
 <?php endif; ?>
+<?= pixel_head_html() ?>
 <?php if (!homepage_preview_mode()) { echo setting('head_scripts', ''); } ?>
 </head>
 <body class="<?= e($bodyClasses) ?>">
@@ -137,6 +138,16 @@ foreach ($jsonld as $ld): ?>
     </nav>
 
     <div class="header-icons">
+      <?php if (setting_bool('currency_switcher', true) && count(currencies()) > 1): ?>
+        <form class="currency-switch d-none d-md-inline-flex" method="post" action="<?= e(path_url('api/currency')) ?>">
+          <?= csrf_field() ?><input type="hidden" name="back" value="<?= e($_SERVER['REQUEST_URI'] ?? '/') ?>">
+          <label class="visually-hidden" for="currencySel">Currency</label>
+          <select id="currencySel" name="code" data-currency-select>
+            <?php foreach (currencies() as $cc): ?><option value="<?= e($cc['code']) ?>"<?= $cc['code'] === current_currency()['code'] ? ' selected' : '' ?>><?= e($cc['code']) ?></option><?php endforeach; ?>
+          </select>
+          <noscript><button class="btn btn-sm btn-light">Go</button></noscript>
+        </form>
+      <?php endif; ?>
       <button class="icon-btn" type="button" data-search-open aria-label="Search"><i class="bi bi-search"></i></button>
       <a class="icon-btn d-none d-sm-inline-flex" href="<?= e(path_url($customer ? 'account' : 'account/login')) ?>" aria-label="<?= $customer ? 'My account' : 'Sign in' ?>"><i class="bi bi-person"></i></a>
       <?php if (wishlist_enabled()): ?>
@@ -197,6 +208,15 @@ foreach ($jsonld as $ld): ?>
       <a href="<?= e(path_url($customer ? 'account' : 'account/login')) ?>"><i class="bi bi-person"></i> <?= $customer ? 'My account' : 'Sign in / Register' ?></a>
       <?php if (wishlist_enabled()): ?><a href="<?= e(path_url('wishlist')) ?>"><i class="bi bi-heart"></i> Wishlist</a><?php endif; ?>
       <a href="<?= e(path_url('track-order')) ?>"><i class="bi bi-truck"></i> Track an order</a>
+      <?php if (setting_bool('currency_switcher', true) && count(currencies()) > 1): ?>
+        <form class="currency-switch currency-switch--mobile" method="post" action="<?= e(path_url('api/currency')) ?>">
+          <?= csrf_field() ?><input type="hidden" name="back" value="<?= e($_SERVER['REQUEST_URI'] ?? '/') ?>">
+          <label for="currencySelM"><i class="bi bi-currency-exchange"></i> Currency</label>
+          <select id="currencySelM" name="code" data-currency-select>
+            <?php foreach (currencies() as $cc): ?><option value="<?= e($cc['code']) ?>"<?= $cc['code'] === current_currency()['code'] ? ' selected' : '' ?>><?= e($cc['code'] . ' — ' . $cc['name']) ?></option><?php endforeach; ?>
+          </select>
+        </form>
+      <?php endif; ?>
       <?php if (setting('contact_phone')): ?><a href="tel:<?= e(preg_replace('/[^0-9+]/', '', setting('contact_phone'))) ?>"><i class="bi bi-telephone"></i> <?= e(setting('contact_phone')) ?></a><?php endif; ?>
     </div>
   </div>

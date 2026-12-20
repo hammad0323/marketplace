@@ -34,7 +34,7 @@ function ins(string $table, array $rows): string
     if (!$rows) {
         return '';
     }
-    $cols = array_keys($rows[0]);
+    $cols = array_keys(array_merge(...array_map(fn($r) => array_fill_keys(array_keys($r), 1), $rows)));
     $sql = "INSERT INTO `$table` (`" . implode('`,`', $cols) . "`) VALUES\n";
     $vals = [];
     foreach ($rows as $r) {
@@ -120,7 +120,9 @@ $settings = [
     // seo
     ['seo_title_template', '{title} | {site}', 'seo'], ['seo_indexing_enabled', '1', 'seo'], ['robots_txt', '', 'seo'], ['ads_txt', '', 'seo'],
     ['google_site_verification', '', 'seo'], ['bing_site_verification', '', 'seo'], ['ga4_measurement_id', '', 'seo'], ['head_scripts', '', 'seo'], ['body_scripts', '', 'seo'],
-    ['og_default_image', 'assets/img/catalog/misc/og-gift-sets.jpg', 'seo'], ['twitter_handle', '', 'seo'],
+    ['og_default_image', 'assets/img/catalog/misc/og-gift-sets.jpg', 'seo'], ['twitter_handle', '', 'seo'], ['meta_pixel_id', '', 'seo'],
+    // currencies
+    ['currency_fallback', 'USD', 'currency'], ['currency_auto_detect', '1', 'currency'], ['currency_switcher', '1', 'currency'], ['geo_lookup_service', 'none', 'currency'],
 ];
 $theme = [
     'theme_primary' => '#214E9B', 'theme_secondary' => '#101D35', 'theme_dark' => '#0A1426', 'theme_ivory' => '#F7F5F0', 'theme_beige' => '#E8DDCC',
@@ -139,6 +141,15 @@ $seed .= ins('payment_gateways', [
     ['code' => 'easypaisa', 'display_name' => 'Easypaisa', 'description' => 'Pay with your Easypaisa mobile account.', 'is_enabled' => 0, 'mode' => 'sandbox', 'config' => json_encode(new stdClass()), 'sort_order' => 2],
     ['code' => 'jazzcash', 'display_name' => 'JazzCash', 'description' => 'Pay with your JazzCash mobile account.', 'is_enabled' => 0, 'mode' => 'sandbox', 'config' => json_encode(new stdClass()), 'sort_order' => 3],
     ['code' => 'card', 'display_name' => 'Debit / Credit Card', 'description' => 'Visa & Mastercard via a secure hosted payment page.', 'is_enabled' => 0, 'mode' => 'sandbox', 'config' => json_encode(['provider' => 'jazzcash']), 'sort_order' => 4],
+    ['code' => 'bank', 'display_name' => 'Bank transfer / payment link', 'description' => 'We email you bank details or a secure payment link after you order.', 'is_enabled' => 1, 'mode' => 'live', 'config' => json_encode(['currencies' => 'USD,CAD,AED,GBP', 'instructions' => 'After you place your order we will email you bank transfer details or a secure payment link. Your order ships once payment is received.']), 'sort_order' => 5],
+]);
+$seed .= "-- Exchange rates below are PLACEHOLDERS — set today's rates in Admin → Settings → Currencies.\n";
+$seed .= ins('currencies', [
+    ['code' => 'PKR', 'name' => 'Pakistani Rupee', 'symbol' => 'Rs.', 'symbol_position' => 'before', 'decimals' => 0, 'rate_to_base' => 1, 'rounding' => 'whole', 'countries' => 'PK', 'is_base' => 1, 'is_active' => 1, 'sort_order' => 1],
+    ['code' => 'USD', 'name' => 'US Dollar', 'symbol' => 'US$', 'symbol_position' => 'before', 'decimals' => 2, 'rate_to_base' => 280, 'rounding' => 'whole', 'countries' => 'US', 'is_base' => 0, 'is_active' => 1, 'sort_order' => 2],
+    ['code' => 'CAD', 'name' => 'Canadian Dollar', 'symbol' => 'CA$', 'symbol_position' => 'before', 'decimals' => 2, 'rate_to_base' => 205, 'rounding' => 'whole', 'countries' => 'CA', 'is_base' => 0, 'is_active' => 1, 'sort_order' => 3],
+    ['code' => 'AED', 'name' => 'UAE Dirham', 'symbol' => 'AED', 'symbol_position' => 'before', 'decimals' => 2, 'rate_to_base' => 76, 'rounding' => 'whole', 'countries' => 'AE', 'is_base' => 0, 'is_active' => 1, 'sort_order' => 4],
+    ['code' => 'GBP', 'name' => 'British Pound', 'symbol' => '£', 'symbol_position' => 'before', 'decimals' => 2, 'rate_to_base' => 355, 'rounding' => 'whole', 'countries' => 'GB', 'is_base' => 0, 'is_active' => 1, 'sort_order' => 5],
 ]);
 
 $seed .= ins('shipping_zones', [
@@ -146,12 +157,17 @@ $seed .= ins('shipping_zones', [
     ['id' => 2, 'name' => 'Lahore', 'is_default' => 0, 'cod_available' => 1, 'is_active' => 1, 'sort_order' => 2],
     ['id' => 3, 'name' => 'Islamabad & Rawalpindi', 'is_default' => 0, 'cod_available' => 1, 'is_active' => 1, 'sort_order' => 3],
     ['id' => 4, 'name' => 'Rest of Pakistan', 'is_default' => 1, 'cod_available' => 1, 'is_active' => 1, 'sort_order' => 9],
+    ['id' => 5, 'name' => 'International (USA, Canada, UAE, UK)', 'is_default' => 0, 'cod_available' => 0, 'is_active' => 1, 'sort_order' => 20],
 ]);
 $seed .= ins('shipping_zone_locations', [
     ['zone_id' => 1, 'city' => 'Karachi', 'region' => 'Sindh'],
     ['zone_id' => 2, 'city' => 'Lahore', 'region' => 'Punjab'],
     ['zone_id' => 3, 'city' => 'Islamabad', 'region' => 'Islamabad Capital Territory'],
     ['zone_id' => 3, 'city' => 'Rawalpindi', 'region' => 'Punjab'],
+    ['zone_id' => 5, 'city' => null, 'region' => null, 'country' => 'US'],
+    ['zone_id' => 5, 'city' => null, 'region' => null, 'country' => 'CA'],
+    ['zone_id' => 5, 'city' => null, 'region' => null, 'country' => 'AE'],
+    ['zone_id' => 5, 'city' => null, 'region' => null, 'country' => 'GB'],
 ]);
 $seed .= ins('shipping_rates', [
     ['zone_id' => 1, 'method' => 'standard', 'name' => 'Standard delivery', 'rate' => 200, 'free_over' => null, 'min_days' => 1, 'max_days' => 3, 'is_active' => 1],
@@ -161,6 +177,7 @@ $seed .= ins('shipping_rates', [
     ['zone_id' => 3, 'method' => 'standard', 'name' => 'Standard delivery', 'rate' => 220, 'free_over' => null, 'min_days' => 2, 'max_days' => 4, 'is_active' => 1],
     ['zone_id' => 3, 'method' => 'express', 'name' => 'Express', 'rate' => 500, 'free_over' => null, 'min_days' => 1, 'max_days' => 2, 'is_active' => 1],
     ['zone_id' => 4, 'method' => 'standard', 'name' => 'Standard delivery', 'rate' => 300, 'free_over' => null, 'min_days' => 3, 'max_days' => 6, 'is_active' => 1],
+    ['zone_id' => 5, 'method' => 'standard', 'name' => 'International delivery', 'rate' => 7000, 'free_over' => null, 'min_days' => 7, 'max_days' => 14, 'is_active' => 1],
 ]);
 
 $pages = [

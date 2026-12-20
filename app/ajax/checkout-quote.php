@@ -4,7 +4,9 @@ if (!is_post()) {
 }
 require_csrf();
 $customer = current_customer();
+$country = strtoupper(input('country', 'PK'));
 $q = checkout_quote(cart_lines(), [
+    'country' => isset(shipping_countries()[$country]) ? $country : 'PK',
     'city' => mb_substr(input('city'), 0, 100), 'region' => mb_substr(input('region'), 0, 100),
     'shipping_method' => input('shipping_method') === 'express' ? 'express' : 'standard',
     'payment_method' => input('payment_method'), 'coupon_code' => cart_coupon_code(),

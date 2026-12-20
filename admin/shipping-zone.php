@@ -35,6 +35,20 @@ if (is_post()) {
             $locations[] = ['city' => null, 'region' => $reg];
         }
     }
+    // International: ISO country codes (ZZ = every other country)
+    foreach (array_unique(array_filter(preg_split('/[\s,]+/', strtoupper(input('countries'))))) as $cc) {
+        if ($cc === 'PK') {
+            continue;
+        }
+        if ($cc !== 'ZZ' && !isset(country_names()[$cc])) {
+            $errors[] = 'Unknown country code: ' . $cc;
+            continue;
+        }
+        $locations[] = ['city' => null, 'region' => null, 'country' => $cc];
+    }
+    if ($d['is_default'] && array_filter($locations, fn($l) => !empty($l['country']))) {
+        $errors[] = 'The default zone is for Pakistan. Put international countries in a separate zone.';
+    }
     if (!$errors) {
         db_tx(function () use (&$id, $zone, $d, $rates, $locations) {
             if ($d['is_default']) {
@@ -57,7 +71,8 @@ if (is_post()) {
 }
 $z = $zone ?? ['is_default' => 0, 'cod_available' => 1, 'is_active' => 1, 'sort_order' => 0];
 $cities = $id ? db_col("SELECT city FROM shipping_zone_locations WHERE zone_id = ? AND city IS NOT NULL AND city <> ''", [$id]) : [];
-$regions = $id ? db_col("SELECT region FROM shipping_zone_locations WHERE zone_id = ? AND (city IS NULL OR city = '')", [$id]) : [];
+$regions = $id ? db_col("SELECT region FROM shipping_zone_locations WHERE zone_id = ? AND (city IS NULL OR city = '') AND region IS NOT NULL", [$id]) : [];
+$countries = $id ? db_col("SELECT country FROM shipping_zone_locations WHERE zone_id = ? AND country IS NOT NULL AND country <> ''", [$id]) : [];
 $rateRows = [];
 foreach ($id ? db_all('SELECT * FROM shipping_rates WHERE zone_id = ?', [$id]) : [] as $r) {
     $rateRows[$r['method']] = $r;
@@ -72,6 +87,8 @@ admin_header($id ? 'Edit delivery zone' : 'Add delivery zone', 'shipping');
     <?= f_textarea('cities', 'Cities (one per line)', implode("\n", $cities), ['rows' => 5], 'Matched case-insensitively against the city entered at checkout.') ?>
     <label class="form-label">Whole provinces / regions</label>
     <?php foreach (pk_regions() as $reg): ?><label class="form-check"><input class="form-check-input" type="checkbox" name="regions[]" value="<?= e($reg) ?>" <?= in_array($reg, $regions, true) ? 'checked' : '' ?>> <?= e($reg) ?></label><?php endforeach; ?>
+    <hr>
+    <?= f_text('countries', 'Countries outside Pakistan', implode(', ', $countries), ['placeholder' => 'US, CA, AE, GB'], 'Two-letter country codes, comma separated. Use ZZ for "all other countries". Rates are entered in ' . base_currency()['code'] . ' and converted for the visitor. Leave empty for a Pakistan zone.') ?>
     <hr>
     <?= f_check('is_default', 'Default zone (applies to all unmatched locations)', (int) $z['is_default']) ?>
     <?= f_check('cod_available', 'Cash on delivery available in this zone', (int) $z['cod_available']) ?>

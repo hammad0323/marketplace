@@ -47,6 +47,8 @@ Enable AutoSSL or Let's Encrypt in cPanel → **SSL/TLS Status**. Then uncomment
 ## Upgrading an existing install
 If your database was imported before December 2026, run `install/upgrade-2026-12-bulk-uploader.sql` once in phpMyAdmin → **SQL**. It adds the table that the bulk uploader uses.
 
+To add multiple currencies, country prices, international delivery and the Meta Pixel option to a site installed before 20 December 2026, also run `install/upgrade-2026-12-currencies-pixel.sql` once. See `docs/CURRENCIES-AND-PIXEL.md`.
+
 ## Updating
 Back up the database (phpMyAdmin → Export) and `uploads/` before uploading new code. Never overwrite your config file or `uploads/`.
 

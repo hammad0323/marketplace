@@ -29,6 +29,15 @@ switch ($action) {
     case 'add':
         $vid = input_int('variant_id');
         $r = cart_add(input_int('product_id'), $vid > 0 ? $vid : null, max(1, input_int('quantity', 1)), (bool) input_bool('gift_wrap'));
+        if ($r['ok'] && pixel_enabled() && ($pp = product_by_id(input_int('product_id')))) {
+            $pv = null;
+            foreach ($vid > 0 ? product_variants((int) $pp['id']) : [] as $vv) {
+                if ((int) $vv['id'] === $vid) {
+                    $pv = $vv;
+                }
+            }
+            $r['pixel'] = pixel_product_data($pp, max(1, input_int('quantity', 1)), $pv);
+        }
         $respond($r, $view);
     case 'update':
         $respond(cart_update_qty(input_int('item_id'), input_int('quantity')), $view);

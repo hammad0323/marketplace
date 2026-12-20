@@ -164,15 +164,21 @@ function now(): string
     return date('Y-m-d H:i:s');
 }
 
-/** Currency formatting, driven by settings. */
-function money($amount): string
+/**
+ * Format an amount. With no currency code it uses the visitor's display currency
+ * (the base currency in the admin); pass an order's currency for order amounts.
+ */
+function money($amount, ?string $currency = null): string
 {
-    $symbol = setting('currency_symbol', 'Rs.');
-    $decimals = (int) setting('currency_decimals', '0');
-    $formatted = number_format((float) $amount, $decimals);
-    return setting('currency_position', 'before') === 'after'
-        ? $formatted . ' ' . $symbol
-        : $symbol . ' ' . $formatted;
+    $c = $currency !== null ? (currency_by_code($currency) ?? base_currency()) : current_currency();
+    $dec = (int) $c['decimals'];
+    // Whole amounts in a 2-decimal currency read better without ".00" (US$40, not US$40.00).
+    if ($dec > 0 && abs((float) $amount - round((float) $amount)) < 0.005) {
+        $dec = 0;
+    }
+    $formatted = number_format((float) $amount, $dec);
+    $symbol = (string) $c['symbol'];
+    return $c['symbol_position'] === 'after' ? $formatted . ' ' . $symbol : $symbol . ($symbol !== '' && preg_match('/[a-z.]$/i', $symbol) ? ' ' : '') . $formatted;
 }
 
 function format_date(?string $date, bool $withTime = false): string

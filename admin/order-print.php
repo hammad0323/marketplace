@@ -33,7 +33,7 @@ table{width:100%;border-collapse:collapse;margin:16px 0}th{text-align:left;font-
     <?php if ($type === 'invoice'): ?>Payment: <?= e(payment_method_label($order['payment_method'])) ?> (<?= e(status_label($order['payment_status'])) ?>)<?php endif; ?></div>
 </header>
 <div class="cols">
-  <div><strong>Deliver to</strong><br><?php if ($address): ?><?= e($address['full_name']) ?><br><?= e($address['address_line1']) ?><br><?= $address['address_line2'] ? e($address['address_line2']) . '<br>' : '' ?><?= e($address['city']) ?>, <?= e($address['region']) ?> <?= e($address['postal_code']) ?><br><?= e($address['phone']) ?><?php endif; ?></div>
+  <div><strong>Deliver to</strong><br><?php if ($address): ?><?= e($address['full_name']) ?><br><?= e($address['address_line1']) ?><br><?= $address['address_line2'] ? e($address['address_line2']) . '<br>' : '' ?><?= e($address['city']) ?>, <?= e($address['region']) ?> <?= e($address['postal_code']) ?><?= $address['country'] !== 'Pakistan' ? '<br>' . e($address['country']) : '' ?><br><?= e($address['phone']) ?><?php endif; ?></div>
   <div><strong>Customer</strong><br><?= e($order['customer_name']) ?><br><?= e($order['email']) ?><br><?= e($order['phone']) ?></div>
   <div><strong>Shipping</strong><br><?= e($order['shipping_label']) ?><br><?= e($order['courier_name']) ?> <?= e($order['tracking_number']) ?></div>
 </div>
@@ -43,18 +43,18 @@ table{width:100%;border-collapse:collapse;margin:16px 0}th{text-align:left;font-
     <tr><?php if ($type === 'packing'): ?><td><span class="box"></span></td><?php endif; ?>
       <td><?= e($it['product_name']) ?><?= $it['variant_label'] ? '<br><span class="muted">' . e($it['variant_label']) . '</span>' : '' ?><?= $it['gift_wrap'] ? '<br><strong>Gift packaging</strong>' : '' ?></td>
       <td><?= e($it['sku']) ?></td><td class="r"><?= (int) $it['quantity'] ?></td>
-      <?php if ($type === 'invoice'): ?><td class="r"><?= e(money($it['unit_price'])) ?></td><td class="r"><?= e(money($it['line_total'])) ?></td><?php endif; ?></tr>
+      <?php if ($type === 'invoice'): ?><td class="r"><?= e(money($it['unit_price'], $order['currency'])) ?></td><td class="r"><?= e(money($it['line_total'], $order['currency'])) ?></td><?php endif; ?></tr>
   <?php endforeach; ?></tbody>
 </table>
 <?php if ($type === 'invoice'): ?>
 <table class="totals">
-  <tr><td>Subtotal</td><td class="r"><?= e(money($order['subtotal'])) ?></td></tr>
-  <?php if ((float) $order['gift_wrap_total']): ?><tr><td>Gift packaging</td><td class="r"><?= e(money($order['gift_wrap_total'])) ?></td></tr><?php endif; ?>
-  <?php if ((float) $order['discount_total']): ?><tr><td>Discount <?= e($order['coupon_code']) ?></td><td class="r">− <?= e(money($order['discount_total'])) ?></td></tr><?php endif; ?>
-  <tr><td>Delivery</td><td class="r"><?= e(money($order['shipping_total'])) ?></td></tr>
-  <?php if ((float) $order['cod_fee']): ?><tr><td>COD fee</td><td class="r"><?= e(money($order['cod_fee'])) ?></td></tr><?php endif; ?>
-  <?php if ((float) $order['refunded_total']): ?><tr><td>Refunded</td><td class="r">− <?= e(money($order['refunded_total'])) ?></td></tr><?php endif; ?>
-  <tr><td><?= $order['payment_method'] === 'cod' && $order['payment_status'] !== 'paid' ? 'Amount to collect' : 'Total' ?></td><td class="r"><?= e(money((float) $order['grand_total'] - (float) $order['refunded_total'])) ?></td></tr>
+  <tr><td>Subtotal</td><td class="r"><?= e(money($order['subtotal'], $order['currency'])) ?></td></tr>
+  <?php if ((float) $order['gift_wrap_total']): ?><tr><td>Gift packaging</td><td class="r"><?= e(money($order['gift_wrap_total'], $order['currency'])) ?></td></tr><?php endif; ?>
+  <?php if ((float) $order['discount_total']): ?><tr><td>Discount <?= e($order['coupon_code']) ?></td><td class="r">− <?= e(money($order['discount_total'], $order['currency'])) ?></td></tr><?php endif; ?>
+  <tr><td>Delivery</td><td class="r"><?= e(money($order['shipping_total'], $order['currency'])) ?></td></tr>
+  <?php if ((float) $order['cod_fee']): ?><tr><td>COD fee</td><td class="r"><?= e(money($order['cod_fee'], $order['currency'])) ?></td></tr><?php endif; ?>
+  <?php if ((float) $order['refunded_total']): ?><tr><td>Refunded</td><td class="r">− <?= e(money($order['refunded_total'], $order['currency'])) ?></td></tr><?php endif; ?>
+  <tr><td><?= $order['payment_method'] === 'cod' && $order['payment_status'] !== 'paid' ? 'Amount to collect' : 'Total' ?></td><td class="r"><?= e(money((float) $order['grand_total'] - (float) $order['refunded_total'], $order['currency'])) ?></td></tr>
 </table>
 <?php endif; ?>
 <?php if ($order['customer_note']): ?><p><strong>Customer note:</strong> <?= nl2br(e($order['customer_note'])) ?></p><?php endif; ?>

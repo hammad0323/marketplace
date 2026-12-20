@@ -10,7 +10,7 @@ if (is_post()) {
         flash('error', 'Unknown gateway.');
         redirect(admin_url('payments'));
     }
-    if (app_key_is_default() && $code !== 'cod') {
+    if (app_key_is_default() && !in_array($code, ['cod', 'bank'], true)) {
         flash('error', 'Set a unique APP_KEY in your configuration file before saving payment credentials.');
         redirect(admin_url('payments'));
     }
@@ -62,7 +62,7 @@ if (is_post()) {
 function gateway_is_configured_fresh(string $code): bool
 {
     $gw = db_one('SELECT * FROM payment_gateways WHERE code = ?', [$code]);
-    if ($code === 'cod') {
+    if ($code === 'cod' || $code === 'bank') {
         return true;
     }
     if ($code === 'card') {
@@ -91,13 +91,13 @@ admin_header('Payment methods', 'payments');
 <div class="card mb-3" id="gw-<?= e($code) ?>"><div class="card-header d-flex flex-wrap gap-2 align-items-center">
   <span><?= e($def['label']) ?></span>
   <?= $gw['is_enabled'] ? '<span class="badge text-bg-success">Enabled</span>' : '<span class="badge text-bg-secondary">Disabled</span>' ?>
-  <?php if ($code !== 'cod'): ?><?= $configured ? '<span class="badge text-bg-info">Credentials saved</span>' : '<span class="badge text-bg-warning">Not configured</span>' ?> <span class="badge text-bg-<?= $gw['mode'] === 'live' ? 'danger' : 'light' ?>"><?= e(ucfirst($gw['mode'])) ?></span><?php endif; ?>
-  <?php if ($code !== 'cod'): ?><small class="text-muted ms-auto">Integration-ready — verify with your provider's sandbox before going live.</small><?php endif; ?>
+  <?php if (!in_array($code, ['cod', 'bank'], true)): ?><?= $configured ? '<span class="badge text-bg-info">Credentials saved</span>' : '<span class="badge text-bg-warning">Not configured</span>' ?> <span class="badge text-bg-<?= $gw['mode'] === 'live' ? 'danger' : 'light' ?>"><?= e(ucfirst($gw['mode'])) ?></span><?php endif; ?>
+  <?php if (!in_array($code, ['cod', 'bank'], true)): ?><small class="text-muted ms-auto">Integration-ready — verify with your provider's sandbox before going live.</small><?php endif; ?>
 </div><div class="card-body">
   <form method="post"><?= csrf_field() ?><input type="hidden" name="code" value="<?= e($code) ?>">
   <div class="row">
     <div class="col-md-3"><?= f_check('is_enabled', 'Enabled at checkout', (int) $gw['is_enabled']) ?></div>
-    <?php if ($code !== 'cod'): ?><div class="col-md-3"><?= f_select('mode', 'Mode', ['sandbox' => 'Sandbox / test', 'live' => 'Live'], $gw['mode']) ?></div><?php else: ?><input type="hidden" name="mode" value="live"><?php endif; ?>
+    <?php if (!in_array($code, ['cod', 'bank'], true)): ?><div class="col-md-3"><?= f_select('mode', 'Mode', ['sandbox' => 'Sandbox / test', 'live' => 'Live'], $gw['mode']) ?></div><?php else: ?><input type="hidden" name="mode" value="live"><?php endif; ?>
     <div class="col-md-3"><?= f_text('display_name', 'Name at checkout', $gw['display_name']) ?></div>
     <div class="col-md-3"><?= f_number('sort_order', 'Order', $gw['sort_order'], ['step' => 1]) ?></div>
     <div class="col-12"><?= f_text('description', 'Description at checkout', $gw['description']) ?></div>

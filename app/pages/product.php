@@ -57,6 +57,7 @@ $specs = array_filter([
     'Weight' => $p['weight_grams'] ? (int) $p['weight_grams'] . ' g' : null,
 ]);
 $GLOBALS['body_class'] = 'page-product';
+pixel_track('ViewContent', pixel_product_data($p));
 partial('header');
 ?>
 <div class="container container--wide pdp">

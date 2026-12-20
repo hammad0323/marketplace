@@ -12,7 +12,7 @@ if ($q !== '') {
 $where = str_replace('" "', "' '", $where);
 $total = (int) db_val("SELECT COUNT(*) FROM customers c WHERE $where", $params);
 $pg = paginate($total, 30, input_int('page', 1, 'get'));
-$rows = db_all("SELECT c.*, COUNT(o.id) orders, COALESCE(SUM(CASE WHEN o.status NOT IN ('cancelled','refunded') THEN o.grand_total - o.refunded_total END), 0) spent, MAX(o.created_at) last_order
+$rows = db_all("SELECT c.*, COUNT(o.id) orders, COALESCE(SUM(CASE WHEN o.status NOT IN ('cancelled','refunded') THEN (o.grand_total - o.refunded_total) * o.exchange_rate END), 0) spent, MAX(o.created_at) last_order
     FROM customers c LEFT JOIN orders o ON o.customer_id = c.id WHERE $where GROUP BY c.id ORDER BY c.created_at DESC LIMIT {$pg['per_page']} OFFSET {$pg['offset']}", $params);
 $guests = (int) db_val('SELECT COUNT(DISTINCT email) FROM orders WHERE customer_id IS NULL');
 admin_header('Customers', 'customers');

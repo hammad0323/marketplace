@@ -50,7 +50,7 @@ function checkout_quote(array $lines, array $opt): array
         $errors[] = 'Your bag is empty.';
     }
     $subtotal = round($subtotal, 2);
-    $minOrder = (float) setting('minimum_order_amount', '0');
+    $minOrder = convert_price((float) setting('minimum_order_amount', '0'));
     if ($minOrder > 0 && $subtotal < $minOrder) {
         $errors[] = 'The minimum order value is ' . money($minOrder) . '.';
     }
@@ -67,7 +67,8 @@ function checkout_quote(array $lines, array $opt): array
         }
     }
 
-    $ship = shipping_options((string) ($opt['city'] ?? ''), (string) ($opt['region'] ?? ''), $subtotal - $discount, $freeShipCoupon);
+    $country = strtoupper((string) ($opt['country'] ?? 'PK')) ?: 'PK';
+    $ship = shipping_options((string) ($opt['city'] ?? ''), (string) ($opt['region'] ?? ''), $subtotal - $discount, $freeShipCoupon, $country);
     $selected = null;
     foreach ($ship['options'] as $o) {
         if ($o['method'] === ($opt['shipping_method'] ?? 'standard')) {
@@ -82,12 +83,12 @@ function checkout_quote(array $lines, array $opt): array
 
     $codFee = 0.0;
     $pre = $subtotal - $discount + $gift + $shipping;
-    [$codOk, $codMsg] = cod_available_for($ship['zone'], $pre);
+    [$codOk, $codMsg] = cod_available_for($ship['zone'], $pre, $country);
     if (($opt['payment_method'] ?? '') === 'cod') {
         if (!$codOk) {
             $errors[] = $codMsg;
         } else {
-            $codFee = cod_fee();
+            $codFee = convert_price(cod_fee());
         }
     }
     $total = round(max(0, $subtotal - $discount) + $gift + $shipping + $codFee, 2);
@@ -107,7 +108,9 @@ function checkout_quote(array $lines, array $opt): array
         'cod_available' => $codOk,
         'cod_message' => $codMsg,
         'cod_fee' => $codFee,
-        'cod_fee_setting' => cod_fee(),
+        'cod_fee_setting' => convert_price(cod_fee()),
+        'currency' => current_currency()['code'],
+        'country' => $country,
         'total' => $total,
         'errors' => $errors,
     ];
@@ -142,6 +145,7 @@ function checkout_validate(array $in): array
         'city' => trim($in['city'] ?? ''),
         'region' => trim($in['region'] ?? ''),
         'postal_code' => trim($in['postal_code'] ?? ''),
+        'country' => strtoupper(trim($in['country'] ?? 'PK')) ?: 'PK',
         'notes' => trim($in['notes'] ?? ''),
         'shipping_method' => in_array($in['shipping_method'] ?? '', ['standard', 'express'], true) ? $in['shipping_method'] : 'standard',
         'payment_method' => (string) ($in['payment_method'] ?? ''),
@@ -151,6 +155,9 @@ function checkout_validate(array $in): array
         'accept_terms' => !empty($in['accept_terms']),
     ];
     $e = [];
+    if (!isset(shipping_countries()[$d['country']])) {
+        $e['country'] = 'Sorry, we do not deliver to that country yet.';
+    }
     if (mb_strlen($d['full_name']) < 2 || mb_strlen($d['full_name']) > 150) {
         $e['full_name'] = 'Please enter your full name.';
     }
@@ -170,7 +177,7 @@ function checkout_validate(array $in): array
         $e['city'] = 'Please enter your city.';
     }
     if (mb_strlen($d['region']) < 2 || mb_strlen($d['region']) > 100) {
-        $e['region'] = 'Please select your province or region.';
+        $e['region'] = $d['country'] === 'PK' ? 'Please select your province or region.' : 'Please enter your state, province or region.';
     }
     if ($d['postal_code'] !== '' && !preg_match('/^[A-Za-z0-9 \-]{3,12}$/', $d['postal_code'])) {
         $e['postal_code'] = 'Please enter a valid postal code.';
@@ -242,7 +249,7 @@ function place_order(array $d, string $idempotencyKey): array
             db_one('SELECT id FROM coupons WHERE code = ? FOR UPDATE', [$couponCode]);
         }
         $quote = checkout_quote($lines, [
-            'city' => $d['city'], 'region' => $d['region'], 'shipping_method' => $d['shipping_method'],
+            'city' => $d['city'], 'region' => $d['region'], 'country' => $d['country'], 'shipping_method' => $d['shipping_method'],
             'payment_method' => $d['payment_method'], 'coupon_code' => $couponCode,
             'customer_id' => $customerId, 'email' => $d['email'],
         ]);
@@ -264,7 +271,8 @@ function place_order(array $d, string $idempotencyKey): array
             'status' => 'pending',
             'payment_method' => $d['payment_method'],
             'payment_status' => $d['payment_method'] === 'cod' ? 'unpaid' : 'pending',
-            'currency' => currency_code(),
+            'currency' => current_currency()['code'],
+            'exchange_rate' => (float) current_currency()['rate_to_base'],
             'subtotal' => $quote['subtotal'],
             'discount_total' => $quote['discount'],
             'shipping_total' => $quote['shipping_total'],
@@ -287,7 +295,7 @@ function place_order(array $d, string $idempotencyKey): array
             'order_id' => $orderId, 'address_type' => 'shipping', 'full_name' => $d['full_name'], 'phone' => $d['phone'],
             'address_line1' => $d['address_line1'], 'address_line2' => $d['address_line2'] ?: null,
             'city' => $d['city'], 'region' => $d['region'], 'postal_code' => $d['postal_code'] ?: null,
-            'country' => setting('store_country', 'Pakistan'),
+            'country' => country_names()[$d['country']] ?? $d['country'],
         ]);
 
         // 4. Line snapshot + stock decrement.
@@ -327,13 +335,13 @@ function place_order(array $d, string $idempotencyKey): array
         db_insert('payments', [
             'order_id' => $orderId, 'method' => $d['payment_method'], 'provider' => $provider,
             'reference' => generate_payment_reference(), 'amount' => $quote['total'],
-            'currency' => currency_code(), 'status' => 'pending',
+            'currency' => current_currency()['code'], 'status' => 'pending',
         ]);
 
         db_insert('order_status_history', [
             'order_id' => $orderId, 'status' => 'pending',
             'payment_status' => $d['payment_method'] === 'cod' ? 'unpaid' : 'pending',
-            'note' => $d['payment_method'] === 'cod' ? 'Order placed — cash on delivery.' : 'Order placed — awaiting online payment.',
+            'note' => $d['payment_method'] === 'cod' ? 'Order placed — cash on delivery.' : ($d['payment_method'] === 'bank' ? 'Order placed — awaiting bank transfer / payment link.' : 'Order placed — awaiting online payment.'),
             'is_customer_visible' => 1,
         ]);
 
@@ -345,7 +353,7 @@ function place_order(array $d, string $idempotencyKey): array
                 db_insert('customer_addresses', [
                     'customer_id' => $customerId, 'label' => 'Home', 'full_name' => $d['full_name'], 'phone' => $d['phone'],
                     'address_line1' => $d['address_line1'], 'address_line2' => $d['address_line2'] ?: null, 'city' => $d['city'],
-                    'region' => $d['region'], 'postal_code' => $d['postal_code'] ?: null, 'is_default' => $has ? 0 : 1,
+                    'region' => $d['region'], 'postal_code' => $d['postal_code'] ?: null, 'country' => country_names()[$d['country']] ?? $d['country'], 'is_default' => $has ? 0 : 1,
                 ]);
             }
         }
@@ -360,7 +368,7 @@ function place_order(array $d, string $idempotencyKey): array
     $row = db_one('SELECT * FROM orders WHERE id = ?', [$order['id']]);
     $_SESSION['order_access'][$row['order_number']] = $accessToken;
 
-    if ($row['payment_method'] === 'cod') {
+    if (in_array($row['payment_method'], ['cod', 'bank'], true)) {
         order_send_placed_emails($row, $accessToken);
     }
     low_stock_check_order((int) $row['id']);
@@ -482,7 +490,7 @@ function payment_mark_paid(int $paymentId, float $amount, ?string $providerRef, 
     });
     if ($done) {
         $order = db_one('SELECT o.* FROM orders o JOIN payments p ON p.order_id = o.id WHERE p.id = ?', [$paymentId]);
-        if ($order['payment_method'] !== 'cod') {
+        if (!in_array($order['payment_method'], ['cod', 'bank'], true)) {
             order_send_placed_emails($order, null);
         }
     }
@@ -667,7 +675,7 @@ function cancel_stale_unpaid_orders(): int
     $hours = max(1, (int) setting('unpaid_order_timeout_hours', '2'));
     $ids = db_col(
         "SELECT p.id FROM payments p JOIN orders o ON o.id = p.order_id
-         WHERE p.method <> 'cod' AND p.status IN ('pending','processing') AND o.status = 'pending' AND p.created_at < ?",
+         WHERE p.method NOT IN ('cod', 'bank') AND p.status IN ('pending','processing') AND o.status = 'pending' AND p.created_at < ?",
         [date('Y-m-d H:i:s', time() - $hours * 3600)]
     );
     foreach ($ids as $pid) {

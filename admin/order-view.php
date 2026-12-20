@@ -55,7 +55,7 @@ if (is_post()) {
             require_admin('orders.refund');
             $amount = (float) input_float('amount', 0);
             $err = order_record_refund($id, $amount, $note ?: 'Refund recorded', (bool) input_bool('restock'));
-            $err ? flash('error', $err) : flash('success', 'Refund of ' . money($amount) . ' recorded.');
+            $err ? flash('error', $err) : flash('success', 'Refund of ' . money($amount, $order['currency']) . ' recorded.');
             if (!$err) {
                 audit_log('order_refund', 'order', $id, ['amount' => $amount, 'restock' => input_bool('restock'), 'reason' => $note]);
             }
@@ -120,44 +120,44 @@ admin_header('Order ' . $order['order_number'], 'orders');
         <tbody>
         <?php foreach ($items as $it): ?>
           <tr><td><img class="thumb" src="<?= e(media_url($it['image_path'])) ?>" alt=""></td>
-            <td><?= $it['product_id'] ? '<a href="' . e(admin_url('product-edit', ['id' => $it['product_id']])) . '">' . e($it['product_name']) . '</a>' : e($it['product_name']) ?><?= $it['variant_label'] ? '<br><small class="text-muted">' . e($it['variant_label']) . '</small>' : '' ?><?= $it['gift_wrap'] ? '<br><small class="text-warning"><i class="bi bi-gift"></i> Gift packaging (' . e(money($it['gift_wrap_price'])) . ' each)</small>' : '' ?></td>
+            <td><?= $it['product_id'] ? '<a href="' . e(admin_url('product-edit', ['id' => $it['product_id']])) . '">' . e($it['product_name']) . '</a>' : e($it['product_name']) ?><?= $it['variant_label'] ? '<br><small class="text-muted">' . e($it['variant_label']) . '</small>' : '' ?><?= $it['gift_wrap'] ? '<br><small class="text-warning"><i class="bi bi-gift"></i> Gift packaging (' . e(money($it['gift_wrap_price'], $order['currency'])) . ' each)</small>' : '' ?></td>
             <td><small><?= e($it['sku']) ?></small></td>
-            <td class="text-end"><?= e(money($it['unit_price'])) ?><?= $it['regular_price'] > $it['unit_price'] ? '<br><del class="small text-muted">' . e(money($it['regular_price'])) . '</del>' : '' ?></td>
-            <td class="text-center"><?= (int) $it['quantity'] ?></td><td class="text-end"><?= e(money($it['line_total'])) ?></td></tr>
+            <td class="text-end"><?= e(money($it['unit_price'], $order['currency'])) ?><?= $it['regular_price'] > $it['unit_price'] ? '<br><del class="small text-muted">' . e(money($it['regular_price'], $order['currency'])) . '</del>' : '' ?></td>
+            <td class="text-center"><?= (int) $it['quantity'] ?></td><td class="text-end"><?= e(money($it['line_total'], $order['currency'])) ?></td></tr>
         <?php endforeach; ?>
         </tbody>
       </table></div>
       <div class="card-body border-top"><dl class="kv ms-auto" style="max-width:360px">
-        <dt>Subtotal</dt><dd class="text-end"><?= e(money($order['subtotal'])) ?></dd>
-        <?php if ((float) $order['gift_wrap_total']): ?><dt>Gift packaging</dt><dd class="text-end"><?= e(money($order['gift_wrap_total'])) ?></dd><?php endif; ?>
-        <?php if ((float) $order['discount_total']): ?><dt>Discount <?= e($order['coupon_code']) ?></dt><dd class="text-end">− <?= e(money($order['discount_total'])) ?></dd><?php endif; ?>
-        <dt>Delivery</dt><dd class="text-end"><?= e(money($order['shipping_total'])) ?><br><small class="text-muted"><?= e($order['shipping_label']) ?> · <?= e($order['delivery_estimate']) ?></small></dd>
-        <?php if ((float) $order['cod_fee']): ?><dt>COD fee</dt><dd class="text-end"><?= e(money($order['cod_fee'])) ?></dd><?php endif; ?>
-        <dt class="fs-6 text-dark">Total</dt><dd class="text-end fs-6 fw-semibold"><?= e(money($order['grand_total'])) ?></dd>
-        <?php if ((float) $order['refunded_total']): ?><dt>Refunded</dt><dd class="text-end text-danger">− <?= e(money($order['refunded_total'])) ?></dd><?php endif; ?>
+        <dt>Subtotal</dt><dd class="text-end"><?= e(money($order['subtotal'], $order['currency'])) ?></dd>
+        <?php if ((float) $order['gift_wrap_total']): ?><dt>Gift packaging</dt><dd class="text-end"><?= e(money($order['gift_wrap_total'], $order['currency'])) ?></dd><?php endif; ?>
+        <?php if ((float) $order['discount_total']): ?><dt>Discount <?= e($order['coupon_code']) ?></dt><dd class="text-end">− <?= e(money($order['discount_total'], $order['currency'])) ?></dd><?php endif; ?>
+        <dt>Delivery</dt><dd class="text-end"><?= e(money($order['shipping_total'], $order['currency'])) ?><br><small class="text-muted"><?= e($order['shipping_label']) ?> · <?= e($order['delivery_estimate']) ?></small></dd>
+        <?php if ((float) $order['cod_fee']): ?><dt>COD fee</dt><dd class="text-end"><?= e(money($order['cod_fee'], $order['currency'])) ?></dd><?php endif; ?>
+        <dt class="fs-6 text-dark">Total</dt><dd class="text-end fs-6 fw-semibold"><?= e(money($order['grand_total'], $order['currency'])) ?></dd>
+        <?php if ((float) $order['refunded_total']): ?><dt>Refunded</dt><dd class="text-end text-danger">− <?= e(money($order['refunded_total'], $order['currency'])) ?></dd><?php endif; ?>
       </dl></div>
     </div>
 
     <div class="card mb-3"><div class="card-header">Payment & transactions</div><div class="card-body">
       <?php foreach ($payments as $pay): ?>
         <p class="mb-2"><strong><?= e(payment_method_label($pay['method'])) ?></strong> via <?= e($pay['provider']) ?> · Ref <code><?= e($pay['reference']) ?></code> <?= badge($pay['status']) ?>
-          <?= $pay['provider_reference'] ? '· Provider ref <code>' . e($pay['provider_reference']) . '</code>' : '' ?> · <?= e(money($pay['amount'])) ?><?= $pay['paid_at'] ? ' · paid ' . e(format_date($pay['paid_at'], true)) : '' ?></p>
+          <?= $pay['provider_reference'] ? '· Provider ref <code>' . e($pay['provider_reference']) . '</code>' : '' ?> · <?= e(money($pay['amount'], $pay['currency'])) ?><?= $pay['paid_at'] ? ' · paid ' . e(format_date($pay['paid_at'], true)) : '' ?></p>
       <?php endforeach; ?>
       <?php if ($txns): ?>
         <div class="table-responsive"><table class="table table-sm"><thead><tr><th>When</th><th>Type</th><th>Status</th><th>Amount</th><th>Provider</th><th>Signature</th><th>By</th></tr></thead><tbody>
-        <?php foreach ($txns as $t): ?><tr><td><small><?= e(format_date($t['created_at'], true)) ?></small></td><td><?= e(status_label($t['txn_type'])) ?></td><td><?= e($t['status']) ?></td><td><?= $t['amount'] !== null ? e(money($t['amount'])) : '' ?></td><td><small><?= e(trim($t['provider_code'] . ' ' . $t['provider_message'] . ' ' . $t['provider_txn_id'])) ?></small></td><td><?= $t['signature_valid'] === null ? '—' : ($t['signature_valid'] ? '<i class="bi bi-check-circle text-success"></i>' : '<i class="bi bi-x-circle text-danger"></i>') ?></td><td><small><?= e($t['admin_name'] ?: 'System') ?></small></td></tr><?php endforeach; ?>
+        <?php foreach ($txns as $t): ?><tr><td><small><?= e(format_date($t['created_at'], true)) ?></small></td><td><?= e(status_label($t['txn_type'])) ?></td><td><?= e($t['status']) ?></td><td><?= $t['amount'] !== null ? e(money($t['amount'], $pay['currency'] ?? $order['currency'])) : '' ?></td><td><small><?= e(trim($t['provider_code'] . ' ' . $t['provider_message'] . ' ' . $t['provider_txn_id'])) ?></small></td><td><?= $t['signature_valid'] === null ? '—' : ($t['signature_valid'] ? '<i class="bi bi-check-circle text-success"></i>' : '<i class="bi bi-x-circle text-danger"></i>') ?></td><td><small><?= e($t['admin_name'] ?: 'System') ?></small></td></tr><?php endforeach; ?>
         </tbody></table></div>
       <?php endif; ?>
       <div class="d-flex flex-wrap gap-2 mt-2">
         <?php if (can('orders.refund') && $order['payment_method'] === 'cod' && $order['payment_status'] !== 'paid' && !in_array($order['status'], ['cancelled', 'refunded'], true)): ?>
-          <form method="post" class="d-flex gap-2" data-confirm="Confirm that <?= e(money($order['grand_total'])) ?> cash has been collected?"><?= csrf_field() ?><input type="hidden" name="action" value="cod_collected"><input class="form-control form-control-sm" name="note" placeholder="Courier / remittance ref (optional)"><button class="btn btn-sm btn-success text-nowrap"><i class="bi bi-cash-coin"></i> Mark COD collected</button></form>
+          <form method="post" class="d-flex gap-2" data-confirm="Confirm that <?= e(money($order['grand_total'], $order['currency'])) ?> cash has been collected?"><?= csrf_field() ?><input type="hidden" name="action" value="cod_collected"><input class="form-control form-control-sm" name="note" placeholder="Courier / remittance ref (optional)"><button class="btn btn-sm btn-success text-nowrap"><i class="bi bi-cash-coin"></i> Mark COD collected</button></form>
         <?php endif; ?>
-        <?php if (can('orders.refund') && $lastPay && $lastPay['method'] !== 'cod' && in_array($lastPay['status'], ['pending', 'processing', 'failed'], true)): ?>
+        <?php if (can('orders.refund') && $lastPay && !in_array($lastPay['method'], ['cod', 'bank'], true) && in_array($lastPay['status'], ['pending', 'processing', 'failed'], true)): ?>
           <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="verify_payment"><button class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-repeat"></i> Verify with provider</button></form>
         <?php endif; ?>
       </div>
       <?php if (can('payments.manage') && $lastPay && $lastPay['method'] !== 'cod' && $lastPay['status'] !== 'paid' && !in_array($lastPay['status'], ['refunded', 'partially_refunded'], true)): ?>
-        <details class="mt-3"><summary class="small">Mark paid manually (only after confirming in the provider's merchant portal)</summary>
+        <details class="mt-3"><summary class="small"><?= $lastPay['method'] === 'bank' ? 'Mark payment received (after the money is in your bank account)' : 'Mark paid manually (only after confirming in the provider\'s merchant portal)' ?></summary>
           <form method="post" class="row g-2 mt-1" data-confirm="Mark this payment as paid? This is recorded in the audit log."><?= csrf_field() ?><input type="hidden" name="action" value="manual_paid">
             <div class="col-md-4"><input class="form-control form-control-sm" name="provider_ref" placeholder="Provider transaction ID" required></div>
             <div class="col-md-6"><input class="form-control form-control-sm" name="note" placeholder="How was this verified?" required minlength="5"></div>

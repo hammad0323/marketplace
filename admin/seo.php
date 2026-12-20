@@ -30,6 +30,12 @@ if (is_post()) {
         } else {
             save_setting('ga4_measurement_id', $ga, 'seo');
         }
+        $px = preg_replace('/\s+/', '', input('meta_pixel_id'));
+        if ($px !== '' && !preg_match('/^[0-9]{10,20}$/', $px)) {
+            $errors[] = 'Meta Pixel ID should be the number shown in Meta Events Manager (10–20 digits).';
+        } else {
+            save_setting('meta_pixel_id', $px, 'seo');
+        }
         if (is_super_admin()) {
             save_setting('head_scripts', mb_substr((string) ($_POST['head_scripts'] ?? ''), 0, 20000), 'seo');
             save_setting('body_scripts', mb_substr((string) ($_POST['body_scripts'] ?? ''), 0, 20000), 'seo');
@@ -89,6 +95,7 @@ admin_header('SEO', 'seo');
         <?= f_text('google_site_verification', 'Google Search Console verification code', setting('google_site_verification'), [], 'The content value of the google-site-verification meta tag.') ?>
         <?= f_text('bing_site_verification', 'Bing Webmaster verification code', setting('bing_site_verification')) ?>
         <?= f_text('ga4_measurement_id', 'Google Analytics 4 Measurement ID', setting('ga4_measurement_id'), [], 'G-XXXXXXXXXX') ?>
+        <?= f_text('meta_pixel_id', 'Meta (Facebook / Instagram) Pixel ID', setting('meta_pixel_id'), ['inputmode' => 'numeric', 'placeholder' => 'e.g. 123456789012345'], 'From Meta Events Manager → Data sources. When set, the store sends PageView, ViewContent, AddToCart, InitiateCheckout and Purchase events with the real price and currency. Leave empty to switch the Pixel off. Do not also paste the Pixel code below, or events will be counted twice.') ?>
         <?php if (is_super_admin()): ?>
           <?= f_textarea('head_scripts', 'Additional <head> scripts (advertising pixels, tag managers)', setting('head_scripts'), ['rows' => 4, 'style' => 'font-family:monospace;font-size:.8rem'], 'Super Admin only. Output unmodified on every storefront page — paste only code from trusted providers.') ?>
           <?= f_textarea('body_scripts', 'Scripts after <body>', setting('body_scripts'), ['rows' => 3, 'style' => 'font-family:monospace;font-size:.8rem']) ?>

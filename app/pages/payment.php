@@ -45,7 +45,7 @@ switch (true) {
         if (!$payment || !$order || !order_visible_to_visitor($order, null)) {
             not_found();
         }
-        if ($payment['method'] === 'cod' || !in_array($payment['status'], ['pending', 'processing'], true) || $order['status'] !== 'pending') {
+        if (in_array($payment['method'], ['cod', 'bank'], true) || !in_array($payment['status'], ['pending', 'processing'], true) || $order['status'] !== 'pending') {
             redirect(path_url('order/' . $order['order_number']));
         }
         $redirectData = payment_build_redirect($payment, $order);

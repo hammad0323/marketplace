@@ -223,6 +223,16 @@
     e.preventDefault(); loadMiniCart(); miniCart.show();
   });
 
+  // Meta Pixel AddToCart (only when a Pixel ID is set in admin; data comes from the server)
+  function trackAdd(r) { if (B.pixel && r && r.pixel && typeof window.fbq === 'function') window.fbq('track', 'AddToCart', r.pixel); }
+
+  // Currency switcher
+  $(document).on('change', '[data-currency-select]', function () {
+    var $f = $(this).closest('form');
+    $.post(api('currency'), { code: this.value }).done(function () { window.location.reload(); })
+      .fail(function () { $f[0].submit(); });
+  });
+
   function cartRequest(data, $scope) {
     var isPage = $scope && $scope.closest('[data-cart-page]').length;
     data.view = isPage ? 'page' : 'mini';
@@ -259,7 +269,7 @@
     var $b = $(this);
     $b.addClass('is-loading');
     $.post(api('cart'), { action: 'add', product_id: $b.data('add-to-cart'), quantity: 1, view: 'mini' })
-      .done(function (r) { setCartCount(r.count); loadMiniCart(r.html); if (miniCart) miniCart.show(); else notify('success', r.message); })
+      .done(function (r) { trackAdd(r); setCartCount(r.count); loadMiniCart(r.html); if (miniCart) miniCart.show(); else notify('success', r.message); })
       .fail(function (x) { notify('error', errorMessage(x)); })
       .always(function () { $b.removeClass('is-loading'); });
   });
@@ -306,6 +316,7 @@
         var data = { action: 'add', product_id: $f.find('[name=product_id]').val(), variant_id: $f.find('[name=variant_id]:checked').val() || 0, quantity: $qty.val(), gift_wrap: $f.find('[name=gift_wrap]').is(':checked') ? 1 : 0, view: 'mini' };
         loading($btn, true);
         $.post(api('cart'), data).done(function (r) {
+          trackAdd(r);
           setCartCount(r.count);
           if (buyNow) { window.location.href = B.base + '/checkout'; return; }
           var qv = document.getElementById('quickView');
@@ -410,7 +421,8 @@
         if (xhr) xhr.abort();
         $('[data-checkout-summary]').addClass('is-updating');
         xhr = $.post(api('checkout-quote'), {
-          city: $form.find('[name=city]').val(), region: $form.find('[name=region]').val(),
+          country: $form.find('[name=country]').val() || 'PK',
+          city: $form.find('[name=city]').val(), region: $form.find('[name=region]:enabled').val(),
           shipping_method: $form.find('[name=shipping_method]:checked').val() || 'standard',
           payment_method: $form.find('[name=payment_method]:checked').val() || '', email: $form.find('[name=email]').val()
         }).done(function (r) {
@@ -435,11 +447,22 @@
       }, 250);
     }
     $form.on('change', '[data-quote-trigger]', quote);
-    $form.on('input', '[name=city]', quote);
+    $form.on('input', '[name=city], [data-region-intl]', quote);
+    // Country: Pakistani provinces as a list, free text elsewhere
+    function syncCountry() {
+      var pk = ($form.find('[name=country]').val() || 'PK') === 'PK';
+      $form.find('[data-region-pk]').prop({ disabled: !pk, hidden: !pk });
+      $form.find('[data-region-intl]').prop({ disabled: pk, hidden: pk });
+      $form.find('[name=phone]').attr('placeholder', pk ? '03xx xxxxxxx' : 'Include country code, e.g. +1 …');
+    }
+    $form.on('change', '[data-country-select]', syncCountry);
     // Saved addresses
     $form.on('change', '[name=address_id]', function () {
       var a = $(this).data('address');
-      if (a) { ['full_name', 'phone', 'address_line1', 'address_line2', 'city', 'region', 'postal_code'].forEach(function (k) { $form.find('[name=' + k + ']').val(a[k] || ''); }); }
+      if (a) {
+        if (a.country_code) { $form.find('[name=country]').val(a.country_code); syncCountry(); }
+        ['full_name', 'phone', 'address_line1', 'address_line2', 'city', 'region', 'postal_code'].forEach(function (k) { $form.find('[name=' + k + ']').filter(':enabled').val(a[k] || ''); });
+      }
       else if ($(this).is('[data-address-new]')) { ['full_name', 'address_line1', 'address_line2', 'city', 'postal_code'].forEach(function (k) { $form.find('[name=' + k + ']').val(''); }); $form.find('[name=region]').val(''); }
       quote();
     });
@@ -448,7 +471,7 @@
     // Client-side validation & double-submit protection
     $form.on('submit', function (e) {
       var ok = true;
-      $form.find('[required]').each(function () {
+      $form.find('[required]').filter(':enabled').each(function () {
         var valid = this.type === 'checkbox' ? this.checked : $.trim(this.value) !== '';
         if (this.type === 'email' && valid) valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.value);
         $(this).toggleClass('is-invalid', !valid);

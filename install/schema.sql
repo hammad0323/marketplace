@@ -410,7 +410,9 @@ CREATE TABLE shipping_zone_locations (
   zone_id   INT UNSIGNED NOT NULL,
   city      VARCHAR(100) NULL,
   region    VARCHAR(100) NULL,
+  country   CHAR(2)      NULL COMMENT 'ISO code for international zones; ZZ = all other countries',
   KEY idx_szl_city (city),
+  KEY idx_szl_country (country),
   KEY idx_szl_region (region),
   CONSTRAINT fk_szl_zone FOREIGN KEY (zone_id) REFERENCES shipping_zones(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -464,9 +466,10 @@ CREATE TABLE orders (
   email              VARCHAR(190) NOT NULL,
   phone              VARCHAR(30)  NOT NULL,
   status             ENUM('pending','confirmed','processing','shipped','delivered','cancelled','refunded','on_hold') NOT NULL DEFAULT 'pending',
-  payment_method     ENUM('cod','easypaisa','jazzcash','card') NOT NULL,
+  payment_method     ENUM('cod','easypaisa','jazzcash','card','bank') NOT NULL,
   payment_status     ENUM('unpaid','pending','paid','failed','cancelled','refunded','partially_refunded') NOT NULL DEFAULT 'unpaid',
   currency           CHAR(3)      NOT NULL DEFAULT 'PKR',
+  exchange_rate      DECIMAL(14,6) NOT NULL DEFAULT 1.000000 COMMENT 'base-currency units per 1 unit of currency, at order time',
   subtotal           DECIMAL(12,2) NOT NULL,
   discount_total     DECIMAL(12,2) NOT NULL DEFAULT 0.00,
   shipping_total     DECIMAL(12,2) NOT NULL DEFAULT 0.00,
@@ -600,7 +603,7 @@ DROP TABLE IF EXISTS payments;
 CREATE TABLE payments (
   id                  INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   order_id            INT UNSIGNED NOT NULL,
-  method              ENUM('cod','easypaisa','jazzcash','card') NOT NULL,
+  method              ENUM('cod','easypaisa','jazzcash','card','bank') NOT NULL,
   provider            VARCHAR(30)  NOT NULL,
   reference           VARCHAR(40)  NOT NULL UNIQUE,
   provider_reference  VARCHAR(100) NULL,
@@ -804,4 +807,35 @@ CREATE TABLE media_jobs (
   KEY idx_mj_batch (batch, status),
   CONSTRAINT fk_mj_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
   CONSTRAINT fk_mj_image FOREIGN KEY (image_id) REFERENCES product_images(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------
+--  Multi-currency (added 2026-12)
+-- ---------------------------------------------------------------------
+DROP TABLE IF EXISTS product_prices;
+DROP TABLE IF EXISTS currencies;
+CREATE TABLE currencies (
+  code             CHAR(3)      NOT NULL PRIMARY KEY,
+  name             VARCHAR(60)  NOT NULL,
+  symbol           VARCHAR(8)   NOT NULL,
+  symbol_position  ENUM('before','after') NOT NULL DEFAULT 'before',
+  decimals         TINYINT UNSIGNED NOT NULL DEFAULT 2,
+  rate_to_base     DECIMAL(14,6) NOT NULL DEFAULT 1.000000 COMMENT 'how many base-currency units 1 unit is worth',
+  rounding         ENUM('none','whole','ninety_nine') NOT NULL DEFAULT 'whole',
+  countries        VARCHAR(500) NULL COMMENT 'ISO country codes that see this currency',
+  is_base          TINYINT(1)   NOT NULL DEFAULT 0,
+  is_active        TINYINT(1)   NOT NULL DEFAULT 1,
+  sort_order       INT          NOT NULL DEFAULT 0,
+  updated_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE product_prices (
+  product_id     INT UNSIGNED NOT NULL,
+  currency       CHAR(3)      NOT NULL,
+  regular_price  DECIMAL(12,2) NOT NULL,
+  sale_price     DECIMAL(12,2) NULL,
+  updated_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (product_id, currency),
+  CONSTRAINT fk_pp_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
+  CONSTRAINT fk_pp_currency FOREIGN KEY (currency) REFERENCES currencies(code) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

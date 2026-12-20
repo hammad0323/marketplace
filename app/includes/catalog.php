@@ -162,11 +162,11 @@ function products_query(array $f): array
     }
     if (isset($f['min_price']) && $f['min_price'] !== '' && is_numeric($f['min_price'])) {
         $where[] = sql_effective_price() . ' >= ?';
-        $params[] = (float) $f['min_price'];
+        $params[] = to_base_price((float) $f['min_price']) * 0.995;
     }
     if (isset($f['max_price']) && $f['max_price'] !== '' && is_numeric($f['max_price'])) {
         $where[] = sql_effective_price() . ' <= ?';
-        $params[] = (float) $f['max_price'];
+        $params[] = to_base_price((float) $f['max_price']) * 1.005;
     }
     if (!empty($f['colors'])) {
         $colors = array_slice(array_map('strval', $f['colors']), 0, 20);
@@ -391,21 +391,36 @@ function product_variants(int $productId, bool $activeOnly = true): array
  * Authoritative unit pricing for a product/variant.
  * @return array{regular: float, price: float, on_sale: bool}
  */
-function unit_pricing(array $product, ?array $variant = null): array
+function unit_pricing(array $product, ?array $variant = null, ?array $currency = null): array
 {
+    $currency = $currency ?? current_currency();
     $regular = (float) $product['regular_price'];
     $sale = $product['sale_price'] !== null ? (float) $product['sale_price'] : null;
+    $variantPriced = false;
     if ($variant) {
         if ($variant['price_override'] !== null && (float) $variant['price_override'] > 0) {
             $regular = (float) $variant['price_override'];
             $sale = null;
+            $variantPriced = true;
         }
         if ($variant['sale_override'] !== null && (float) $variant['sale_override'] > 0) {
             $sale = (float) $variant['sale_override'];
+            $variantPriced = true;
+        }
+    }
+    if (!(int) $currency['is_base']) {
+        $manual = $variantPriced ? null : product_currency_price((int) $product['id'], $currency['code']);
+        if ($manual && (float) $manual['regular_price'] > 0) {
+            // Price set by hand for this currency.
+            $regular = (float) $manual['regular_price'];
+            $sale = $manual['sale_price'] !== null ? (float) $manual['sale_price'] : null;
+        } else {
+            $regular = convert_price($regular, $currency);
+            $sale = $sale !== null ? convert_price($sale, $currency) : null;
         }
     }
     $onSale = $sale !== null && $sale > 0 && $sale < $regular;
-    return ['regular' => round($regular, 2), 'price' => round($onSale ? $sale : $regular, 2), 'on_sale' => $onSale];
+    return ['regular' => round($regular, 2), 'price' => round($onSale ? $sale : $regular, 2), 'on_sale' => $onSale, 'currency' => $currency['code']];
 }
 
 /** Stock on hand for a sellable unit (product or variant). */
@@ -541,7 +556,7 @@ function search_suggestions(string $q, int $limit = 6): array
         'products' => array_map(fn($p) => [
             'name' => $p['name'],
             'url' => product_url($p),
-            'price' => money($p['effective_price']),
+            'price' => money(unit_pricing($p)['price']),
             'image' => media_url($p['image']),
         ], $res['items']),
         'categories' => array_map(fn($c) => ['name' => $c['name'], 'url' => category_url($c)], $cats),

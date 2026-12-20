@@ -78,6 +78,24 @@ if (is_post()) {
     if ($d['sale_price'] !== null && ($d['sale_price'] <= 0 || $d['sale_price'] >= (float) $d['regular_price'])) {
         $errors[] = 'Sale price must be lower than the regular price (leave blank for no sale).';
     }
+    // Prices by currency (blank = convert automatically from the base price)
+    $currencyPrices = [];
+    foreach (currencies(false) as $cur) {
+        if ((int) $cur['is_base']) {
+            continue;
+        }
+        $row = input_array('cprice')[$cur['code']] ?? [];
+        $reg = is_numeric($row['regular'] ?? '') && (float) $row['regular'] > 0 ? round((float) $row['regular'], 2) : null;
+        $sale = is_numeric($row['sale'] ?? '') && (float) $row['sale'] > 0 ? round((float) $row['sale'], 2) : null;
+        if ($sale !== null && $reg === null) {
+            $errors[] = $cur['code'] . ': enter a regular price before a sale price.';
+        } elseif ($sale !== null && $sale >= $reg) {
+            $errors[] = $cur['code'] . ': sale price must be lower than the regular price.';
+        }
+        if ($reg !== null) {
+            $currencyPrices[$cur['code']] = ['regular_price' => $reg, 'sale_price' => $sale];
+        }
+    }
     if ($d['canonical_url'] && !preg_match('#^https?://#', $d['canonical_url'])) {
         $errors[] = 'Canonical URL must be a full https:// address.';
     }
@@ -119,7 +137,7 @@ if (is_post()) {
 
     if (!$errors) {
         try {
-            $savedId = db_tx(function () use ($d, $id, $product, $variantsIn, $canCost) {
+            $savedId = db_tx(function () use ($d, $id, $product, $variantsIn, $canCost, $currencyPrices) {
                 if ($d['status'] === 'published' && (!$product || !$product['published_at'])) {
                     $d['published_at'] = now();
                 }
@@ -231,6 +249,10 @@ if (is_post()) {
                         db_exec('INSERT IGNORE INTO collection_products (collection_id, product_id) SELECT id, ? FROM collections WHERE id = ?', [$pid, $cid]);
                     }
                 }
+                db_exec('DELETE FROM product_prices WHERE product_id = ?', [$pid]);
+                foreach ($currencyPrices as $code => $cp) {
+                    db_insert('product_prices', $cp + ['product_id' => $pid, 'currency' => $code]);
+                }
                 if ($uploadErrors) {
                     $GLOBALS['upload_errors'] = $uploadErrors;
                 }
@@ -337,6 +359,20 @@ admin_header($id ? 'Edit: ' . ($p['name'] ?? '') : 'Add product', 'products');
     <div class="col-md-4"><?= f_number('regular_price', 'Regular price (' . currency_code() . ')', $p['regular_price'] ?? '', ['required' => true, 'min' => 0]) ?></div>
     <div class="col-md-4"><?= f_number('sale_price', 'Sale price', $p['sale_price'] ?? '', ['min' => 0], 'Leave blank for no sale.') ?></div>
     <div class="col-md-4"><?php if ($canCost): ?><?= f_number('cost_price', 'Cost price (private)', $p['cost_price'] ?? '', ['min' => 0], 'Visible only to roles with the cost-price permission.') ?><?php else: ?><p class="text-muted small mt-4"><i class="bi bi-lock"></i> Cost price restricted.</p><?php endif; ?></div>
+    <?php $otherCur = array_filter(currencies(false), fn($c) => !(int) $c['is_base']); if ($otherCur):
+        $saved = [];
+        foreach ($id ? db_all('SELECT * FROM product_prices WHERE product_id = ?', [$id]) : [] as $r) { $saved[$r['currency']] = $r; }
+        $postedCp = is_post() ? input_array('cprice') : []; ?>
+    <div class="col-12"><hr><h6 class="mb-1">Prices by currency</h6><p class="small text-muted">Leave blank to convert the <?= e(base_currency()['code']) ?> price automatically (grey numbers show what customers would see). Enter a price to fix it for that currency — e.g. 40 for US$40. <a href="<?= e(admin_url('currencies')) ?>">Manage currencies &amp; rates</a></p></div>
+    <div class="col-12"><div class="table-responsive"><table class="table table-sm align-middle mb-0" style="max-width:640px">
+      <thead><tr><th>Currency</th><th>Regular price</th><th>Sale price</th></tr></thead><tbody>
+      <?php foreach ($otherCur as $c): $sv = $saved[$c['code']] ?? null; $pv = $postedCp[$c['code']] ?? null; ?>
+        <tr><td><strong><?= e($c['code']) ?></strong><?= (int) $c['is_active'] ? '' : ' <span class="badge text-bg-secondary">off</span>' ?></td>
+          <td><input type="number" step="any" min="0" class="form-control form-control-sm" name="cprice[<?= e($c['code']) ?>][regular]" value="<?= e($pv['regular'] ?? ($sv['regular_price'] ?? '')) ?>" placeholder="<?= isset($p['regular_price']) && $p['regular_price'] !== '' ? e((string) convert_price((float) $p['regular_price'], $c)) : '' ?>"></td>
+          <td><input type="number" step="any" min="0" class="form-control form-control-sm" name="cprice[<?= e($c['code']) ?>][sale]" value="<?= e($pv['sale'] ?? ($sv['sale_price'] ?? '')) ?>" placeholder="<?= !empty($p['sale_price']) ? e((string) convert_price((float) $p['sale_price'], $c)) : '' ?>"></td></tr>
+      <?php endforeach; ?>
+      </tbody></table></div></div>
+    <?php endif; ?>
     <div class="col-12"><hr></div>
     <div class="col-md-4"><?= f_check('track_stock', 'Track stock quantity', (int) ($p['track_stock'] ?? 1)) ?></div>
     <div class="col-md-4"><?= f_number('low_stock_threshold', 'Low-stock threshold', $p['low_stock_threshold'] ?? 5, ['min' => 0]) ?></div>

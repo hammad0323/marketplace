@@ -102,7 +102,7 @@ switch (true) {
     case $first === 'payment':
         route_page('payment', ['segments' => array_slice($segments, 1)]);
     case $first === 'api' && $count === 2:
-        $endpoints = ['cart', 'wishlist', 'search', 'quick-view', 'newsletter', 'checkout-quote', 'review'];
+        $endpoints = ['cart', 'wishlist', 'search', 'quick-view', 'newsletter', 'checkout-quote', 'review', 'currency'];
         if (!in_array($segments[1], $endpoints, true)) {
             json_response(['ok' => false, 'message' => 'Not found'], 404);
         }

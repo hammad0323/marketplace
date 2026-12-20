@@ -4,7 +4,7 @@ require_admin('settings.general');
 
 $text = [
     'site_name' => 120, 'brand_name' => 120, 'site_tagline' => 120, 'browser_title' => 190, 'contact_phone' => 40, 'whatsapp_number' => 20,
-    'support_email' => 190, 'notification_email' => 190, 'business_hours' => 120, 'currency_code' => 3, 'currency_symbol' => 8,
+    'support_email' => 190, 'notification_email' => 190, 'business_hours' => 120,
     'date_format' => 20, 'time_format' => 20, 'default_language' => 10, 'order_prefix' => 6, 'copyright_text' => 190, 'store_country' => 80,
     'popular_searches' => 255, 'mega_menu_caption' => 80, 'mega_menu_link' => 255, 'pdp_delivery_text' => 190, 'pdp_returns_text' => 190,
     'whatsapp_message' => 190, 'contact_intro' => 255, 'shop_heading' => 120, 'maintenance_message' => 255,
@@ -29,12 +29,9 @@ if (is_post()) {
         }
     }
     $in['whatsapp_number'] = preg_replace('/[^0-9]/', '', $in['whatsapp_number']);
-    $in['currency_code'] = strtoupper(preg_replace('/[^A-Za-z]/', '', $in['currency_code'])) ?: 'PKR';
     $in['order_prefix'] = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $in['order_prefix'])) ?: 'BG';
     $tz = input('timezone');
     $in['timezone'] = in_array($tz, timezone_identifiers_list(), true) ? $tz : 'Asia/Karachi';
-    $in['currency_position'] = input('currency_position') === 'after' ? 'after' : 'before';
-    $in['currency_decimals'] = (string) max(0, min(2, input_int('currency_decimals')));
     $in['products_per_page'] = (string) max(4, min(60, input_int('products_per_page', 12)));
     $in['unpaid_order_timeout_hours'] = (string) max(1, min(72, input_int('unpaid_order_timeout_hours', 2)));
     foreach ($socials as $s) {
@@ -105,9 +102,7 @@ admin_header('General settings', 'settings');
   </div>
   <div class="col-xl-6">
     <div class="card mb-3"><div class="card-header">Regional</div><div class="card-body"><div class="row">
-      <div class="col-md-4"><?= f_text('currency_code', 'Currency code', $v('currency_code')) ?></div><div class="col-md-4"><?= f_text('currency_symbol', 'Symbol', $v('currency_symbol')) ?></div>
-      <div class="col-md-4"><?= f_select('currency_position', 'Symbol position', ['before' => 'Before (Rs. 1,000)', 'after' => 'After (1,000 Rs.)'], $v('currency_position')) ?></div>
-      <div class="col-md-4"><?= f_select('currency_decimals', 'Decimals', ['0' => '0', '2' => '2'], $v('currency_decimals')) ?></div>
+      <div class="col-12"><p class="small text-muted">Currencies, exchange rates and country prices are managed in <a href="<?= e(admin_url('currencies')) ?>">Settings → Currencies</a>.</p></div>
       <div class="col-md-8"><?= f_select('timezone', 'Time zone', array_combine(timezone_identifiers_list(), timezone_identifiers_list()), $v('timezone', 'Asia/Karachi')) ?></div>
       <div class="col-md-4"><?= f_text('date_format', 'Date format', $v('date_format'), [], 'PHP format, e.g. d M Y') ?></div><div class="col-md-4"><?= f_text('time_format', 'Time format', $v('time_format')) ?></div>
       <div class="col-md-4"><?= f_text('default_language', 'Language code', $v('default_language')) ?></div>

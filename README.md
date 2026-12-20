@@ -7,6 +7,7 @@ A complete ecommerce platform for **Beglet** — painted leather wallets, clutch
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | cPanel installation, configuration, cron, HTTPS, email, sub-folder installs |
 | [docs/PAYMENT-GATEWAYS.md](docs/PAYMENT-GATEWAYS.md) | COD, JazzCash, Easypaisa and hosted card setup, callback URLs, go-live steps |
 | [docs/ADDING-PRODUCTS.md](docs/ADDING-PRODUCTS.md) | **Bulk uploader** (photos/ZIP → products, background clean-up), products.csv, banners |
+| [docs/CURRENCIES-AND-PIXEL.md](docs/CURRENCIES-AND-PIXEL.md) | **Multiple currencies**, per-country prices, international delivery, bank transfer, **Meta Pixel** |
 | [docs/TESTING.md](docs/TESTING.md) | Automated smoke test, manual test plan, **pre-launch checklist** |
 
 ## What's included

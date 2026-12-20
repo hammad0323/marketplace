@@ -105,7 +105,7 @@ INSERT INTO `admin_role_permissions` (`role_id`,`permission_id`) VALUES
 
 -- Default administrator. Password: ChangeMe@2026 (you will be forced to change it on first login)
 INSERT INTO `admins` (`id`,`role_id`,`name`,`email`,`password_hash`,`status`,`must_change_password`) VALUES
-(1,1,'Store Owner','admin@example.com','$2y$10$223cVfKtUJD4Y3mg8e/j8OuP.qc3Hd5/.GuoMJwqhusaiOXowWQje','active',1);
+(1,1,'Store Owner','admin@example.com','$2y$10$LL/0k01fabtfkXvaLhIbHOnf4CBihLD3rG5QLnWy8arWvlVplWETi','active',1);
 
 INSERT INTO `site_settings` (`setting_key`,`setting_value`,`setting_group`) VALUES
 ('site_name','Beglet','general'),
@@ -192,6 +192,11 @@ INSERT INTO `site_settings` (`setting_key`,`setting_value`,`setting_group`) VALU
 ('body_scripts','','seo'),
 ('og_default_image','assets/img/catalog/misc/og-gift-sets.jpg','seo'),
 ('twitter_handle','','seo'),
+('meta_pixel_id','','seo'),
+('currency_fallback','USD','currency'),
+('currency_auto_detect','1','currency'),
+('currency_switcher','1','currency'),
+('geo_lookup_service','none','currency'),
 ('theme_primary','#214E9B','theme'),
 ('theme_secondary','#101D35','theme'),
 ('theme_dark','#0A1426','theme'),
@@ -222,19 +227,33 @@ INSERT INTO `payment_gateways` (`code`,`display_name`,`description`,`is_enabled`
 ('cod','Cash on Delivery','Pay in cash when your order arrives.',1,'live','{"fee":"0","max_order_amount":"0","instructions":"Please keep the exact amount ready for the courier."}',1),
 ('easypaisa','Easypaisa','Pay with your Easypaisa mobile account.',0,'sandbox','{}',2),
 ('jazzcash','JazzCash','Pay with your JazzCash mobile account.',0,'sandbox','{}',3),
-('card','Debit / Credit Card','Visa & Mastercard via a secure hosted payment page.',0,'sandbox','{"provider":"jazzcash"}',4);
+('card','Debit / Credit Card','Visa & Mastercard via a secure hosted payment page.',0,'sandbox','{"provider":"jazzcash"}',4),
+('bank','Bank transfer / payment link','We email you bank details or a secure payment link after you order.',1,'live','{"currencies":"USD,CAD,AED,GBP","instructions":"After you place your order we will email you bank transfer details or a secure payment link. Your order ships once payment is received."}',5);
+
+-- Exchange rates below are PLACEHOLDERS — set today's rates in Admin → Settings → Currencies.
+INSERT INTO `currencies` (`code`,`name`,`symbol`,`symbol_position`,`decimals`,`rate_to_base`,`rounding`,`countries`,`is_base`,`is_active`,`sort_order`) VALUES
+('PKR','Pakistani Rupee','Rs.','before',0,1,'whole','PK',1,1,1),
+('USD','US Dollar','US$','before',2,280,'whole','US',0,1,2),
+('CAD','Canadian Dollar','CA$','before',2,205,'whole','CA',0,1,3),
+('AED','UAE Dirham','AED','before',2,76,'whole','AE',0,1,4),
+('GBP','British Pound','£','before',2,355,'whole','GB',0,1,5);
 
 INSERT INTO `shipping_zones` (`id`,`name`,`is_default`,`cod_available`,`is_active`,`sort_order`) VALUES
 (1,'Karachi',0,1,1,1),
 (2,'Lahore',0,1,1,2),
 (3,'Islamabad & Rawalpindi',0,1,1,3),
-(4,'Rest of Pakistan',1,1,1,9);
+(4,'Rest of Pakistan',1,1,1,9),
+(5,'International (USA, Canada, UAE, UK)',0,0,1,20);
 
-INSERT INTO `shipping_zone_locations` (`zone_id`,`city`,`region`) VALUES
-(1,'Karachi','Sindh'),
-(2,'Lahore','Punjab'),
-(3,'Islamabad','Islamabad Capital Territory'),
-(3,'Rawalpindi','Punjab');
+INSERT INTO `shipping_zone_locations` (`zone_id`,`city`,`region`,`country`) VALUES
+(1,'Karachi','Sindh',NULL),
+(2,'Lahore','Punjab',NULL),
+(3,'Islamabad','Islamabad Capital Territory',NULL),
+(3,'Rawalpindi','Punjab',NULL),
+(5,NULL,NULL,'US'),
+(5,NULL,NULL,'CA'),
+(5,NULL,NULL,'AE'),
+(5,NULL,NULL,'GB');
 
 INSERT INTO `shipping_rates` (`zone_id`,`method`,`name`,`rate`,`free_over`,`min_days`,`max_days`,`is_active`) VALUES
 (1,'standard','Standard delivery',200,NULL,1,3,1),
@@ -243,7 +262,8 @@ INSERT INTO `shipping_rates` (`zone_id`,`method`,`name`,`rate`,`free_over`,`min_
 (2,'express','Express (next working day)',450,NULL,1,1,1),
 (3,'standard','Standard delivery',220,NULL,2,4,1),
 (3,'express','Express',500,NULL,1,2,1),
-(4,'standard','Standard delivery',300,NULL,3,6,1);
+(4,'standard','Standard delivery',300,NULL,3,6,1),
+(5,'standard','International delivery',7000,NULL,7,14,1);
 
 INSERT INTO `pages` (`title`,`slug`,`footer_group`,`content`,`sort_order`,`is_published`,`seo_title`,`meta_description`,`noindex`) VALUES
 ('About Us','about-us','company','<h2>Crafted to be carried</h2><p>Beglet began with a simple idea: the things you carry every day should be made with care, look better with age and never get in your way.</p><p>We design wallets, card holders and small leather goods with clean lines, considered proportions and practical layouts. Every detail — from the spacing of a card slot to the finish of an edge — is chosen to make daily use effortless.</p><h3>What we believe</h3><ul><li><strong>Fewer, better things.</strong> Pieces designed to be used daily for years.</li><li><strong>Honest materials.</strong> We describe our materials accurately on every product page.</li><li><strong>Service that cares.</strong> Real people answering your questions.</li></ul><p><em>Store owner: please review and personalise this page, adding only claims about materials, production and origin that you can substantiate.</em></p>',0,1,NULL,NULL,0),

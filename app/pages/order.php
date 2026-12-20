@@ -14,6 +14,13 @@ meta_set(['title' => 'Order ' . $order['order_number'], 'noindex' => true]);
 header('Cache-Control: no-store');
 $payment = db_one('SELECT * FROM payments WHERE order_id = ? ORDER BY id DESC LIMIT 1', [$order['id']]);
 $justPlaced = strtotime($order['created_at']) > time() - 1800 && in_array($order['status'], ['pending', 'confirmed'], true);
+// Meta Pixel Purchase — once per order, for COD / bank orders or once an online payment is verified.
+if ($justPlaced && empty($_SESSION['pixel_purchase'][$order['order_number']])
+    && (in_array($order['payment_method'], ['cod', 'bank'], true) || $order['payment_status'] === 'paid') && pixel_enabled()) {
+    $_SESSION['pixel_purchase'][$order['order_number']] = 1;
+    pixel_track('Purchase', ['value' => round((float) $order['grand_total'], 2), 'currency' => $order['currency'], 'content_type' => 'product',
+        'content_ids' => db_col('SELECT sku FROM order_items WHERE order_id = ?', [(int) $order['id']]), 'num_items' => (int) db_val('SELECT COALESCE(SUM(quantity),0) FROM order_items WHERE order_id = ?', [(int) $order['id']])]);
+}
 partial('header');
 ?>
 <div class="container page-pad order-page">
@@ -21,14 +28,16 @@ partial('header');
     <?php if ($justPlaced && $order['payment_status'] !== 'failed'): ?>
       <span class="order-hero__icon"><i class="bi bi-check2"></i></span>
       <p class="eyebrow">Thank you<?= ' ' . e(explode(' ', $order['customer_name'])[0]) ?></p>
-      <h1 class="page-title">Your order is <?= $order['payment_method'] !== 'cod' && $order['payment_status'] !== 'paid' ? 'awaiting payment confirmation' : 'confirmed' ?></h1>
+      <h1 class="page-title">Your order is <?= $order['payment_method'] === 'bank' && $order['payment_status'] !== 'paid' ? 'received' : ($order['payment_method'] !== 'cod' && $order['payment_status'] !== 'paid' ? 'awaiting payment confirmation' : 'confirmed') ?></h1>
       <p>Order <strong><?= e($order['order_number']) ?></strong> · A confirmation has been sent to <?= e($order['email']) ?>.</p>
     <?php else: ?>
       <p class="eyebrow">Order details</p>
       <h1 class="page-title">Order <?= e($order['order_number']) ?></h1>
     <?php endif; ?>
     <?php if ($order['payment_method'] === 'cod' && $order['payment_status'] === 'unpaid' && !in_array($order['status'], ['cancelled', 'refunded'], true)): ?>
-      <p class="order-hero__pay">Please keep <strong><?= e(money($order['grand_total'])) ?></strong> ready in cash on delivery.</p>
+      <p class="order-hero__pay">Please keep <strong><?= e(money($order['grand_total'], $order['currency'])) ?></strong> ready in cash on delivery.</p>
+    <?php elseif ($order['payment_method'] === 'bank' && $order['payment_status'] !== 'paid' && !in_array($order['status'], ['cancelled', 'refunded'], true)): ?>
+      <p class="order-hero__pay">We will email you bank transfer details or a secure payment link for <strong><?= e(money($order['grand_total'], $order['currency'])) ?></strong> shortly. Your order ships once payment is received.</p>
     <?php elseif ($payment && $order['payment_method'] !== 'cod' && in_array($payment['status'], ['pending', 'processing'], true) && $order['status'] === 'pending'): ?>
       <p class="order-hero__pay">We are waiting for <?= e(payment_method_label($order['payment_method'])) ?> to confirm your payment. This page updates once verified.</p>
       <a class="btn-outline-lux" href="<?= e(path_url('payment/start/' . $payment['reference'])) ?>">Complete payment</a>

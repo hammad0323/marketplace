@@ -39,6 +39,9 @@ find . -name '*.php' -not -path './assets/*' -exec php -l {} \; | grep -v 'No sy
 ## Pre-launch checklist
 **Content and honesty**
 - [ ] Confirm every product's name, price and stock (the current values are placeholders), and review the alt text on each image.
+- [ ] **Currencies:** set today's exchange rates in *Settings → Currencies* (the starting rates are placeholders), set your own US$/CA$/AED/£ prices where you want round numbers, and check the international delivery rate in *Shipping*.
+- [ ] **Overseas orders:** place a test order with country = United States and the currency selector on USD; confirm the email arrives and you can mark the bank payment as received.
+- [ ] **Meta Pixel:** enter your Pixel ID in *SEO*, then check PageView / AddToCart / Purchase in Meta Events Manager → *Test events*.
 - [ ] Review product materials, finishes and descriptions. Publish only claims you can substantiate (leather type, handmade, origin, warranty).
 - [ ] Delete the sample testimonials and turn **off** *Settings → Show sample content*. Add only genuine, permitted customer feedback.
 - [ ] Rewrite the About, Shipping, Returns, Privacy and Terms pages (remove the "Store owner:" notes) and have the policies reviewed.
