@@ -226,6 +226,17 @@
   // Meta Pixel AddToCart (only when a Pixel ID is set in admin; data comes from the server)
   function trackAdd(r) { if (B.pixel && r && r.pixel && typeof window.fbq === 'function') window.fbq('track', 'AddToCart', r.pixel); }
 
+  // Country from the device time zone when the server could not tell (once per visit).
+  if (B.geoHint && window.Intl && Intl.DateTimeFormat) {
+    try {
+      var tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (tz && !sessionStorage.getItem('beglet_tz')) {
+        sessionStorage.setItem('beglet_tz', '1');
+        $.post(api('currency'), { action: 'detect', tz: tz }).done(function (r) { if (r && r.reload) window.location.reload(); });
+      }
+    } catch (e) { /* storage blocked: skip, PKR stays */ }
+  }
+
   // Currency switcher
   $(document).on('change', '[data-currency-select]', function () {
     var $f = $(this).closest('form');

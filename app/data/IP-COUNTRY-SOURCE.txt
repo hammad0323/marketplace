@@ -1,0 +1,2 @@
+IP to country data: geo-whois-asn-country from https://github.com/sapics/ip-location-db
+License: CC0 1.0 (public domain). Built with tools/build-ip-country.py.

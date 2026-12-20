@@ -102,6 +102,7 @@ window.BEGLET = <?= json_encode([
     'currencyPos' => current_currency()['symbol_position'],
     'decimals' => (int) current_currency()['decimals'],
     'pixel' => pixel_enabled(),
+    'geoHint' => country_needs_browser_hint(),
     'animations' => setting_bool('theme_animations', true),
 ], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;
 </script>

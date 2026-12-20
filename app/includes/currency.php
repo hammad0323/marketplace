@@ -58,15 +58,27 @@ function is_search_bot(): bool
 /**
  * Visitor's ISO country code (two letters) or '' when unknown. Sources, in order:
  * Cloudflare / proxy headers, the server's GeoIP module, an optional lookup
- * service (ipapi.co, if enabled in Admin → Currencies), the browser language.
+ * service (ipapi.co, if enabled in Admin → Currencies), then the time zone of the
+ * visitor's device (sent once by the browser — see api/currency?action=detect).
+ *
+ * The browser *language* is deliberately not used: most browsers everywhere,
+ * including Pakistan, report "en-US", which would wrongly show US dollars.
+ * An unknown country means the base currency (PKR).
  */
 function detect_country(): string
 {
+    // Sources: CDN / host header → built-in IP database → optional ipapi.co → device time zone.
     if (PHP_SAPI === 'cli') {
         return '';
     }
-    if (isset($_SESSION['geo_country'])) {
-        return (string) $_SESSION['geo_country'];
+    if (!empty($_SESSION['geo_country2'])) {
+        return (string) $_SESSION['geo_country2'];
+    }
+    if (!empty($_SESSION['tz_country'])) {
+        return (string) $_SESSION['tz_country'];
+    }
+    if (isset($_SESSION['geo_country2'])) {
+        return '';   // already looked up this visit, nothing found on the server side
     }
     $cc = '';
     foreach (['HTTP_CF_IPCOUNTRY', 'HTTP_X_COUNTRY_CODE', 'GEOIP_COUNTRY_CODE', 'HTTP_X_GEO_COUNTRY', 'MM_COUNTRY_CODE'] as $h) {
@@ -79,6 +91,9 @@ function detect_country(): string
     if ($cc === '' && function_exists('geoip_country_code_by_name')) {
         $cc = strtoupper((string) @geoip_country_code_by_name(client_ip()));
     }
+    if ($cc === '') {
+        $cc = ip_country(client_ip());   // built-in IP database (app/data)
+    }
     if ($cc === '' && setting('geo_lookup_service', 'none') === 'ipapi' && filter_var(client_ip(), FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
         $ch = curl_init('https://ipapi.co/' . rawurlencode(client_ip()) . '/country/');
         curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 2, CURLOPT_CONNECTTIMEOUT => 2, CURLOPT_USERAGENT => 'Beglet-store']);
@@ -88,11 +103,69 @@ function detect_country(): string
             $cc = $res;
         }
     }
-    if ($cc === '' && preg_match('/^[a-z]{2,3}-([A-Z]{2})/i', (string) ($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''), $m)) {
-        $cc = strtoupper($m[1]);
+    $_SESSION['geo_country2'] = preg_match('/^[A-Z]{2}$/', $cc) ? $cc : '';
+    return $_SESSION['geo_country2'];
+}
+
+/**
+ * Country for an IP address from the IP → country files in app/data
+ * (public-domain data, refreshed with tools/build-ip-country.py).
+ * Binary search over fixed-size records; no database or network needed.
+ */
+function ip_country(string $ip): string
+{
+    $packed = @inet_pton($ip);
+    if ($packed === false || !filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+        return '';
     }
-    $_SESSION['geo_country'] = preg_match('/^[A-Z]{2}$/', $cc) ? $cc : '';
-    return $_SESSION['geo_country'];
+    if (strlen($packed) === 16 && substr($packed, 0, 12) === "\0\0\0\0\0\0\0\0\0\0\xff\xff") {
+        $packed = substr($packed, 12);           // IPv4-mapped IPv6 (::ffff:1.2.3.4)
+    }
+    [$file, $keyLen] = strlen($packed) === 4 ? ['ip-country-v4.bin', 4] : ['ip-country-v6.bin', 8];
+    $path = APP_PATH . '/data/' . $file;
+    $fh = is_readable($path) ? @fopen($path, 'rb') : false;
+    if (!$fh) {
+        return '';
+    }
+    $key = substr($packed, 0, $keyLen);
+    $rec = $keyLen + 2;
+    $lo = 0;
+    $hi = (int) (filesize($path) / $rec) - 1;
+    $found = '';
+    while ($lo <= $hi) {                          // last record whose start <= key
+        $mid = ($lo + $hi) >> 1;
+        fseek($fh, $mid * $rec);
+        $row = fread($fh, $rec);
+        if (strcmp(substr($row, 0, $keyLen), $key) <= 0) {
+            $found = substr($row, $keyLen, 2);
+            $lo = $mid + 1;
+        } else {
+            $hi = $mid - 1;
+        }
+    }
+    fclose($fh);
+    return preg_match('/^[A-Z]{2}$/', $found) && $found !== 'ZZ' ? $found : '';
+}
+
+/** True when the server could not tell the visitor's country and the browser may help (time zone). */
+function country_needs_browser_hint(): bool
+{
+    return PHP_SAPI !== 'cli' && !defined('ADMIN_AREA') && setting_bool('currency_auto_detect', true) && !is_search_bot()
+        && empty($_COOKIE[CURRENCY_COOKIE]) && empty($_SESSION['currency']) && empty($_SESSION['tz_checked']) && detect_country() === '';
+}
+
+/** Country for an IANA time zone such as "Asia/Karachi" (from PHP's own time zone database). */
+function country_from_timezone(string $tz): string
+{
+    if (!in_array($tz, timezone_identifiers_list(), true)) {
+        return '';
+    }
+    try {
+        $cc = strtoupper((string) ((new DateTimeZone($tz))->getLocation()['country_code'] ?? ''));
+    } catch (Throwable $e) {
+        return '';
+    }
+    return preg_match('/^[A-Z]{2}$/', $cc) && $cc !== '??' ? $cc : '';
 }
 
 function currency_for_country(string $cc): array

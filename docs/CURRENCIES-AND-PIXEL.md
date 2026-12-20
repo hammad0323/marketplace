@@ -25,7 +25,8 @@
 - **Add currency**: e.g. SAR (Saudi Riyal) with country SA.
 - **Detecting the country**: the most accurate free option is to put the site behind **Cloudflare** — it tells
   the site each visitor's country. Without it the site uses the hosting server's country header (if any) and
-  then the browser's language. Optionally it can ask ipapi.co (sends the visitor's IP address to that service;
+  then the time zone of the visitor's device (e.g. Asia/Karachi → Pakistan). If the country still can't be
+  told, the visitor sees PKR. (The browser language is not used: most browsers in Pakistan say "English (US)".) Optionally it can ask ipapi.co (sends the visitor's IP address to that service;
   mention this in your privacy policy if you turn it on).
 
 ## Delivery and payment for customers abroad
