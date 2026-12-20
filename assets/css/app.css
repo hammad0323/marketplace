@@ -834,3 +834,14 @@ img { max-width: 100%; height: auto; }
   body { background: #fff; }
   .info-card, .summary-card { box-shadow: none; border: 1px solid #ddd; }
 }
+
+/* Small laptops / large tablets landscape (992–1199px): keep menu on one line and hero text readable over products */
+@media (min-width: 992px) and (max-width: 1199.98px) {
+  .main-nav__list { gap: 18px; }
+  .main-nav__link { font-size: .68rem; letter-spacing: .12em; white-space: nowrap; }
+  .hero__slide { height: min(var(--h-desktop), 56vw); }
+  .hero__text { max-width: 470px; }
+  .hero__title { font-size: clamp(2.4rem, 4.6vw, 3.4rem); }
+  .hero__overlay::after { background: linear-gradient(90deg, rgba(10,20,38,.88) 0%, rgba(10,20,38,.55) 42%, rgba(10,20,38,0) 72%); }
+  .align-right .hero__overlay::after { background: linear-gradient(270deg, rgba(10,20,38,.88) 0%, rgba(10,20,38,.55) 42%, rgba(10,20,38,0) 72%); }
+}

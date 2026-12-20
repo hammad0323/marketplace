@@ -105,7 +105,7 @@ INSERT INTO `admin_role_permissions` (`role_id`,`permission_id`) VALUES
 
 -- Default administrator. Password: ChangeMe@2026 (you will be forced to change it on first login)
 INSERT INTO `admins` (`id`,`role_id`,`name`,`email`,`password_hash`,`status`,`must_change_password`) VALUES
-(1,1,'Store Owner','admin@example.com','$2y$10$MWDi6n9XqQTp.3lz5UNEl.30MkBmj6UShNzxak1MJr9qd/S5/MAjC','active',1);
+(1,1,'Store Owner','admin@example.com','$2y$10$VZ.9l1aic7iO0FuoZCpwYe4E/UMW59uqE5J090zr373B11YgRKKaC','active',1);
 
 INSERT INTO `site_settings` (`setting_key`,`setting_value`,`setting_group`) VALUES
 ('site_name','Beglet','general'),
@@ -255,7 +255,7 @@ INSERT INTO `pages` (`title`,`slug`,`footer_group`,`content`,`sort_order`,`is_pu
 
 INSERT INTO `homepage_sections` (`section_key`,`section_type`,`label`,`is_enabled`,`sort_order`,`settings`,`draft_settings`) VALUES
 ('hero','hero','Hero carousel',1,10,'{"autoplay":"1","interval":"6500","transition":"fade","transition_speed":"1400","show_arrows":"1","show_dots":"1","ken_burns":"1"}',NULL),
-('featured_collection','featured_collection','4-in-1 gift set highlight',1,20,'{"eyebrow":"Our signature gift","title":"The 4-in-1 Gift Set","description":"A long wallet, two card wallets and a key chain — all carrying the same painted artwork, presented in a gift box. Seven designs to choose from.","source_type":"category","category_id":"1","collection_id":"","image":"assets/img/catalog/misc/gift-sets-banner.jpg","image_alt":"Four Beglet 4-in-1 gift boxes","layout":"banner","product_count":"4","button_label":"Shop 4-in-1 gift sets","button_url":"/category/gift-sets"}',NULL),
+('featured_collection','featured_collection','4-in-1 gift set highlight',0,20,'{"eyebrow":"Our signature gift","title":"The 4-in-1 Gift Set","description":"A long wallet, two card wallets and a key chain — all carrying the same painted artwork, presented in a gift box. Seven designs to choose from.","source_type":"category","category_id":"1","collection_id":"","image":"assets/img/catalog/misc/gift-sets-banner.jpg","image_alt":"Four Beglet 4-in-1 gift boxes","layout":"banner","product_count":"4","button_label":"Shop 4-in-1 gift sets","button_url":"/category/gift-sets"}',NULL),
 ('categories','categories','Shop by category',1,30,'{"eyebrow":"The collection","title":"Shop by Category","subtitle":"Gift sets, long wallets, mobile wallets, men\'s wallets and handle clutches — each with its own artwork.","source":"flagged","limit":"6","layout":"mosaic"}',NULL),
 ('new_arrivals','new_arrivals','New arrivals',1,40,'{"eyebrow":"Just in","title":"New Arrivals","subtitle":"The latest designs from the Beglet studio.","source":"flagged","count":"8","cta_label":"Shop new arrivals","cta_url":"/shop?sort=newest"}',NULL),
 ('brand_story','brand_story','Brand story',1,50,'{"eyebrow":"Art you can carry","title":"Every piece tells its own story.","body":"Ships under full sail, sunflowers in bloom, a stag in gold shimmer — every Beglet design starts as a picture and becomes something you carry every day.\\n\\nBecause each artwork is different, no two pieces look quite alike. Choose the one that feels like you, or the one that says the most about someone you love.","image":"assets/img/catalog/misc/brand-story.jpg","image_alt":"A Beglet gift set, sunflower clutch and violin wallet","secondary_image":"assets/img/catalog/misc/artwork-detail.jpg","secondary_alt":"Close-up of the painted toucan artwork","image_position":"left","parallax":"1","button_label":"Discover our story","button_url":"/about-us","bg_color":""}',NULL),

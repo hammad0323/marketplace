@@ -191,7 +191,7 @@ $sections = [
     ['testimonials', 'testimonials', 'Testimonials', ['eyebrow' => 'Kind words', 'title' => 'From our customers', 'show_rating' => '1', 'limit' => '6']],
     ['newsletter', 'newsletter', 'Newsletter', ['title' => 'Join the Beglet circle', 'text' => 'Be first to see new designs and gift sets — never more than twice a month.', 'consent_text' => 'I agree to receive marketing emails from Beglet. I can unsubscribe at any time.', 'button_label' => 'Subscribe', 'image' => '']],
 ];
-$seed .= ins('homepage_sections', array_map(fn($s, $i) => ['section_key' => $s[0], 'section_type' => $s[1], 'label' => $s[2], 'is_enabled' => 1, 'sort_order' => ($i + 1) * 10, 'settings' => json_encode($s[3], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'draft_settings' => null], $sections, array_keys($sections)));
+$seed .= ins('homepage_sections', array_map(fn($s, $i) => ['section_key' => $s[0], 'section_type' => $s[1], 'label' => $s[2], 'is_enabled' => $s[0] === 'featured_collection' ? 0 : 1, 'sort_order' => ($i + 1) * 10, 'settings' => json_encode($s[3], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'draft_settings' => null], $sections, array_keys($sections)));
 $seed .= "SET FOREIGN_KEY_CHECKS = 1;\n";
 
 // =========================================================== CATALOGUE DATA
@@ -280,7 +280,7 @@ foreach ($byCat['gift-sets'] as $k => $pid) {
 }
 $sample .= ins('collection_products', $cp);
 
-$slide = fn(array $o) => $o + ['text_align' => 'left', 'content_position' => 'middle', 'accent_color' => '#B99A5B', 'btn_text_color' => '#FFFFFF', 'overlay_color' => '#0A1426', 'height_desktop' => 760, 'height_mobile' => 680, 'bg_position' => 'center center', 'bg_size' => 'cover', 'is_active' => 1];
+$slide = fn(array $o) => $o + ['text_align' => 'left', 'content_position' => 'middle', 'accent_color' => '#B99A5B', 'btn_text_color' => '#FFFFFF', 'overlay_color' => '#0A1426', 'height_desktop' => 760, 'height_mobile' => 680, 'bg_position' => 'right center', 'bg_size' => 'cover', 'is_active' => 1];
 $sample .= ins('banner_slides', [
     $slide(['title' => 'The 4-in-1 Gift Set', 'subtitle' => 'Our signature gift', 'description' => 'A long wallet, two card wallets and a key chain — one painted design, one presentation box.', 'image_desktop' => 'assets/img/catalog/hero/gift-sets-desktop.jpg', 'image_mobile' => 'assets/img/catalog/hero/gift-sets-mobile.jpg', 'image_alt' => 'Beglet 4-in-1 gift boxes with ship, locomotive and classic car designs', 'primary_btn_text' => 'Shop gift sets', 'primary_btn_url' => '/category/gift-sets', 'secondary_btn_text' => 'See all designs', 'secondary_btn_url' => '/shop', 'text_color' => '#F7F5F0', 'btn_bg_color' => '#B99A5B', 'btn_text_color' => '#0A1426', 'overlay_opacity' => 20, 'sort_order' => 1]),
     $slide(['title' => 'Art you can carry', 'subtitle' => "Women's long wallets", 'description' => 'Painted designs, snap closures and beaded charms — every wallet tells its own story.', 'image_desktop' => 'assets/img/catalog/hero/womens-desktop.jpg', 'image_mobile' => 'assets/img/catalog/hero/womens-mobile.jpg', 'image_alt' => 'Painted long wallets with clock, toucan, butterfly and stag designs', 'primary_btn_text' => 'Shop long wallets', 'primary_btn_url' => '/category/womens-long-wallets', 'secondary_btn_text' => 'Mobile wallets', 'secondary_btn_url' => '/category/mobile-wallets', 'text_color' => '#101D35', 'accent_color' => '#8A6A2E', 'btn_bg_color' => '#101D35', 'overlay_color' => '#F7F5F0', 'overlay_opacity' => 0, 'sort_order' => 2]),
