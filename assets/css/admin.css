@@ -10,8 +10,8 @@ a { color: var(--royal); }
 .admin-sidebar__brand { display: flex; align-items: center; justify-content: space-between; padding: 22px 22px 18px; border-bottom: 1px solid rgba(255,255,255,.06); }
 .admin-sidebar__brand a { color: var(--ivory); text-decoration: none; display: flex; flex-direction: column; }
 .admin-sidebar__brand span { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.6rem; letter-spacing: .3em; font-weight: 500; }
-.admin-wordmark { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.6rem; letter-spacing: .3em; font-weight: 500; display: inline-flex; align-items: flex-end; }
-.admin-wordmark .brand__mark { height: 1.08em; width: auto; margin-right: .16em; }
+.admin-wordmark { font-family: Arial, 'Helvetica Neue', Helvetica, sans-serif; font-size: 1.5rem; letter-spacing: .1em; font-weight: 700; display: inline-flex; align-items: baseline; }
+.admin-wordmark .brand__mark { height: 1.04em; width: auto; margin-right: .05em; transform: translateY(.02em); }
 .admin-sidebar__brand small { color: var(--gold); font-size: .6rem; letter-spacing: .32em; text-transform: uppercase; }
 .admin-nav { padding: 12px 10px 40px; }
 .admin-nav__link, .admin-nav__head { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; color: #cfd6e4; text-decoration: none; border-radius: 6px; background: none; border: 0; font-size: .86rem; text-align: left; }
