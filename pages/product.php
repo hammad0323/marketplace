@@ -69,6 +69,27 @@ page_set(['og_type' => 'product', 'breadcrumbs' => $crumbs]);
 page_add_schema(schema_product($p, $images, $variations));
 $imgAlt = $seo['image_alt'] ?: $p['name'];
 
+// Order on WhatsApp (Admin > Website Settings > WhatsApp ordering)
+$waNumber = setting('whatsapp_order_number', setting('store_whatsapp', ''));
+$waOn = setting('whatsapp_order_enabled', '1') === '1' && preg_replace('/\D/', '', $waNumber) !== '';
+$waImage = abs_url(ltrim(substr($images ? upload_url($images[0]['image']) : product_image_url($p), strlen(base_path())), '/'));
+$waUrl = abs_url('product/' . $p['slug'] . '/');
+$waFirst = $variations ? ($variations[0] ?? null) : null;
+$waPrice = $variations ? effective_price($waFirst['price'], $waFirst['sale_price']) : $price['price'];
+/** Server-side message (also the no-JavaScript fallback link). */
+function wa_order_text(string $intro, string $name, string $vname, int $qty, float $unit, string $sku, string $url, string $img, bool $ask): string
+{
+    $t = $intro . "\n\n" . '🛒 *' . $name . '*' . ($vname !== '' ? ' (' . $vname . ')' : '') . "\n";
+    if ($ask) {
+        $t .= "I would like to know when this is available.\n";
+    } else {
+        $t .= 'Quantity: ' . $qty . "\n" . 'Price: ' . money($unit) . ($qty > 1 ? ' each' . "\n" . 'Total: ' . money($unit * $qty) : '') . "\n";
+    }
+    return $t . 'SKU: ' . $sku . "\n\n" . '🔗 ' . $url . "\n" . '🖼️ ' . $img;
+}
+$waIntro = setting('whatsapp_order_message', 'Assalam-o-Alaikum! I want to order this product:');
+$waHref = whatsapp_link($waNumber, wa_order_text($waIntro, $p['name'], $waFirst['name'] ?? '', max(1, (int) $p['min_order_qty']), $waPrice, $waFirst['sku'] ?? $p['sku'], $waUrl, $waImage, !$inStock));
+
 require FS_ROOT . '/partials/header.php';
 ?>
 <div class="container">
@@ -113,7 +134,7 @@ require FS_ROOT . '/partials/header.php';
                 $vAvail = !$p['track_stock'] || $v['stock'] > 0; if ($vAvail && $firstAvail === null) $firstAvail = $i;
                 $vp = effective_price($v['price'], $v['sale_price']); ?>
               <input type="radio" class="btn-check" name="variation" id="var<?= (int) $v['id'] ?>" value="<?= (int) $v['id'] ?>" <?= $vAvail ? '' : 'disabled' ?>
-                data-price="<?= e(money($vp)) ?>" data-old="<?= $vp < $v['price'] ? e(money($v['price'])) : '' ?>" data-stock="<?= $p['track_stock'] ? (int) $v['stock'] : 9999 ?>">
+                data-price="<?= e(money($vp)) ?>" data-price-num="<?= e($vp) ?>" data-vname="<?= e($v['name']) ?>" data-sku="<?= e($v['sku']) ?>" data-old="<?= $vp < $v['price'] ? e(money($v['price'])) : '' ?>" data-stock="<?= $p['track_stock'] ? (int) $v['stock'] : 9999 ?>">
               <label class="btn" for="var<?= (int) $v['id'] ?>"><?= e($v['name']) ?><small><?= money($vp) ?><?= $vAvail ? '' : ' · Sold out' ?></small></label>
               <?php endforeach; ?>
             </div>
@@ -130,9 +151,13 @@ require FS_ROOT . '/partials/header.php';
             <button type="button" class="btn btn-warning btn-lg fw-semibold js-add-cart" data-buy-now="1" data-id="<?= $pid ?>" data-qty-input="#pdQty" <?= $variations ? 'data-variation-input="input[name=variation]"' : '' ?>>Buy now</button>
             <button type="button" class="btn btn-outline-danger btn-lg js-wishlist<?= in_array($pid, wishlist_ids(), true) ? ' active' : '' ?>" data-id="<?= $pid ?>" aria-label="Add to wishlist"><i class="bi bi-heart<?= in_array($pid, wishlist_ids(), true) ? '-fill' : '' ?>"></i></button>
           </div>
+          <?php if ($waOn): ?>
+          <a href="<?= e($waHref) ?>" target="_blank" rel="noopener" class="btn btn-whatsapp btn-lg w-100 mb-3 js-wa-order"><i class="bi bi-whatsapp me-2"></i>Order on WhatsApp</a>
+          <?php endif; ?>
           <?php if ($p['min_order_qty'] > 1 || $p['max_order_qty']): ?><p class="small text-muted">Order quantity: <?= $p['min_order_qty'] > 1 ? 'min ' . (int) $p['min_order_qty'] : '' ?> <?= $p['max_order_qty'] ? 'max ' . (int) $p['max_order_qty'] : '' ?></p><?php endif; ?>
           <?php else: ?>
           <div class="alert alert-secondary"><i class="bi bi-bell me-2"></i>This item is currently out of stock. Please call <?= e(setting('store_phone')) ?> for availability.</div>
+          <?php if ($waOn): ?><a href="<?= e($waHref) ?>" target="_blank" rel="noopener" class="btn btn-whatsapp btn-lg w-100 mb-3 js-wa-order" data-ask="1"><i class="bi bi-whatsapp me-2"></i>Ask on WhatsApp</a><?php endif; ?>
           <?php endif; ?>
         </form>
 
@@ -214,6 +239,7 @@ require FS_ROOT . '/partials/header.php';
 <?php if ($inStock): ?>
 <div class="sticky-buy">
   <div class="flex-grow-1 lh-sm"><small class="text-muted d-block text-truncate" style="max-width:45vw"><?= e($p['name']) ?></small><strong class="js-price"><?= money($variations ? effective_price($variations[0]['price'], $variations[0]['sale_price']) : $price['price']) ?></strong></div>
+  <?php if ($waOn): ?><a href="<?= e($waHref) ?>" target="_blank" rel="noopener" class="btn btn-whatsapp js-wa-order" aria-label="Order on WhatsApp"><i class="bi bi-whatsapp"></i></a><?php endif; ?>
   <button type="button" class="btn btn-brand js-add-cart" data-id="<?= $pid ?>" data-qty-input="#pdQty" <?= $variations ? 'data-variation-input="input[name=variation]"' : '' ?>><i class="bi bi-cart-plus me-1"></i>Add to cart</button>
 </div>
 <?php endif; ?>
@@ -230,6 +256,23 @@ document.addEventListener('DOMContentLoaded', function () {
   radios.forEach(function (r) { r.addEventListener('change', function () { apply(r); }); });
   var first = document.querySelector('input[name=variation]:not(:disabled)');
   if (first) { first.checked = true; apply(first); }
+
+  // Order on WhatsApp: message with the chosen option, quantity, price, product link and image
+  var WA = <?= json_encode(['phone' => phone_intl($waNumber), 'intro' => $waIntro, 'name' => $p['name'], 'sku' => $p['sku'], 'price' => $waPrice,
+      'url' => $waUrl, 'image' => $waImage, 'hasVar' => (bool) $variations], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
+  document.querySelectorAll('.js-wa-order').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      var r = document.querySelector('input[name=variation]:checked');
+      if (WA.hasVar && !r && !a.dataset.ask) { e.preventDefault(); FS.toast('Please select an option first.', 'error'); return; }
+      var qEl = document.getElementById('pdQty'), qty = Math.max(1, parseInt(qEl ? qEl.value : 1, 10) || 1);
+      var unit = r ? parseFloat(r.dataset.priceNum) : WA.price, vname = r ? r.dataset.vname : '', sku = r ? r.dataset.sku : WA.sku;
+      var t = WA.intro + '\n\n' + '\uD83D\uDED2 *' + WA.name + '*' + (vname ? ' (' + vname + ')' : '') + '\n';
+      if (a.dataset.ask) t += 'I would like to know when this is available.\n';
+      else t += 'Quantity: ' + qty + '\n' + 'Price: ' + FS.money(unit) + (qty > 1 ? ' each\nTotal: ' + FS.money(unit * qty) : '') + '\n';
+      t += 'SKU: ' + sku + '\n\n' + '\uD83D\uDD17 ' + WA.url + '\n' + '\uD83D\uDDBC\uFE0F ' + WA.image;
+      a.href = 'https://wa.me/' + WA.phone + '?text=' + encodeURIComponent(t);
+    });
+  });
 });
 </script>
 <?php require FS_ROOT . '/partials/footer.php';

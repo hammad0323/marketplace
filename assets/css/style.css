@@ -359,3 +359,5 @@ mark { background: #fef08a; padding: 0 1px; border-radius: 3px; }
 @media print { .site-header, .site-footer, .bottom-nav, .trust-strip, .announce-bar, .back-to-top { display: none !important; } }
 @media (max-width: 767px) { .hero-carousel .carousel-control-prev, .hero-carousel .carousel-control-next { display: none; } }
 .cms-content img, .product-description img { max-width: 100%; height: auto; }
+
+.btn-whatsapp { --bs-btn-color: #fff; --bs-btn-bg: #25d366; --bs-btn-border-color: #25d366; --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #1ebe5b; --bs-btn-hover-border-color: #1ebe5b; --bs-btn-active-bg: #17a34a; --bs-btn-active-color: #fff; font-weight: 600; }

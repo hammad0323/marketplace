@@ -6,7 +6,7 @@
  */
 if (!defined('FS_BOOT')) { http_response_code(403); exit; }
 
-const FS_DB_VERSION = 2;
+const FS_DB_VERSION = 3;
 
 function fs_column_exists(string $table, string $column): bool
 {
@@ -21,6 +21,11 @@ function fs_migrate(): void
         // v2: manual display order for products
         if ($current < 2 && !fs_column_exists('products', 'sort_order')) {
             mysqli_query(db(), 'ALTER TABLE products ADD COLUMN sort_order INT NOT NULL DEFAULT 0 AFTER status, ADD KEY idx_product_sort (status, sort_order)');
+        }
+        // v3: WhatsApp ordering on product pages (on by default)
+        if ($current < 3) {
+            db_exec("INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ('whatsapp_order_enabled', '1'), ('whatsapp_order_message', 'Assalam-o-Alaikum! I want to order this product:')");
+            settings_all(true);
         }
         setting_set('db_version', FS_DB_VERSION);
     } catch (Throwable $e) {

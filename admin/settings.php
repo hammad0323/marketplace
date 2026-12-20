@@ -17,6 +17,11 @@ $groups = [
             'manual' => 'Recommended (your display order from Sort Products)', 'popular' => 'Popularity (best sellers first)', 'newest' => 'Newest first',
             'price_asc' => 'Price: low to high', 'price_desc' => 'Price: high to low', 'name' => 'Name A-Z', 'discount' => 'Biggest discount first']],
     ],
+    'WhatsApp ordering' => [
+        'whatsapp_order_enabled' => ['Show "Order on WhatsApp" button on product pages', 'bool'],
+        'whatsapp_order_number' => ['WhatsApp number that receives orders (e.g. 03001234567)', 'text'],
+        'whatsapp_order_message' => ['First line of the message', 'text'],
+    ],
     'Monthly Rashan' => ['rashan_title' => ['Page title', 'text'], 'rashan_intro' => ['Intro text', 'textarea'], 'rashan_default_budget' => ['Default monthly budget', 'number']],
     'Notifications' => [
         'notify_email' => ['Send new-order emails to', 'email'], 'notify_whatsapp' => ['Send new-order WhatsApp to (number)', 'text'],
