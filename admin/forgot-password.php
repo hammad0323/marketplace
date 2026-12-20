@@ -17,7 +17,7 @@ if (is_post()) {
 admin_header('Reset password');
 ?>
 <div class="auth-box">
-  <div class="auth-box__brand">BEGLET<small>Reset password</small></div>
+  <div class="auth-box__brand"><?= brand_wordmark('admin-wordmark') ?><small>Reset password</small></div>
   <?php if ($sent): ?>
     <div class="alert alert-success">If that email belongs to an administrator, a reset link has been sent. It expires in 60 minutes.</div>
   <?php else: ?>

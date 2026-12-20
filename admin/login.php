@@ -19,7 +19,7 @@ if (is_post()) {
 admin_header('Sign in');
 ?>
 <div class="auth-box">
-  <div class="auth-box__brand">BEGLET<small>Store administration</small></div>
+  <div class="auth-box__brand"><?= brand_wordmark('admin-wordmark') ?><small>Store administration</small></div>
   <?php if ($error): ?><div class="alert alert-danger py-2"><?= e($error) ?></div><?php endif; ?>
   <?php foreach (take_flashes() as $f): ?><div class="alert alert-info py-2"><?= e($f['message']) ?></div><?php endforeach; ?>
   <form method="post" autocomplete="on">

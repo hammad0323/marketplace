@@ -19,7 +19,7 @@ $footerLayout = theme('theme_footer_layout');
     <div class="site-footer__top">
       <div class="site-footer__brand">
         <a class="brand brand--footer" href="<?= e(path_url('/')) ?>">
-          <span class="brand__word"><?= e(strtoupper(setting('brand_name', 'Beglet'))) ?></span>
+          <?= brand_wordmark() ?>
           <span class="brand__tag"><?= e(setting('site_tagline', 'Crafted Leather')) ?></span>
         </a>
         <p class="site-footer__about"><?= e(setting('footer_about', '')) ?></p>

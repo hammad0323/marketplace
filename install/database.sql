@@ -919,7 +919,7 @@ INSERT INTO `admin_role_permissions` (`role_id`,`permission_id`) VALUES
 
 -- Default administrator. Password: ChangeMe@2026 (you will be forced to change it on first login)
 INSERT INTO `admins` (`id`,`role_id`,`name`,`email`,`password_hash`,`status`,`must_change_password`) VALUES
-(1,1,'Store Owner','admin@example.com','$2y$10$VZ.9l1aic7iO0FuoZCpwYe4E/UMW59uqE5J090zr373B11YgRKKaC','active',1);
+(1,1,'Store Owner','admin@example.com','$2y$10$223cVfKtUJD4Y3mg8e/j8OuP.qc3Hd5/.GuoMJwqhusaiOXowWQje','active',1);
 
 INSERT INTO `site_settings` (`setting_key`,`setting_value`,`setting_group`) VALUES
 ('site_name','Beglet','general'),
@@ -950,7 +950,7 @@ INSERT INTO `site_settings` (`setting_key`,`setting_value`,`setting_group`) VALU
 ('maintenance_mode','0','general'),
 ('maintenance_message','We are refining a few details. Please check back shortly.','general'),
 ('logo_path','','general'),
-('favicon_path','assets/img/brand/favicon.svg','general'),
+('favicon_path','assets/img/brand/favicon-64.png','general'),
 ('footer_about','Painted leather wallets, clutches and 4-in-1 gift sets — art you can carry every day.','general'),
 ('copyright_text','Beglet. All rights reserved.','general'),
 ('store_country','Pakistan','general'),

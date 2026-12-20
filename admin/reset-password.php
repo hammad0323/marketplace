@@ -23,7 +23,7 @@ if ($reset && is_post()) {
 admin_header('Choose a new password');
 ?>
 <div class="auth-box">
-  <div class="auth-box__brand">BEGLET<small>New password</small></div>
+  <div class="auth-box__brand"><?= brand_wordmark('admin-wordmark') ?><small>New password</small></div>
   <?php if (!$reset): ?>
     <div class="alert alert-warning">This link is invalid or has expired.</div>
   <?php else: ?>

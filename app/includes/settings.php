@@ -121,3 +121,17 @@ function currency_code(): string
 {
     return setting('currency_code', 'PKR');
 }
+
+/**
+ * Brand wordmark HTML: the Beglet bag-"B" mark replaces the first letter B,
+ * followed by the rest of the name ("EGLET"). Screen readers get the full name.
+ */
+function brand_wordmark(string $class = 'brand__word'): string
+{
+    $name = strtoupper((string) setting('brand_name', 'Beglet'));
+    if ($name === '' || $name[0] !== 'B') {
+        return '<span class="' . e($class) . '">' . e($name) . '</span>';
+    }
+    return '<span class="' . e($class) . ' brand__word--mark"><img class="brand__mark" src="' . e(asset('img/brand/beglet-mark-96.png')) . '" alt="" width="47" height="48">'
+        . '<span aria-hidden="true">' . e(substr($name, 1)) . '</span><span class="visually-hidden">' . e($name) . '</span></span>';
+}

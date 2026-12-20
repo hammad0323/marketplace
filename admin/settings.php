@@ -71,7 +71,7 @@ if (is_post()) {
         save_setting('main_menu', $menu, 'general');
         save_setting('logo_path', (string) $logo, 'general');
         if ($favicon !== null) {
-            save_setting('favicon_path', $favicon ?: 'assets/img/brand/favicon.svg', 'general');
+            save_setting('favicon_path', $favicon ?: 'assets/img/brand/favicon-64.png', 'general');
         }
         save_setting('mega_menu_image', (string) $mega, 'general');
         audit_log('settings_updated', 'settings', null, ['keys' => 'general']);

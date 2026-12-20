@@ -95,7 +95,7 @@ $settings = [
     ['currency_code', 'PKR', 'general'], ['currency_symbol', 'Rs.', 'general'], ['currency_position', 'before', 'general'], ['currency_decimals', '0', 'general'],
     ['timezone', 'Asia/Karachi', 'general'], ['date_format', 'd M Y', 'general'], ['time_format', 'h:i A', 'general'], ['default_language', 'en', 'general'],
     ['maintenance_mode', '0', 'general'], ['maintenance_message', 'We are refining a few details. Please check back shortly.', 'general'],
-    ['logo_path', '', 'general'], ['favicon_path', 'assets/img/brand/favicon.svg', 'general'],
+    ['logo_path', '', 'general'], ['favicon_path', 'assets/img/brand/favicon-64.png', 'general'],
     ['footer_about', 'Painted leather wallets, clutches and 4-in-1 gift sets — art you can carry every day.', 'general'],
     ['copyright_text', 'Beglet. All rights reserved.', 'general'], ['store_country', 'Pakistan', 'general'], ['order_prefix', 'BG', 'general'],
     ['products_per_page', '12', 'general'], ['wishlist_enabled', '1', 'general'], ['reviews_enabled', '1', 'general'], ['recently_viewed_enabled', '1', 'general'],

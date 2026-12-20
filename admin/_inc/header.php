@@ -14,7 +14,7 @@ $badges = ['orders' => $newOrders, 'messages' => $newMessages, 'reviews' => $pen
 <meta name="robots" content="noindex, nofollow">
 <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
 <title><?= e($title) ?> · <?= e(setting('site_name', 'Beglet')) ?> Admin</title>
-<link rel="icon" href="<?= e(media_url(setting('favicon_path', 'assets/img/brand/favicon.svg'))) ?>">
+<link rel="icon" href="<?= e(media_url(setting('favicon_path', 'assets/img/brand/favicon-64.png'))) ?>">
 <link rel="stylesheet" href="<?= e(asset('vendor/bootstrap/bootstrap.min.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('vendor/bootstrap-icons/bootstrap-icons.min.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('vendor/fonts/fonts.css')) ?>">
@@ -25,7 +25,7 @@ $badges = ['orders' => $newOrders, 'messages' => $newMessages, 'reviews' => $pen
 <?php if ($admin): ?>
 <aside class="admin-sidebar offcanvas-lg offcanvas-start" id="adminSidebar" tabindex="-1">
   <div class="admin-sidebar__brand">
-    <a href="<?= e(admin_url()) ?>"><span>BEGLET</span><small>Admin</small></a>
+    <a href="<?= e(admin_url()) ?>"><?= brand_wordmark('admin-wordmark') ?><small>Admin</small></a>
     <button type="button" class="btn-close btn-close-white d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#adminSidebar" aria-label="Close"></button>
   </div>
   <nav class="admin-nav">

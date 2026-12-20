@@ -87,7 +87,7 @@ function organization_jsonld(): array
         '@type' => 'Organization',
         'name' => setting('brand_name', setting('site_name', 'Beglet')),
         'url' => url(),
-        'logo' => abs_media_url(setting('logo_path', 'assets/img/brand/logo-dark.svg')),
+        'logo' => abs_media_url(setting('logo_path', '') ?: 'assets/img/brand/favicon-512.png'),
     ];
     if ($same) {
         $org['sameAs'] = $same;
