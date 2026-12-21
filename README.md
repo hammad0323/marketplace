@@ -89,6 +89,14 @@ The repository includes `.github/workflows/deploy.yml`. Once set up, every new v
 
 After that, each push deploys only the changed files. Database changes apply themselves on the next page load. The deployment never uploads or deletes `uploads/`, `logs/` or `includes/config.local.php`, so your images and settings are safe. It checks PHP syntax first and stops if a file has an error.
 
+## 5c. Product videos
+
+In **Admin → Products → edit a product → Video** you can either upload a video file (MP4 recommended; WebM/MOV accepted) or paste a YouTube/Vimeo link. The video appears in the product page gallery (▶ thumbnail) and product cards show a "Video" badge. Bulk import supports a `video_url` column for YouTube/Vimeo links.
+
+- The editor shows the maximum upload size your server allows. `admin/.htaccess` and `admin/.user.ini` raise PHP's limit to 64 MB where the host permits; some hosts enforce their own lower cap (change it in cPanel → **Select PHP Version → Options**: `upload_max_filesize`, `post_max_size`).
+- For long or large videos use YouTube: no upload limit and it doesn't use your hosting space or bandwidth.
+- Uploaded videos are stored in `uploads/videos/` — include them in your backups.
+
 ## 6. Backup & restore
 
 **Backup.** Back up both the database and the `uploads/` folder.

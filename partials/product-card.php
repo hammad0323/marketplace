@@ -17,6 +17,7 @@ function render_product_card(array $p, string $q = ''): string
   <div class="pc-media">
     <?php if ($price['discount'] > 0): ?><span class="pc-badge">-<?= $price['discount'] ?>%</span><?php endif; ?>
     <?php if (!$inStock): ?><span class="pc-badge pc-badge-dark">Sold out</span><?php endif; ?>
+    <?php if (!empty($p['video_file']) || !empty($p['video_url'])): ?><span class="pc-video"><i class="bi bi-play-circle-fill me-1"></i>Video</span><?php endif; ?>
     <button type="button" class="pc-wish js-wishlist<?= $wish ? ' active' : '' ?>" data-id="<?= (int) $p['id'] ?>" aria-label="Add to wishlist" aria-pressed="<?= $wish ? 'true' : 'false' ?>"><i class="bi bi-heart<?= $wish ? '-fill' : '' ?>"></i></button>
     <a href="<?= e($url) ?>" tabindex="-1" aria-hidden="true">
       <img src="<?= e(product_thumb_url($p)) ?>" alt="<?= e($p['image_alt'] ?: $p['name']) ?>" loading="lazy" decoding="async" width="300" height="300">

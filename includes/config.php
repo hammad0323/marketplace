@@ -44,6 +44,8 @@ defined('USE_MIN_ASSETS') || define('USE_MIN_ASSETS', APP_ENV === 'production');
 
 // Upload limits
 defined('MAX_UPLOAD_MB') || define('MAX_UPLOAD_MB', 5);
+// Product videos (the server's own PHP upload limit may be lower; the editor shows the real limit)
+defined('MAX_VIDEO_MB') || define('MAX_VIDEO_MB', 60);
 
 // ---------------------------------------------------------------
 // Email (SMTP). Leave SMTP_HOST empty to use PHP mail().

@@ -161,7 +161,7 @@ function product_select_sql(): string
     return "SELECT p.id, p.name, p.name_urdu, p.slug, p.sku, p.barcode, p.isbn, p.price, p.sale_price, p.cost_price, p.unit, p.unit_value,
         p.status, p.is_featured, p.is_bestseller, p.is_rashan_item, p.has_variations, p.track_stock, p.low_stock_threshold,
         p.min_order_qty, p.max_order_qty, p.primary_category_id, p.brand_id, p.sales_count, p.rating_avg, p.rating_count, p.created_at,
-        p.short_description,
+        p.short_description, p.video_file, p.video_url,
         b.name AS brand_name, b.slug AS brand_slug,
         (SELECT pi.thumb FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.is_primary DESC, pi.sort_order, pi.id LIMIT 1) AS thumb,
         (SELECT pi.image FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.is_primary DESC, pi.sort_order, pi.id LIMIT 1) AS image,

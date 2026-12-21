@@ -194,8 +194,20 @@
 
   /* ---------- Product gallery ---------- */
   $(document).on('click', '.pd-thumbs button', function () {
-    $(this).addClass('active').siblings().removeClass('active');
-    $('#pdMainImg').attr('src', $(this).data('src'));
+    var $b = $(this), $v = $('#pdVideo'), $img = $('#pdMainImg');
+    $b.addClass('active').siblings().removeClass('active');
+    if ($b.data('video')) {
+      // video: uploaded file plays inline, YouTube/Vimeo loads only when asked (keeps the page fast)
+      if ($v.data('embed') && !$v.find('iframe').length) {
+        $v.append($('<iframe>', { src: $v.data('embed') + ($v.data('embed').indexOf('?') > -1 ? '&' : '?') + 'autoplay=1', title: 'Product video', allow: 'autoplay; encrypted-media; picture-in-picture', allowfullscreen: true }));
+      }
+      $img.addClass('d-none'); $v.removeClass('d-none');
+      var vid = $v.find('video')[0]; if (vid) { try { vid.play(); } catch (e) {} }
+    } else {
+      $v.addClass('d-none').find('video').each(function () { this.pause(); });
+      $v.find('iframe').remove();
+      $img.removeClass('d-none').attr('src', $b.data('src'));
+    }
   });
 
   window.FS = FS;

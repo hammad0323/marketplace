@@ -167,6 +167,8 @@ CREATE TABLE products (
   primary_category_id INT UNSIGNED NULL,
   short_description VARCHAR(500) NULL,
   description MEDIUMTEXT NULL,
+  video_file VARCHAR(255) NULL,         -- uploaded product video (relative path under /uploads)
+  video_url VARCHAR(255) NULL,          -- or a YouTube / Vimeo link
   keywords VARCHAR(500) NULL,           -- extra search keywords (english / roman urdu)
   price DECIMAL(12,2) NOT NULL DEFAULT 0.00,        -- regular price
   sale_price DECIMAL(12,2) NULL,                    -- discounted price, NULL = none

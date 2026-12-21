@@ -11,3 +11,18 @@ Options -Indexes
 <IfModule mod_headers.c>
     Header set X-Robots-Tag "noindex, nofollow"
 </IfModule>
+
+# Allow product video uploads up to ~64 MB (only where PHP runs as an Apache module;
+# PHP-FPM/CGI hosts read admin/.user.ini instead). Hosts may still enforce a lower cap.
+<IfModule mod_php.c>
+    php_value upload_max_filesize 64M
+    php_value post_max_size 70M
+    php_value max_execution_time 300
+    php_value max_input_time 300
+</IfModule>
+<IfModule mod_php7.c>
+    php_value upload_max_filesize 64M
+    php_value post_max_size 70M
+    php_value max_execution_time 300
+    php_value max_input_time 300
+</IfModule>

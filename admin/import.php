@@ -8,7 +8,7 @@ require __DIR__ . '/includes/product-lib.php';
 admin_require('import');
 
 const IMPORT_COLUMNS = ['sku', 'name', 'name_urdu', 'category', 'brand', 'price', 'sale_price', 'cost_price', 'stock', 'unit', 'unit_value', 'barcode', 'isbn',
-    'short_description', 'description', 'keywords', 'tags', 'low_stock_threshold', 'is_featured', 'is_rashan_item', 'status', 'image_url', 'sort_order'];
+    'short_description', 'description', 'keywords', 'tags', 'low_stock_threshold', 'is_featured', 'is_rashan_item', 'status', 'image_url', 'sort_order', 'video_url'];
 
 /** Read an .xlsx first sheet into rows (no external library). */
 function xlsx_rows(string $file): array
@@ -113,6 +113,7 @@ function import_validate(array $r, string $mode): array
     if ($mode === 'update') {
         if (($r['sku'] ?? '') === '') $errs[] = 'SKU is required';
         elseif (!db_val('SELECT id FROM products WHERE sku = ? AND deleted_at IS NULL', [$r['sku']]) && !db_val('SELECT id FROM product_variations WHERE sku = ?', [$r['sku']])) $errs[] = 'SKU not found';
+        if (($r['video_url'] ?? '') !== '' && !video_embed_url($r['video_url'])) $errs[] = 'video_url must be a YouTube or Vimeo link';
         foreach (['price', 'sale_price', 'cost_price', 'stock', 'sort_order'] as $n) if (($r[$n] ?? '') !== '' && !is_numeric(str_replace(',', '', $r[$n]))) $errs[] = "$n must be a number";
         return $errs;
     }
@@ -122,6 +123,7 @@ function import_validate(array $r, string $mode): array
     if (($r['sale_price'] ?? '') !== '' && (float) $r['sale_price'] >= (float) ($r['price'] ?? 0)) $errs[] = 'sale_price must be lower than price';
     if (($r['unit'] ?? '') !== '' && !array_key_exists(strtolower($r['unit']), units_list())) $errs[] = 'unknown unit "' . $r['unit'] . '"';
     if (($r['category'] ?? '') === '') $errs[] = 'category is required';
+    if (($r['video_url'] ?? '') !== '' && !video_embed_url($r['video_url'])) $errs[] = 'video_url must be a YouTube or Vimeo link';
     return $errs;
 }
 
@@ -130,8 +132,8 @@ $boolv = function ($v) { return in_array(strtolower(trim((string) $v)), ['1', 'y
 // ---------- Downloads ----------
 if (input('download') === 'template') {
     csv_download('fahim-products-template.csv', IMPORT_COLUMNS, [
-        ['FS-9001', 'Mathematics Text Book Class 5', '', 'Books > School Books > Class 5', 'Sindh Text Book Board', '300', '', '240', '25', 'book', '', '', '9789690000000', 'Latest syllabus', '', 'maths math', 'class 5, maths', '5', '0', '0', 'active', '', '1'],
-        ['FS-9002', 'Basmati Rice 5kg', 'باسمتی چاول', 'Groceries > Flour & Rice', 'Guard', '2500', '2400', '2100', '30', 'kg', '5', '8961234567890', '', '', '', 'chawal rice', 'rice', '5', '1', '1', 'active', '', '2'],
+        ['FS-9001', 'Mathematics Text Book Class 5', '', 'Books > School Books > Class 5', 'Sindh Text Book Board', '300', '', '240', '25', 'book', '', '', '9789690000000', 'Latest syllabus', '', 'maths math', 'class 5, maths', '5', '0', '0', 'active', '', '1', 'https://www.youtube.com/watch?v=XXXXXXXXXXX'],
+        ['FS-9002', 'Basmati Rice 5kg', 'باسمتی چاول', 'Groceries > Flour & Rice', 'Guard', '2500', '2400', '2100', '30', 'kg', '5', '8961234567890', '', '', '', 'chawal rice', 'rice', '5', '1', '1', 'active', '', '2', ''],
     ]);
 }
 if (input('download') === 'export') {
@@ -142,9 +144,9 @@ if (input('download') === 'export') {
         $img = db_val('SELECT image FROM product_images WHERE product_id = ? ORDER BY is_primary DESC, sort_order LIMIT 1', [$p['id']]);
         $data[] = [$p['sku'], $p['name'], $p['name_urdu'], $path, $p['brand'], $p['price'], $p['sale_price'], $p['cost_price'], $p['has_variations'] ? '' : stock_get((int) $p['id'], 0),
             $p['unit'], $p['unit_value'], $p['barcode'], $p['isbn'], $p['short_description'], $p['description'], $p['keywords'], implode(', ', db_col('SELECT tag FROM product_tags WHERE product_id = ?', [$p['id']])),
-            $p['low_stock_threshold'], $p['is_featured'], $p['is_rashan_item'], $p['status'], $img ? abs_url(upload_url($img)) : '', $p['sort_order']];
+            $p['low_stock_threshold'], $p['is_featured'], $p['is_rashan_item'], $p['status'], $img ? abs_url(upload_url($img)) : '', $p['sort_order'], $p['video_url']];
         foreach (product_variations((int) $p['id'], false) as $v) {
-            $data[] = [$v['sku'], $p['name'] . ' - ' . $v['name'], '', $path, $p['brand'], $v['price'], $v['sale_price'], $v['cost_price'], $v['stock'], $p['unit'], '', $v['barcode'], '', '(variation)', '', '', '', '', '', '', $v['is_active'] ? 'active' : 'inactive', '', ''];
+            $data[] = [$v['sku'], $p['name'] . ' - ' . $v['name'], '', $path, $p['brand'], $v['price'], $v['sale_price'], $v['cost_price'], $v['stock'], $p['unit'], '', $v['barcode'], '', '(variation)', '', '', '', '', '', '', $v['is_active'] ? 'active' : 'inactive', '', '', ''];
         }
     }
     csv_download('fahim-products-' . date('Y-m-d') . '.csv', IMPORT_COLUMNS, $data);
@@ -202,6 +204,7 @@ if (is_post()) {
                     foreach (['price', 'sale_price', 'cost_price'] as $col) if (($r[$col] ?? '') !== '') $sets[$col] = $num($r[$col]) ?: null;
                     if (isset($sets['price'])) $sets['price'] = (float) $sets['price'];
                     if ($pid && ($r['sort_order'] ?? '') !== '') $sets['sort_order'] = max(0, (int) $r['sort_order']);
+                    if ($pid && ($r['video_url'] ?? '') !== '') $sets['video_url'] = mb_substr($r['video_url'], 0, 255);
                     if ($sets) db_update_row($table, $sets, 'id = ?', [$tid]);
                     if (($r['stock'] ?? '') !== '') stock_set($pid ?: (int) $var['product_id'], $pid ? 0 : $tid, (int) $num($r['stock']), 'Bulk import update', 'import');
                     $result['updated']++;
@@ -228,6 +231,7 @@ if (is_post()) {
                 }
                 $pid = product_save_core($existing, $d);
                 if (is_string($pid)) throw new RuntimeException($pid);
+                if (($r['video_url'] ?? '') !== '') db_exec('UPDATE products SET video_url = ? WHERE id = ?', [mb_substr($r['video_url'], 0, 255), $pid]);
                 if (($r['stock'] ?? '') !== '') stock_set($pid, 0, (int) $num($r['stock']), $existing ? 'Bulk import update' : 'Opening stock (import)', 'import');
                 else stock_ensure_row($pid, 0);
                 // Optional remote image (http/https only)
@@ -306,7 +310,7 @@ admin_header('Bulk Import / Export', 'import');
     </div></div>
     <div class="card"><div class="card-header">Columns</div><div class="card-body small">
       <p><code><?= implode('</code>, <code>', IMPORT_COLUMNS) ?></code></p>
-      <ul class="mb-0"><li><strong>Required:</strong> name, price, category</li><li><strong>unit:</strong> <?= e(implode(', ', array_keys(units_list()))) ?></li><li><strong>is_featured / is_rashan_item:</strong> 1 or 0</li><li><strong>image_url:</strong> optional public image link</li><li><strong>sort_order:</strong> optional display order on the website (1 = first, empty/0 = automatic)</li><li>SKU is generated when empty. Duplicate SKUs/barcodes are reported.</li></ul>
+      <ul class="mb-0"><li><strong>Required:</strong> name, price, category</li><li><strong>unit:</strong> <?= e(implode(', ', array_keys(units_list()))) ?></li><li><strong>is_featured / is_rashan_item:</strong> 1 or 0</li><li><strong>image_url:</strong> optional public image link</li><li><strong>video_url:</strong> optional YouTube or Vimeo link (upload video files in the product editor)</li><li><strong>sort_order:</strong> optional display order on the website (1 = first, empty/0 = automatic)</li><li>SKU is generated when empty. Duplicate SKUs/barcodes are reported.</li></ul>
     </div></div>
   </div>
 </div>

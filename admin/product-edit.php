@@ -6,6 +6,12 @@ admin_require('products');
 $id = input_int('id');
 $dupFrom = input_int('duplicate');
 
+// A video bigger than post_max_size makes PHP drop the whole form: explain instead of "session expired"
+if (is_post() && empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > ini_bytes((string) ini_get('post_max_size'))) {
+    flash('danger', 'The upload was too large for your server (limit ' . round(video_max_bytes() / 1048576) . ' MB). Nothing was saved. Use a smaller video or paste a YouTube link instead.');
+    redirect('admin/product-edit.php' . ($id ? '?id=' . $id : ''));
+}
+
 if (is_post()) {
     csrf_check();
     $post = $_POST;
@@ -97,6 +103,29 @@ if (is_post()) {
     if (!db_val('SELECT COUNT(*) FROM product_images WHERE product_id = ? AND is_primary = 1', [$pid])) {
         db_exec('UPDATE product_images SET is_primary = 1 WHERE product_id = ? ORDER BY sort_order, id LIMIT 1', [$pid]);
     }
+    // ---- Video (uploaded file or YouTube/Vimeo link) ----
+    $cur = db_row('SELECT video_file, video_url FROM products WHERE id = ?', [$pid]);
+    $vfile = $cur['video_file'];
+    if (input('video_remove') === '1' && $vfile) {
+        upload_delete($vfile);
+        $vfile = null;
+    }
+    $vfiles = upload_files_list('video');
+    if ($vfiles) {
+        $up = upload_video($vfiles[0]);
+        if ($up['ok']) {
+            if ($vfile) upload_delete($vfile);
+            $vfile = $up['path'];
+        } else {
+            $errors[] = 'Video: ' . $up['error'];
+        }
+    }
+    $vurl = trim(input('video_url'));
+    if ($vurl !== '' && !video_embed_url($vurl)) {
+        $errors[] = 'Video link must be a YouTube or Vimeo link.';
+        $vurl = $cur['video_url'];
+    }
+    db_exec('UPDATE products SET video_file = ?, video_url = ? WHERE id = ?', [$vfile, $vurl !== '' ? mb_substr($vurl, 0, 255) : null, $pid]);
     // ---- Related products ----
     db_exec('DELETE FROM related_products WHERE product_id = ?', [$pid]);
     foreach (array_unique(array_map('intval', input_arr('related'))) as $rid) {
@@ -117,7 +146,7 @@ $src = $p ?: ($dupFrom ? db_row('SELECT * FROM products WHERE id = ?', [$dupFrom
 $defaults = ['name' => '', 'name_urdu' => '', 'slug' => '', 'sku' => '', 'barcode' => '', 'product_code' => '', 'isbn' => '', 'brand_id' => null, 'primary_category_id' => null,
     'short_description' => '', 'description' => '', 'keywords' => '', 'price' => '', 'sale_price' => '', 'cost_price' => '', 'unit' => 'piece', 'unit_value' => '',
     'weight_grams' => '', 'length_cm' => '', 'width_cm' => '', 'height_cm' => '', 'low_stock_threshold' => 5, 'min_order_qty' => 1, 'max_order_qty' => '',
-    'track_stock' => 1, 'is_featured' => 0, 'is_bestseller' => 0, 'is_rashan_item' => 0, 'status' => 'active', 'has_variations' => 0, 'sort_order' => 0];
+    'track_stock' => 1, 'is_featured' => 0, 'is_bestseller' => 0, 'is_rashan_item' => 0, 'status' => 'active', 'has_variations' => 0, 'sort_order' => 0, 'video_file' => null, 'video_url' => ''];
 $v = array_merge($defaults, $src ?: []);
 if ($dupFrom && !$p) { $v['name'] .= ' (copy)'; $v['slug'] = ''; $v['sku'] = ''; $v['barcode'] = ''; }
 foreach ($defaults as $k => $_) if (isset($_SESSION['_old'][$k])) $v[$k] = $_SESSION['_old'][$k];
@@ -211,6 +240,26 @@ admin_header($p ? 'Edit: ' . $p['name'] : 'Add product', 'products');
       <div id="imgPrev" class="mt-2"></div>
     </div></div>
 
+    <div class="card mb-3"><div class="card-header">Video <small class="text-muted fw-normal">(optional, shown in the product gallery)</small></div><div class="card-body">
+      <?php $vf = $p['video_file'] ?? null; $vu = $p['video_url'] ?? ''; ?>
+      <?php if ($vf || video_embed_url($vu)): ?>
+      <div class="mb-3" style="max-width:420px">
+        <?php if ($vf): ?>
+          <video src="<?= e(upload_url($vf)) ?>" controls preload="metadata" class="w-100 rounded border"></video>
+          <div class="form-check mt-1"><input class="form-check-input" type="checkbox" name="video_remove" value="1" id="vrm"><label class="form-check-label small text-danger" for="vrm">Delete uploaded video</label></div>
+        <?php else: ?>
+          <div class="ratio ratio-16x9"><iframe src="<?= e(video_embed_url($vu)) ?>" title="Product video" allowfullscreen loading="lazy" class="rounded border"></iframe></div>
+        <?php endif; ?>
+      </div>
+      <?php endif; ?>
+      <label class="form-label" for="videoFile">Upload video file</label>
+      <input type="file" id="videoFile" name="video" class="form-control" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov">
+      <div class="form-text">MP4 recommended (plays on all phones). Maximum <strong><?= round(video_max_bytes() / 1048576) ?> MB</strong> on your server. Uploading a new video replaces the old one.</div>
+      <video id="videoPrev" class="w-100 rounded border mt-2 d-none" style="max-width:420px" controls muted></video>
+      <div class="text-center text-muted small my-2">— or —</div>
+      <?= af_text('video_url', 'YouTube or Vimeo link', $vu, ['placeholder' => 'https://www.youtube.com/watch?v=…', 'maxlength' => 255], 'Best for long or large videos: no upload limit and it does not use your hosting space. If both are set, the uploaded video is shown.') ?>
+    </div></div>
+
     <div class="card mb-3"><div class="card-header">SEO</div><div class="card-body"><?= af_seo_fields($seo, 'product/', $v['slug']) ?></div></div>
   </div>
 
@@ -251,6 +300,13 @@ admin_header($p ? 'Edit: ' . $p['name'] : 'Add product', 'products');
 </form>
 <?php clear_old(); admin_footer(); ?>
 <script>
+var VMAX = <?= (int) video_max_bytes() ?>;
+$('#videoFile').on('change', function () {
+  var f = this.files && this.files[0], $v = $('#videoPrev');
+  if (!f) { $v.addClass('d-none'); return; }
+  if (f.size > VMAX) { FSA.toast('This video is ' + (f.size / 1048576).toFixed(1) + ' MB. Your server allows ' + Math.round(VMAX / 1048576) + ' MB. Use a smaller file or a YouTube link.', 'error'); this.value = ''; $v.addClass('d-none'); return; }
+  $v.attr('src', URL.createObjectURL(f)).removeClass('d-none');
+});
 var vi = <?= count($variations) ?>;
 function syncVar() { var has = $('#varTable tbody tr').length > 0; $('.js-simple-stock').toggle(!has); }
 $('#addVar').on('click', function () {

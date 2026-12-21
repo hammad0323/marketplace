@@ -67,6 +67,12 @@ seo_apply($seo, [
 ]);
 page_set(['og_type' => 'product', 'breadcrumbs' => $crumbs]);
 page_add_schema(schema_product($p, $images, $variations));
+if (!empty($p['video_file']) || video_embed_url($p['video_url'] ?? '')) {
+    page_add_schema(['@context' => 'https://schema.org', '@type' => 'VideoObject', 'name' => $p['name'], 'description' => str_limit((string) ($p['short_description'] ?: $p['name']), 200),
+        'thumbnailUrl' => [abs_url(ltrim(substr($images ? upload_url($images[0]['image']) : product_image_url($p), strlen(base_path())), '/'))],
+        'uploadDate' => date('c', strtotime($p['updated_at'] ?: $p['created_at'])),
+        !empty($p['video_file']) ? 'contentUrl' : 'embedUrl' => !empty($p['video_file']) ? abs_url(ltrim(substr(upload_url($p['video_file']), strlen(base_path())), '/')) : video_embed_url($p['video_url'])]);
+}
 $imgAlt = $seo['image_alt'] ?: $p['name'];
 
 // Order on WhatsApp (Admin > Website Settings > WhatsApp ordering)
@@ -98,14 +104,31 @@ require FS_ROOT . '/partials/header.php';
   <div class="pd-wrap">
     <div class="row g-4">
       <div class="col-md-6 col-lg-5">
+        <?php
+          $vidFile = !empty($p['video_file']) ? upload_url($p['video_file']) : null;
+          $vidEmbed = $vidFile ? null : video_embed_url($p['video_url'] ?? '');
+          $hasVideo = $vidFile || $vidEmbed;
+          $vidThumb = $vidEmbed ? video_thumb_url($p['video_url']) : null;
+        ?>
         <div class="pd-main-img">
+          <?php if ($hasVideo): ?>
+          <div class="pd-video d-none" id="pdVideo" data-embed="<?= e($vidEmbed) ?>">
+            <?php if ($vidFile): ?><video src="<?= e($vidFile) ?>" controls playsinline preload="none" poster="<?= e($images ? upload_url($images[0]['image']) : product_image_url($p)) ?>"></video><?php endif; ?>
+          </div>
+          <?php endif; ?>
           <img id="pdMainImg" src="<?= e($images ? upload_url($images[0]['image']) : product_image_url($p)) ?>" alt="<?= e($images[0]['alt_text'] ?? $imgAlt) ?>" width="600" height="600" fetchpriority="high">
         </div>
-        <?php if (count($images) > 1): ?>
+        <?php if (count($images) > 1 || $hasVideo): ?>
         <div class="pd-thumbs" role="list">
           <?php foreach ($images as $i => $img): ?>
           <button type="button" class="<?= $i ? '' : 'active' ?>" data-src="<?= e(upload_url($img['image'])) ?>" aria-label="Image <?= $i + 1 ?>"><img src="<?= e(upload_url($img['thumb'] ?: $img['image'])) ?>" alt="<?= e($img['alt_text'] ?: $imgAlt) ?>" loading="lazy"></button>
           <?php endforeach; ?>
+          <?php if ($hasVideo): ?>
+          <button type="button" class="pd-thumb-video" data-video="1" aria-label="Play product video">
+            <?php if ($vidThumb): ?><img src="<?= e($vidThumb) ?>" alt="" loading="lazy"><?php elseif ($images): ?><img src="<?= e(upload_url($images[0]['thumb'] ?: $images[0]['image'])) ?>" alt="" loading="lazy"><?php endif; ?>
+            <span class="pd-play"><i class="bi bi-play-fill"></i></span>
+          </button>
+          <?php endif; ?>
         </div>
         <?php endif; ?>
       </div>

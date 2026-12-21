@@ -133,3 +133,96 @@ function upload_field(string $field, string $folder, int $maxW = 1600, ?string &
     }
     return $r['path'];
 }
+
+/* ------------------------------------------------------------------
+ * Product videos
+ * ------------------------------------------------------------------ */
+
+/** Bytes from a php.ini size like "64M". */
+function ini_bytes(string $v): int
+{
+    $v = trim($v);
+    $n = (int) $v;
+    switch (strtolower(substr($v, -1))) {
+        case 'g': return $n * 1024 * 1024 * 1024;
+        case 'm': return $n * 1024 * 1024;
+        case 'k': return $n * 1024;
+    }
+    return $n;
+}
+
+/** Largest video the server accepts (our limit and PHP's upload limits). */
+function video_max_bytes(): int
+{
+    $limits = [MAX_VIDEO_MB * 1024 * 1024];
+    foreach (['upload_max_filesize', 'post_max_size'] as $k) {
+        $b = ini_bytes((string) ini_get($k));
+        if ($b > 0) $limits[] = $b;
+    }
+    return min($limits);
+}
+
+/**
+ * Store an uploaded product video after checking type, size and file signature.
+ * @return array ['ok'=>bool, 'path'=>'videos/2026/12/abc.mp4', 'error'=>...]
+ */
+function upload_video(array $file): array
+{
+    if (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_INI_SIZE || ($file['error'] ?? 0) === UPLOAD_ERR_FORM_SIZE) {
+        return ['ok' => false, 'error' => 'Video is larger than the server allows (' . round(video_max_bytes() / 1048576) . ' MB).'];
+    }
+    if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        return ['ok' => false, 'error' => 'Video upload failed (code ' . (int) $file['error'] . ').'];
+    }
+    if ($file['size'] > video_max_bytes()) {
+        return ['ok' => false, 'error' => 'Video is larger than ' . round(video_max_bytes() / 1048576) . ' MB.'];
+    }
+    if (!is_uploaded_file($file['tmp_name']) && PHP_SAPI !== 'cli') {
+        return ['ok' => false, 'error' => 'Invalid upload.'];
+    }
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
+    $types = ['video/mp4' => 'mp4', 'video/x-m4v' => 'mp4', 'video/webm' => 'webm', 'video/quicktime' => 'mov'];
+    $head = (string) file_get_contents($file['tmp_name'], false, null, 0, 16);
+    $isMp4 = substr($head, 4, 4) === 'ftyp';               // MP4 / M4V / MOV container
+    $isWebm = substr($head, 0, 4) === "\x1A\x45\xDF\xA3";  // WebM / Matroska
+    if (!isset($types[$mime]) || (!$isMp4 && !$isWebm)) {
+        return ['ok' => false, 'error' => 'Only MP4, WebM or MOV videos are allowed (MP4 plays on every phone and browser).'];
+    }
+    $ext = $isWebm ? 'webm' : $types[$mime];
+    $sub = 'videos/' . date('Y/m');
+    $dir = FS_ROOT . '/uploads/' . $sub;
+    if (!is_dir($dir) && !@mkdir($dir, 0755, true)) {
+        return ['ok' => false, 'error' => 'Upload folder is not writable.'];
+    }
+    $path = $sub . '/' . bin2hex(random_bytes(8)) . '.' . $ext;
+    $moved = PHP_SAPI === 'cli' ? @copy($file['tmp_name'], FS_ROOT . '/uploads/' . $path) : @move_uploaded_file($file['tmp_name'], FS_ROOT . '/uploads/' . $path);
+    if (!$moved) {
+        return ['ok' => false, 'error' => 'Could not save the video.'];
+    }
+    @chmod(FS_ROOT . '/uploads/' . $path, 0644);
+    return ['ok' => true, 'path' => $path];
+}
+
+/**
+ * Turn a YouTube / Vimeo page link into a safe embed URL. Returns null if unsupported.
+ */
+function video_embed_url(?string $url): ?string
+{
+    $url = trim((string) $url);
+    if ($url === '') return null;
+    if (preg_match('~^(?:https?://)?(?:www\.|m\.)?(?:youtube\.com/(?:watch\?(?:.*&)?v=|embed/|shorts/|live/)|youtu\.be/)([A-Za-z0-9_-]{11})~', $url, $m)) {
+        return 'https://www.youtube-nocookie.com/embed/' . $m[1] . '?rel=0';
+    }
+    if (preg_match('~^(?:https?://)?(?:www\.|player\.)?vimeo\.com/(?:video/)?(\d+)~', $url, $m)) {
+        return 'https://player.vimeo.com/video/' . $m[1];
+    }
+    return null;
+}
+
+/** YouTube thumbnail for the gallery button (null for Vimeo/uploads). */
+function video_thumb_url(?string $url): ?string
+{
+    $e = video_embed_url($url);
+    return ($e && preg_match('~youtube-nocookie\.com/embed/([A-Za-z0-9_-]{11})~', $e, $m)) ? 'https://i.ytimg.com/vi/' . $m[1] . '/hqdefault.jpg' : null;
+}
+
