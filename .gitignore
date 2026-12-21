@@ -1,2 +1,8 @@
 logs/*.log
 .DS_Store
+
+# Taxi 06 deliverables with admin login data (shared directly, not committed)
+taxi06-database.sql
+taxi06/taxi06-database.sql
+taxi06-website.zip
+taxi06-complete.zip

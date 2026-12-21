@@ -41,7 +41,7 @@ $navActive = $editMap[$cur] ?? $cur;
       <button class="btn btn-sm btn-outline-dark d-lg-none" onclick="document.getElementById('side').classList.toggle('open')"><i class="bi bi-list"></i></button>
       <h1><?= e($pageTitle ?? '') ?></h1>
       <div class="ms-auto d-flex gap-2">
-        <?php for ($i = 1; $i <= 4; $i++): ?><a href="../index<?= $i ?>.php" target="_blank" class="btn btn-sm btn-outline-secondary d-none d-md-inline-block" title="Preview design <?= $i ?>">D<?= $i ?></a><?php endfor; ?>
+        <?php for ($i = 1; $i <= 8; $i++): ?><a href="../index<?= $i ?>.php" target="_blank" class="btn btn-sm btn-outline-secondary d-none d-md-inline-block" title="Preview design <?= $i ?>">D<?= $i ?></a><?php endfor; ?>
         <span class="badge text-bg-dark align-self-center d-none d-sm-inline"><i class="bi bi-person"></i> <?= e($_SESSION['admin_user'] ?? '') ?></span>
       </div>
     </header>

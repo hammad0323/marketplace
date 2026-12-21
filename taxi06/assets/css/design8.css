@@ -1,0 +1,104 @@
+/* DESIGN 8 — MIDNIGHT CAB (black & yellow, floating glass header, tab banner) */
+:root{
+  --font-head:'Barlow Condensed',sans-serif;--font-body:'Barlow',sans-serif;
+  --bg:#0a0a0a;--text:#d3d3d3;--heading:#fff;--muted:#9a9a9a;--card:#131313;--border:#232323;
+  --primary:#ffd23f;--primary-light:#ffd23f;--primary-grad:linear-gradient(135deg,#ffe066,#ffc800);
+  --on-primary:#0a0a0a;--outline-text:#ffd23f;--eyebrow:#ffd23f;
+  --radius:14px;--btn-radius:10px;--icon-radius:12px;--icon-bg:rgba(255,210,63,.1);--icon-color:#ffd23f;
+  --shadow:0 30px 60px -25px rgba(0,0,0,.9);--hero-overlay:linear-gradient(0deg,rgba(0,0,0,.92) 0%,rgba(0,0,0,.25) 55%,rgba(0,0,0,.55) 100%);
+  --why-overlay:linear-gradient(90deg,rgba(10,10,10,.97) 30%,rgba(10,10,10,.7));--cta-bgc:#ffd23f;--f-border:#222;
+  --input-bg:#0d0d0d;--input-border:#2b2b2b;--input-text:#f3f3f3;--input-label:#8f8f8f;--form-bg:#121212;--form-border:#262626;
+}
+h1,h2,h3,h4{text-transform:uppercase;font-weight:700;letter-spacing:.01em}
+.btn{text-transform:uppercase;letter-spacing:.08em;font-family:var(--font-head);font-size:1rem}
+/* floating glass header */
+.site-header{position:fixed;left:0;right:0;top:0;padding-top:16px;background:transparent}
+.h8-bar{display:flex;align-items:center;gap:24px;min-height:70px;padding:0 14px 0 18px;border-radius:18px;background:rgba(20,20,20,.55);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.1);transition:.3s}
+.site-header.is-scrolled{padding-top:8px}
+.site-header.is-scrolled .h8-bar{background:rgba(12,12,12,.94);border-color:rgba(255,210,63,.3);box-shadow:0 14px 30px rgba(0,0,0,.5)}
+.brand img{width:50px;height:50px}
+.brand-text strong{color:#fff;font-size:1.7rem}
+.brand-text small{color:#aaa}
+.main-nav a{color:#eee;text-transform:uppercase;font-family:var(--font-head);font-weight:600;letter-spacing:.08em;font-size:1rem}
+.main-nav a:hover,.main-nav a.active{color:var(--primary)}
+.icon-btn{color:#fff;border-color:rgba(255,255,255,.25)}
+.nav-toggle{color:#fff}
+@media(max-width:1020px){.main-nav{background:#0a0a0a;border-left:3px solid var(--primary)}}
+/* banner: full screen + progress tabs */
+.hpro--tabs .carousel{height:100vh;min-height:680px}
+.hpro--tabs .slide.is-active .slide-bg{transform:scale(1.12);transition:transform 8s linear}
+.hpro--tabs .slide-inner{align-items:flex-end;padding-bottom:170px}
+.hpro--tabs .slide-content{max-width:780px;color:#fff}
+.hpro--tabs .slide-tag{background:var(--primary);color:#0a0a0a;padding:6px 14px;border-radius:6px;font-family:var(--font-head);font-size:.95rem}
+.hpro--tabs .slide-tag::before,.hpro--tabs .slide-tag::after{display:none}
+.hpro--tabs .slide-title{font-size:clamp(3rem,7.4vw,6.4rem);line-height:.95;font-weight:800}
+.hpro--tabs .slide-sub{font-size:1.15rem;max-width:620px}
+.hpro--tabs .trust-row li{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);padding:6px 12px;border-radius:8px;backdrop-filter:blur(4px)}
+.hpro--tabs .hpro-tabs{background:rgba(10,10,10,.55);backdrop-filter:blur(12px);border-top:1px solid rgba(255,255,255,.1)}
+.hpro--tabs .hpro-tab{padding:24px 20px 26px;border-left:1px solid rgba(255,255,255,.08)}
+.hpro--tabs .hpro-tab:first-child{border-left:0}
+.hpro--tabs .tab-txt b{font-size:1rem}
+.hpro--tabs .tab-txt span{font-family:var(--font-head);font-size:1.15rem;text-transform:uppercase;letter-spacing:.03em}
+.hpro--tabs .tab-bar{left:0;right:0;top:0;bottom:auto}
+.hpro--tabs .car-arrow{display:none}
+.hpro--tabs::after{content:"";position:absolute;right:-60px;top:50%;transform:translateY(-50%) rotate(90deg);font-family:var(--font-head)}
+/* sections */
+.sec-title{font-size:clamp(2.3rem,4.6vw,3.6rem)}
+.sec-features--h{background:#0a0a0a}
+.sec-features--h .feat-grid{border-radius:0}
+.sec-features--h .feat{padding:32px 26px;border-right:1px solid #1b1b1b}
+.sec-features--h .feat:hover{background:#121212}
+.sec-features--h .feat-txt strong{color:#fff;font-size:1.2rem;text-transform:uppercase}
+.ticker--h{background:var(--primary);color:#0a0a0a}
+.ticker--h span{font-size:1.5rem}
+.ticker--h span i{opacity:.5}
+.sec-about--h .about-media .media-box{border-radius:14px;outline:1px solid #2a2a2a;outline-offset:12px}
+.sec-services{background:#0e0e0e}
+.svc{border-radius:14px}
+.svc:hover{border-color:var(--primary);background:#151515}
+.svc-num{color:var(--primary);opacity:.18}
+.sec-why--split .why-item{background:rgba(255,255,255,.03);border-color:#2a2a2a;backdrop-filter:blur(6px)}
+.sec-stats--h{background:var(--primary);color:#0a0a0a}
+.sec-stats--h .stat strong{font-size:clamp(2.8rem,5vw,4.2rem)}
+.sec-stats--h .stat+.stat{border-left:2px solid rgba(0,0,0,.12)}
+.sec-steps--h .step{background:#121212}
+.sec-steps--h .step-num{border-radius:8px}
+.sec-booking--h{background:linear-gradient(0deg,rgba(10,10,10,.95),rgba(10,10,10,.82)),var(--book-bg,none) center/cover}
+.sec-booking--h .book-form{border-top:4px solid var(--primary)}
+.sec-booking--h .book-phone{color:var(--primary);font-family:var(--font-head);font-size:2.2rem}
+.sec-area--h{background:#0a0a0a}
+.area-map{border-color:#2a2a2a}
+.area-map iframe{filter:grayscale(1) invert(.9) contrast(1.05)}
+.sec-testi--h{background:#0e0e0e}
+.testi{border-top:3px solid var(--primary)}
+.sec-faq--h .faq-item summary{font-family:var(--font-head);text-transform:uppercase;letter-spacing:.03em;font-size:1.2rem;font-weight:600}
+.sec-cta--h{color:#0a0a0a}
+.sec-cta--h h2{color:#0a0a0a;font-size:clamp(2.4rem,5vw,4rem)}
+.sec-cta--h .eyebrow{color:#0a0a0a}
+.sec-cta--h::before{opacity:.12;mix-blend-mode:multiply}
+.sec-cta--h .btn-primary{background:#0a0a0a;color:var(--primary)}
+.sec-cta--h .btn-ghost{border-color:#0a0a0a;color:#0a0a0a;background:transparent}
+.sec-cta--h .btn-ghost:hover{background:#0a0a0a;color:var(--primary)}
+/* footer */
+.site-footer{background:#060606;color:#bbb}
+.site-footer h4{color:#fff}
+.f8-top{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;padding-top:50px}
+.f8-box{display:flex;gap:16px;align-items:center;padding:24px;border-radius:14px;background:#111;border:1px solid #1f1f1f}
+.f8-box>i{width:54px;height:54px;border-radius:12px;display:grid;place-items:center;background:var(--primary);color:#0a0a0a;font-size:1.3rem;flex-shrink:0}
+.f8-box span{display:flex;flex-direction:column}
+.f8-box small{text-transform:uppercase;letter-spacing:.12em;font-size:.72rem;color:#888}
+.f8-box a{font-family:var(--font-head);font-weight:700;font-size:1.9rem;color:var(--primary);line-height:1.1}
+.f8-box b{color:#fff;font-size:1.05rem}
+.f-brand{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+.f-brand .f-logo{width:58px;margin:0}
+.f-brand strong{font-family:var(--font-head);font-size:1.8rem;color:#fff}
+.f-brand em{font-style:normal;color:var(--primary)}
+@media(max-width:860px){.f8-top{grid-template-columns:1fr}}
+
+/* fix: on phones the content was taller than the screen and slid under the floating header */
+@media(max-width:760px){
+  .hpro--tabs .carousel{height:100svh;min-height:760px}
+  .hpro--tabs .slide-inner{padding-top:130px;padding-bottom:110px}
+  .hpro--tabs .slide-title{font-size:2.6rem}
+  .hpro--tabs .slide-sub{font-size:1rem}
+}

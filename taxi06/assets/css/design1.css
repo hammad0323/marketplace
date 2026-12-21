@@ -54,3 +54,4 @@ body{background:#0b0b0b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 .f-tagline .container{display:flex;gap:24px;justify-content:center;align-items:center}
 .f-tagline em{font-style:italic}
 @media(max-width:600px){.f-tagline .checker-mini{display:none}}
+

@@ -1,6 +1,8 @@
 <?php
 require_once __DIR__ . '/../../includes/functions.php';
 require_once __DIR__ . '/seo-tools.php';
+require_once __DIR__ . '/../../includes/migrations.php';
+if (file_exists(__DIR__ . '/../../uploads/.installed')) { try { run_migrations(); } catch (Throwable $e) {} }
 
 header('X-Frame-Options: SAMEORIGIN');
 header('X-Robots-Tag: noindex, nofollow');

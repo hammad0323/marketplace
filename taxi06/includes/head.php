@@ -12,6 +12,10 @@ $fonts = [
     2 => 'family=Poppins:wght@400;500;600;700;800',
     3 => 'family=Plus+Jakarta+Sans:wght@400;500;600;700;800',
     4 => 'family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600',
+    5 => 'family=Outfit:wght@400;500;600;700;800&family=Inter:wght@400;500;600',
+    6 => 'family=Manrope:wght@400;500;600;700;800',
+    7 => 'family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@400;500;600;700',
+    8 => 'family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600',
 ];
 $schema = [
     '@context' => 'https://schema.org',
@@ -39,7 +43,7 @@ $schema = [
 <?php if ($keys): ?><meta name="keywords" content="<?= e($keys) ?>"><?php endif; ?>
 <meta name="robots" content="<?= ($isPreview ?? false) ? 'noindex, follow' : 'index, follow' ?>">
 <link rel="canonical" href="<?= e($canon) ?>">
-<meta name="theme-color" content="<?= in_array($design, [1, 4]) ? '#0b0b0b' : '#ffffff' ?>">
+<meta name="theme-color" content="<?= in_array($design, [1, 4, 5, 8]) ? '#0b0b0b' : '#ffffff' ?>">
 <meta name="geo.region" content="CA-QC"><meta name="geo.placename" content="Val-d'Or">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_CA">

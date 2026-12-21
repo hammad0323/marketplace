@@ -71,6 +71,158 @@ function sec_hero(string $variant = 'fade'): void {
     </section>
 <?php }
 
+/* ---------- PRO BANNER (designs 5-8) ----------
+   One markup, 4 very different layouts set in design5-8.css:
+   split (5), panel (6), duo (7), tabs (8)                    */
+function sec_hero_pro(string $variant): void {
+    $slides = slides();
+    if (!$slides) return;
+    $n = count($slides); ?>
+    <section class="hpro hpro--<?= e($variant) ?>" id="accueil" aria-label="Carrousel">
+        <div class="carousel" data-carousel data-interval="6500">
+            <?php foreach ($slides as $i => $sl): $bg = $sl['bg_image'] ? media($sl['bg_image']) : ''; ?>
+            <div class="slide<?= $i === 0 ? ' is-active' : '' ?> align-<?= e($sl['text_align']) ?><?= $bg ? '' : ' no-bg' ?>">
+                <div class="slide-media">
+                    <div class="slide-bg"<?= $bg ? ' style="background-image:url(\'' . e($bg) . '\')"' : '' ?>></div>
+                    <div class="slide-overlay" style="opacity:<?= max(0, min(95, (int)$sl['overlay'])) / 100 ?>"></div>
+                </div>
+                <div class="container slide-inner">
+                    <div class="slide-content">
+                        <span class="slide-num"><?= str_pad((string)($i + 1), 2, '0', STR_PAD_LEFT) ?><small>/<?= str_pad((string)$n, 2, '0', STR_PAD_LEFT) ?></small></span>
+                        <?php if ($sl['tagline']): ?><span class="slide-tag"><?= e($sl['tagline']) ?></span><?php endif; ?>
+                        <?php if ($i === 0): ?><h1 class="slide-title"><?= e($sl['heading']) ?></h1>
+                        <?php else: ?><h2 class="slide-title"><?= e($sl['heading']) ?></h2><?php endif; ?>
+                        <?php if ($sl['subheading']): ?><p class="slide-sub"><?= e($sl['subheading']) ?></p><?php endif; ?>
+                        <div class="slide-btns">
+                            <?php if ($sl['btn1_text']): ?><a <?= btn_attrs($sl['btn1_link']) ?> class="btn btn-primary"><?= e($sl['btn1_text']) ?> <i class="bi bi-arrow-right"></i></a><?php endif; ?>
+                            <?php if ($sl['btn2_text']): ?><a <?= btn_attrs($sl['btn2_link']) ?> class="btn btn-ghost"><?= e($sl['btn2_text']) ?></a><?php endif; ?>
+                        </div>
+                        <ul class="trust-row">
+                            <li><i class="bi bi-clock-history"></i> <?= e(setting('hours')) ?></li>
+                            <li><i class="bi bi-geo-alt"></i> Val-d'Or &amp; région</li>
+                            <li><i class="bi bi-shield-check"></i> Chauffeur local</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <?php endforeach; ?>
+            <?php if ($n > 1): ?>
+            <div class="hpro-tabs">
+                <div class="container hpro-tabs-in">
+                    <?php foreach ($slides as $i => $sl): ?>
+                    <button type="button" class="hpro-tab<?= $i === 0 ? ' is-active' : '' ?>" data-slide-to="<?= $i ?>">
+                        <span class="tab-thumb"<?= $sl['bg_image'] ? ' style="background-image:url(\'' . e(media($sl['bg_image'])) . '\')"' : '' ?>></span>
+                        <span class="tab-txt"><b><?= str_pad((string)($i + 1), 2, '0', STR_PAD_LEFT) ?></b><span><?= e($sl['heading']) ?></span></span>
+                        <i class="tab-bar"><span></span></i>
+                    </button>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+            <button class="car-arrow car-prev" data-prev aria-label="Précédent"><i class="bi bi-arrow-left"></i></button>
+            <button class="car-arrow car-next" data-next aria-label="Suivant"><i class="bi bi-arrow-right"></i></button>
+            <?php endif; ?>
+            <a href="<?= e(tel_link()) ?>" class="hpro-call"><i class="bi bi-telephone-fill"></i><span><small>Appel ou texto 24/7</small><?= e(setting('phone')) ?></span></a>
+        </div>
+    </section>
+    <div id="main-start"></div>
+<?php }
+
+/* ---------- INFO BAR (features) ---------- */
+function sec_features(string $v = 'a'): void {
+    $s = section('features'); if (!$s || !$s['items_arr']) return; ?>
+    <section class="sec-features sec-features--<?= e($v) ?>" aria-label="Infos rapides">
+        <div class="container">
+            <div class="feat-grid">
+                <?php foreach ($s['items_arr'] as $i => $it):
+                    $isPhone = stripos($it['icon'], 'telephone') !== false; ?>
+                <<?= $isPhone ? 'a href="' . e(tel_link()) . '"' : 'div' ?> class="feat reveal" style="--d:<?= $i * 80 ?>ms">
+                    <span class="feat-icon"><i class="bi <?= e($it['icon']) ?>"></i></span>
+                    <span class="feat-txt"><strong><?= e($it['title']) ?></strong><small><?= e($it['text']) ?></small></span>
+                </<?= $isPhone ? 'a' : 'div' ?>>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    </section>
+<?php }
+
+/* ---------- CITY TICKER (uses the Service area list) ---------- */
+function sec_ticker(string $v = 'a'): void {
+    $s = section('area'); if (!$s || !$s['items_arr']) return;
+    $items = '';
+    foreach ($s['items_arr'] as $it) $items .= '<span><i class="bi bi-geo-alt-fill"></i>' . e($it['title']) . '</span>';
+    $items .= '<span><i class="bi bi-telephone-fill"></i>' . e(setting('phone')) . '</span>'; ?>
+    <div class="ticker ticker--<?= e($v) ?>" aria-hidden="true"><div class="ticker-track"><?= $items . $items ?></div></div>
+<?php }
+
+/* ---------- QUICK BOOKING (form -> pre-filled text message) ---------- */
+function sec_booking(string $v = 'a'): void {
+    $s = section('booking'); if (!$s) return;
+    $num = preg_replace('~[^0-9+]~', '', setting('phone_raw', setting('phone'))); ?>
+    <section class="sec sec-booking sec-booking--<?= e($v) ?>" id="reservation"<?= $s['image'] ? ' style="--book-bg:url(\'' . e(media($s['image'])) . '\')"' : '' ?>>
+        <div class="container book-grid">
+            <div class="book-text reveal">
+                <?php if ($s['subtitle']): ?><span class="eyebrow"><?= e($s['subtitle']) ?></span><?php endif; ?>
+                <h2 class="sec-title"><?= e($s['title']) ?></h2>
+                <div class="sec-lead"><?= nl2p($s['body'] ?? '') ?></div>
+                <ul class="book-points">
+                    <?php foreach ($s['items_arr'] as $it): ?><li><i class="bi <?= e($it['icon'] ?: 'bi-check2-circle') ?>"></i><span><b><?= e($it['title']) ?></b><?php if ($it['text']): ?><small><?= e($it['text']) ?></small><?php endif; ?></span></li><?php endforeach; ?>
+                </ul>
+                <a href="<?= e(tel_link()) ?>" class="book-phone"><i class="bi bi-telephone-fill"></i><span><small>Ou appelez directement</small><?= e(setting('phone')) ?></span></a>
+            </div>
+            <form class="book-form reveal" data-book-form data-number="<?= e($num) ?>" novalidate>
+                <div class="book-form-head"><i class="bi bi-taxi-front-fill"></i><div><b>Demande de course</b><small>Réponse rapide par texto</small></div></div>
+                <div class="bf-row">
+                    <label class="bf"><span>Votre nom</span><input name="nom" type="text" placeholder="Nom complet" autocomplete="name" required></label>
+                    <label class="bf"><span>Téléphone</span><input name="tel" type="tel" placeholder="819 ..." autocomplete="tel"></label>
+                </div>
+                <label class="bf bf-icon"><span>Départ</span><i class="bi bi-record-circle"></i><input name="depart" type="text" placeholder="Adresse de prise en charge" required></label>
+                <label class="bf bf-icon"><span>Destination</span><i class="bi bi-geo-alt-fill"></i><input name="destination" type="text" placeholder="Où allez-vous ?" required></label>
+                <div class="bf-row bf-row-3">
+                    <label class="bf"><span>Date</span><input name="date" type="date"></label>
+                    <label class="bf"><span>Heure</span><input name="heure" type="time"></label>
+                    <label class="bf"><span>Passagers</span><select name="passagers"><option>1</option><option>2</option><option>3</option><option>4</option><option>5+</option></select></label>
+                </div>
+                <label class="bf"><span>Note (bagages, fauteuil roulant…)</span><textarea name="note" rows="2" placeholder="Facultatif"></textarea></label>
+                <p class="bf-error" data-book-error hidden>Indiquez votre nom, le départ et la destination.</p>
+                <div class="bf-actions">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-chat-dots-fill"></i> Envoyer par texto</button>
+                    <a href="<?= e(tel_link()) ?>" class="btn btn-outline"><i class="bi bi-telephone"></i> Appeler</a>
+                </div>
+                <p class="bf-note"><i class="bi bi-info-circle"></i> Votre application de messagerie s'ouvre avec la demande prête à envoyer au <?= e(setting('phone')) ?>.</p>
+            </form>
+        </div>
+    </section>
+<?php }
+
+/* ---------- FAQ ---------- */
+function sec_faq(string $v = 'a'): void {
+    $s = section('faq'); if (!$s || !$s['items_arr']) return;
+    $schema = ['@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => []];
+    foreach ($s['items_arr'] as $it) $schema['mainEntity'][] = ['@type' => 'Question', 'name' => $it['title'], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $it['text']]]; ?>
+    <section class="sec sec-faq sec-faq--<?= e($v) ?>" id="faq">
+        <div class="container faq-grid">
+            <div class="faq-side reveal">
+                <?php if ($s['subtitle']): ?><span class="eyebrow"><?= e($s['subtitle']) ?></span><?php endif; ?>
+                <h2 class="sec-title"><?= e($s['title']) ?></h2>
+                <div class="sec-lead"><?= nl2p($s['body'] ?? '') ?></div>
+                <div class="faq-help">
+                    <i class="bi bi-headset"></i>
+                    <div><b>Une autre question ?</b><span>Appelez ou textez-nous, 24/7.</span><a href="<?= e(tel_link()) ?>"><?= e(setting('phone')) ?></a></div>
+                </div>
+            </div>
+            <div class="faq-list">
+                <?php foreach ($s['items_arr'] as $i => $it): ?>
+                <details class="faq-item reveal" style="--d:<?= $i * 60 ?>ms"<?= $i === 0 ? ' open' : '' ?>>
+                    <summary><span class="faq-n"><?= str_pad((string)($i + 1), 2, '0', STR_PAD_LEFT) ?></span><span class="faq-q"><?= e($it['title']) ?></span><i class="bi bi-plus-lg faq-ic"></i></summary>
+                    <div class="faq-a"><?= nl2p($it['text']) ?></div>
+                </details>
+                <?php endforeach; ?>
+            </div>
+        </div>
+        <script type="application/ld+json"><?= json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?></script>
+    </section>
+<?php }
+
 /* ---------- 2. ABOUT ---------- */
 function sec_about(string $v = 'a'): void {
     $s = section('about'); if (!$s) return; ?>
@@ -251,7 +403,12 @@ function sec_cta(string $v = 'a'): void {
 /** Renders all active sections in the order chosen in the admin, with per-design variants */
 function render_sections(array $variants): void {
     foreach (section_order() as $key) {
+        if (!array_key_exists($key, $variants)) continue;
         $fn = 'sec_' . $key;
         if (function_exists($fn)) $fn($variants[$key] ?? 'a');
+        // optional extra block after a section, e.g. 'after_features' => 'ticker'
+        if (!empty($variants['after_' . $key]) && function_exists('sec_' . $variants['after_' . $key])) {
+            ('sec_' . $variants['after_' . $key])($variants[$key] ?? 'a');
+        }
     }
 }

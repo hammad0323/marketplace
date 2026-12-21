@@ -134,5 +134,9 @@ function designs(): array {
         2 => ['name' => 'White, Yellow & Black', 'desc' => 'Bright & friendly, yellow top bar, carousel with quick-call card.'],
         3 => ['name' => 'White & Black',         'desc' => 'Clean monochrome, centred logo header, boxed carousel.'],
         4 => ['name' => 'Night Yellow',          'desc' => 'Bold black/yellow, transparent header over a zoom carousel.'],
+        5 => ['name' => 'Prestige Gold',         'desc' => 'Premium black & gold, split banner with diagonal photo and image tabs.'],
+        6 => ['name' => 'Sunshine Pro',          'desc' => 'White, yellow & black, banner with angled yellow text panel.'],
+        7 => ['name' => 'Editorial Mono',        'desc' => 'White & black magazine style, banner with text + rounded photo side by side.'],
+        8 => ['name' => 'Midnight Cab',          'desc' => 'Black & yellow, floating glass header, full-screen banner with progress tabs.'],
     ];
 }

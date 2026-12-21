@@ -5,7 +5,7 @@ require_login();
 list_actions('sections', 'home.php');
 $pageTitle = 'Home Page Editor';
 $rows = db()->query('SELECT * FROM sections ORDER BY sort_order, id')->fetchAll();
-$icons = ['about' => 'bi-info-circle', 'services' => 'bi-taxi-front', 'why' => 'bi-award', 'stats' => 'bi-123', 'steps' => 'bi-list-ol', 'area' => 'bi-geo-alt', 'testimonials' => 'bi-chat-quote', 'cta' => 'bi-megaphone'];
+$icons = ['about' => 'bi-info-circle', 'services' => 'bi-taxi-front', 'why' => 'bi-award', 'stats' => 'bi-123', 'steps' => 'bi-list-ol', 'area' => 'bi-geo-alt', 'testimonials' => 'bi-chat-quote', 'cta' => 'bi-megaphone', 'features' => 'bi-grid-3x2-gap', 'booking' => 'bi-calendar-check', 'faq' => 'bi-question-circle'];
 require __DIR__ . '/inc/top.php'; ?>
 <p class="text-muted">The home page is built from these blocks, shown under the carousel. Edit the text, images and items, show or hide a block, and change the order with the arrows. Changes apply to all 4 designs.</p>
 <div class="card"><div class="table-responsive"><table class="table mb-0">

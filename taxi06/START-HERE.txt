@@ -1,0 +1,26 @@
+TAXI 06 - UPLOAD AND GO (no installer needed)
+=============================================
+
+1. Upload ALL the files of this zip into public_html (or your site folder)
+   and extract them there. index.php must be directly in public_html.
+
+2. cPanel > MySQL Databases:
+   - create a database      (e.g. myaccount_taxi06)
+   - create a user + password
+   - "Add User To Database" > tick ALL PRIVILEGES
+
+3. phpMyAdmin > click your database in the left column > Import
+   > choose  taxi06-database.sql  > Go
+
+4. Edit config.php (File Manager > Edit) and put your database name,
+   user and password. Save.
+
+5. Open your website. Done.
+   Admin panel: https://your-domain/admin/
+   Login: see the first lines of taxi06-database.sql
+   Change the password right away (Admin > Account).
+
+6. For security, delete install.php and taxi06-database.sql from the server.
+
+The 8 designs: index1.php ... index8.php (1-4 = original designs, 5-8 = new pro designs)
+index.php shows the design chosen in Admin > Designs.

@@ -13,10 +13,11 @@ function db(): PDO {
             ]);
         } catch (PDOException $e) {
             http_response_code(500);
-            $installed = file_exists(__DIR__ . '/../uploads/.installed');
-            echo '<div style="font-family:sans-serif;max-width:600px;margin:60px auto;padding:30px;border:2px solid #d4a017;border-radius:12px">';
-            echo '<h2>Database connection failed</h2><p>Check the MySQL details in <b>config.php</b>.</p>';
-            if (!$installed) echo '<p>Then run <a href="install.php">install.php</a>.</p>';
+            echo '<div style="font-family:sans-serif;max-width:640px;margin:60px auto;padding:30px;border:2px solid #d4a017;border-radius:12px;line-height:1.6">';
+            echo '<h2 style="margin-top:0">Database connection failed</h2>';
+            echo '<p>MySQL answered: <code style="background:#f4f4f4;padding:2px 6px">' . htmlspecialchars($e->getMessage()) . '</code></p>';
+            echo '<p>Open <b>config.php</b> and check DB_HOST, DB_NAME, DB_USER and DB_PASS. On cPanel the database name and user have a prefix (e.g. <code>myaccount_taxi06</code>) and the user must be added to the database with ALL PRIVILEGES.</p>';
+            echo '<p>Then import <b>taxi06-database.sql</b> into that database with phpMyAdmin.</p>';
             echo '</div>';
             exit;
         }

@@ -1,0 +1,122 @@
+/* DESIGN 6 — SUNSHINE PRO (white, yellow & black, angled panel banner) */
+:root{
+  --font-head:'Manrope',sans-serif;--font-body:'Manrope',sans-serif;
+  --bg:#fff;--text:#2f2f2f;--heading:#0f0f0f;--muted:#666;--card:#fff;--border:#ececec;
+  --primary:#ffcc00;--primary-light:#ffcc00;--primary-grad:linear-gradient(135deg,#ffdb4d,#ffc400);
+  --on-primary:#111;--outline-text:#111;--eyebrow:#b98f00;
+  --radius:20px;--btn-radius:14px;--icon-radius:16px;--icon-bg:#fff4c2;--icon-color:#111;
+  --shadow:0 30px 60px -28px rgba(0,0,0,.25);--hero-overlay:linear-gradient(90deg,rgba(0,0,0,.35),rgba(0,0,0,.05));
+  --cta-bgc:#111;--f-border:rgba(255,255,255,.1);--form-bg:#fff;
+}
+.topbar{background:#111;color:#ddd;font-size:.82rem}
+.topbar i{color:var(--primary)}
+.tb-social{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--primary);color:#111!important}
+.tb-social i{color:#111!important;margin:0!important}
+.site-header{background:#fff;border-bottom:4px solid var(--primary)}
+.site-header.is-scrolled{box-shadow:0 10px 30px rgba(0,0,0,.08)}
+.header-inner{min-height:86px}
+.brand-text strong{color:#111;font-weight:800}
+.brand-text em{background:var(--primary);color:#111;padding:0 6px;border-radius:6px;margin-left:4px}
+.main-nav a{color:#222;font-weight:600}
+.main-nav a::after{content:"";position:absolute;left:50%;bottom:4px;width:6px;height:6px;border-radius:50%;background:var(--primary);transform:translateX(-50%) scale(0);transition:.25s}
+.main-nav a:hover::after,.main-nav a.active::after{transform:translateX(-50%) scale(1)}
+.icon-btn{border-color:#eee;color:#111}
+.h6-cta{display:flex;align-items:center;gap:12px;font-weight:800;font-size:1.1rem;color:#111}
+.h6-ic{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--primary);box-shadow:0 8px 18px -6px rgba(255,196,0,.7)}
+.h6-cta>span:last-child{display:flex;flex-direction:column;line-height:1.1}
+.h6-cta small{font-size:.7rem;font-weight:600;color:#888}
+.nav-toggle{color:#111}
+@media(max-width:1020px){.main-nav{background:#fff}.main-nav a::after{display:none}}
+.main-nav a.btn-dark{color:#fff}
+/* banner: angled yellow panel */
+.hpro--panel .carousel{height:82vh;min-height:620px}
+.hpro--panel .slide-inner{align-items:center;padding-bottom:70px}
+.hpro--panel .slide-content{background:var(--primary);color:#111;padding:48px 70px 48px 52px;max-width:660px;clip-path:polygon(0 0,100% 0,90% 100%,0 100%);box-shadow:0 30px 60px rgba(0,0,0,.25)}
+.hpro--panel .slide-content::after{content:"";position:absolute;left:0;bottom:0;width:100%;height:10px;background:repeating-conic-gradient(#111 0 25%,transparent 0 50%) 0 0/10px 10px;opacity:.85}
+.hpro--panel .align-center .slide-content{margin:0 auto;text-align:left}
+.hpro--panel .align-right .slide-content{text-align:left}
+.hpro--panel .slide-btns,.hpro--panel .trust-row{justify-content:flex-start!important}
+.hpro--panel .slide-tag{color:#111}
+.hpro--panel .slide-tag::after{display:none}
+.hpro--panel .slide-title{color:#111;text-shadow:none;font-weight:800;font-size:clamp(2.1rem,4.2vw,3.6rem);letter-spacing:-.02em}
+.hpro--panel .slide-sub{color:#2b2400;opacity:1}
+.hpro--panel .btn-primary{background:#111;color:var(--primary);box-shadow:none}
+.hpro--panel .btn-ghost{border-color:#111;color:#111;background:transparent}
+.hpro--panel .btn-ghost:hover{background:#111;color:#fff}
+.hpro--panel .trust-row{color:#111;font-weight:600;font-size:.82rem}
+.hpro--panel .trust-row i{color:#111}
+.hpro--panel .hpro-tabs{bottom:0}
+.hpro--panel .hpro-tabs-in{background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.12);max-width:760px;margin-right:22px;margin-left:auto;padding:0 10px}
+.hpro--panel .hpro-tab{color:#111}
+.hpro--panel .tab-txt b{color:#b98f00}
+.hpro--panel .tab-bar{background:#eee}
+.hpro--panel .car-arrow{bottom:auto;top:50%;margin-top:-26px;background:#fff;color:#111;border:0;box-shadow:0 8px 20px rgba(0,0,0,.2)}
+.hpro--panel .car-prev{left:22px;right:auto}
+@media(max-width:760px){.hpro--panel .slide-content{padding:30px 34px 34px 24px;clip-path:polygon(0 0,100% 0,94% 100%,0 100%)}.hpro--panel .hpro-tabs-in{margin:0}}
+/* sections */
+.sec-title{letter-spacing:-.025em;font-weight:800}
+.sec-features--f{margin-top:-50px;position:relative;z-index:9;padding-bottom:20px}
+.sec-features--f .feat-grid{gap:18px;overflow:visible}
+.sec-features--f .feat{background:#fff;border-radius:20px;box-shadow:0 18px 40px -18px rgba(0,0,0,.2);border:1px solid #f1f1f1}
+.sec-features--f .feat:first-child{background:var(--primary);border-color:var(--primary)}
+.sec-features--f .feat:first-child .feat-icon{background:#111;color:var(--primary)}
+.sec-features--f .feat-icon{background:#111;color:var(--primary);border-radius:14px}
+.sec-about--f .about-media .media-box{border-radius:28px;transform:rotate(-2deg)}
+.sec-about--f .about-badge{background:#111;color:var(--primary);border-radius:20px}
+.sec-about--f .about-media::before{content:"";position:absolute;inset:30px -20px -20px 30px;background:var(--primary);border-radius:28px;z-index:-1}
+.sec-services{background:#fafafa}
+.svc{border-radius:22px;border-color:#f0f0f0}
+.svc .svc-icon{background:var(--primary);color:#111;border-radius:16px}
+.svc:hover{background:#111;color:#ddd;border-color:#111}
+.svc:hover h3{color:#fff}
+.svc:hover p{color:#aaa}
+.sec-why--cards{background:#fff}
+.sec-why--cards .why-item{border-radius:22px;background:#fafafa;border:0}
+.sec-why--cards .why-item:hover{background:var(--primary)}
+.sec-why--cards .why-icon{background:#111;color:var(--primary)}
+.sec-stats--f{background:#111;color:#fff;border-radius:30px;margin:0 22px;max-width:1360px;margin:0 auto}
+.sec-stats--f .stat i{color:var(--primary)}
+.sec-stats--f .stat strong{color:var(--primary)}
+.sec-steps--f .step{border-radius:22px;background:#fffbea;border:0}
+.sec-steps--f .step-num{background:#111;color:var(--primary)}
+.sec-booking--f{background:var(--primary);overflow:hidden}
+.sec-booking--f::before{content:"";position:absolute;right:-140px;top:-140px;width:460px;height:460px;border-radius:50%;border:70px solid rgba(255,255,255,.22)}
+.sec-booking--f .eyebrow,.sec-booking--f .sec-lead,.sec-booking--f .book-points small,.sec-booking--f .book-phone small{color:#3a2f00}
+.sec-booking--f .book-points i,.sec-booking--f .book-phone i{background:#111;color:var(--primary)}
+.sec-booking--f .book-form .btn-primary{background:#111;color:var(--primary);box-shadow:none}
+.sec-booking--f .book-form .btn-outline{border-color:#111;color:#111}
+.sec-area--f{background:#fff}
+.sec-area--f .city-list li{border-radius:12px;background:#fafafa;border:0}
+.sec-testi--f{background:#fafafa}
+.sec-testi--f .testi{border:0;border-radius:22px;box-shadow:0 10px 30px -15px rgba(0,0,0,.15)}
+.sec-faq--f .faq-item{border-radius:18px}
+.sec-faq--f .faq-item[open]{background:#fffbea}
+.sec-faq--f .faq-ic{background:#f4f4f4}
+.sec-faq--f .faq-item[open] .faq-ic{background:#111;color:var(--primary)}
+.sec-faq--f .faq-help{background:#111;color:#eee;border:0}
+.sec-faq--f .faq-help span{color:#aaa}.sec-faq--f .faq-help a{color:var(--primary)}
+.sec-cta--f{color:#fff}
+.sec-cta--f h2{color:#fff}
+.sec-cta--f .eyebrow{color:var(--primary)}
+.sec-cta--f::before{opacity:.25}
+/* footer */
+.site-footer{background:#111;color:#cfcfcf;padding-top:70px}
+.site-footer h4{color:#fff}
+.f6-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.f6-card{display:flex;gap:14px;align-items:center;padding:22px;border-radius:20px;background:#1b1b1b;border:1px solid #262626;transition:.3s}
+.f6-card:hover{background:var(--primary);color:#111;border-color:var(--primary)}
+.f6-card i{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:var(--primary);color:#111;font-size:1.3rem;flex-shrink:0}
+.f6-card:hover i{background:#111;color:var(--primary)}
+.f6-card span{display:flex;flex-direction:column;font-weight:800;font-size:1.05rem;min-width:0;overflow-wrap:anywhere}
+.f6-card small{font-weight:500;font-size:.78rem;opacity:.7}
+.f6-hours li{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px dashed #333;font-size:.92rem}
+.f6-hours b{color:var(--primary)}
+.f-brand{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+.f-brand .f-logo{width:56px;margin:0;border-radius:10px}
+.f-brand strong{font-size:1.5rem;color:#fff}
+.f-brand em{font-style:normal;color:var(--primary)}
+@media(max-width:860px){.f6-cards{grid-template-columns:1fr}}
+
+/* fix: tabs collided with the overlapping feature cards */
+.hpro--panel .hpro-tabs{display:none}
+.hpro--panel .carousel{padding-bottom:40px}

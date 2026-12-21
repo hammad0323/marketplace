@@ -16,6 +16,9 @@ $cfg = [
   'area'         => ['body' => 'Text', 'image' => 'Image (used when no map is set in Settings)', 'btn' => true, 'items' => 'Cities / places served', 'item_text' => false],
   'testimonials' => ['body' => 'Intro text', 'note' => 'The reviews are managed in <a href="testimonials.php">Testimonials</a>.'],
   'cta'          => ['body' => 'Text', 'image' => 'Background image', 'btn' => true],
+  'features'     => ['items' => 'Info boxes (a box with a phone icon becomes a "call" link)', 'item_text' => true, 'no_title' => true],
+  'booking'      => ['body' => 'Text next to the form', 'image' => 'Background image (designs 1 & 4)', 'items' => 'Points next to the form', 'item_text' => true, 'note' => 'The form opens the customer\'s text-message app with the ride details, ready to send to the phone number in Site Settings.'],
+  'faq'          => ['body' => 'Intro text', 'items' => 'Questions (Title = question, Text = answer)', 'item_text' => true, 'note' => 'The questions are also added as FAQ structured data for Google.'],
 ][$s['skey']] ?? ['body' => 'Text', 'image' => 'Image', 'btn' => true, 'items' => 'Items', 'item_text' => true];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

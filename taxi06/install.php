@@ -11,6 +11,11 @@ $msg = ''; $ok = false;
 
 if (file_exists($lock)) {
     $msg = 'Already installed. Delete <code>uploads/.installed</code> to run the installer again.';
+} elseif (($pdoCheck = (function () { try { $p = new PDO('mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=' . DB_CHARSET, DB_USER, DB_PASS, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]); $p->query('SELECT 1 FROM settings LIMIT 1'); return true; } catch (Throwable $e) { return false; } })())) {
+    // database already imported by hand (taxi06-database.sql)
+    @file_put_contents($lock, date('c'));
+    $ok = true;
+    $msg = 'The database is already imported. Log in to the admin panel with your login (the default login is written at the top of taxi06-database.sql; change it in Admin > Account).';
 } elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $user = trim($_POST['username'] ?? '');
     $pass = $_POST['password'] ?? '';

@@ -4,7 +4,7 @@ require_login();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $d = (int)($_POST['design'] ?? 1);
-    if ($d >= 1 && $d <= 4) { save_setting('active_design', $d); flash('Design ' . $d . ' is now shown on the main home page.'); }
+    if (isset(designs()[$d])) { save_setting('active_design', $d); flash('Design ' . $d . ' is now shown on the main home page.'); }
     redirect('designs.php');
 }
 $pageTitle = 'Designs';
@@ -15,9 +15,13 @@ $mock = [
   2 => ['#ffc400', '#ffffff', '#111111', '#2a2a2a', '#ffc400', '#ffffff'],
   3 => ['#ffffff', '#ffffff', '#000000', '#444444', '#ffffff', '#f5f5f5'],
   4 => ['#ffd000', '#0a0a0a', '#ffd000', '#1b1b1b', '#ffd000', '#0a0a0a'],
+  5 => ['#d4a017', '#0c0c0c', '#e9c25a', '#16130b', '#e9c25a', '#0c0c0c'],
+  6 => ['#111111', '#ffffff', '#111111', '#ffcc00', '#111111', '#ffffff'],
+  7 => ['#ffffff', '#ffffff', '#111111', '#f1f1f1', '#111111', '#ffffff'],
+  8 => ['#0a0a0a', '#1c1c1c', '#ffd23f', '#111111', '#ffd23f', '#0a0a0a'],
 ];
 require __DIR__ . '/inc/top.php'; ?>
-<p class="text-muted">Each design has its own header, footer and home page layout, and uses the same content (carousel, sections, services…). Every design has its own link, and the one you choose here is shown on <code>index.php</code> (your main address).</p>
+<p class="text-muted"><b>Designs 1-4</b> are the original designs. <b>Designs 5-8</b> are the new professional designs, with the info bar, quick booking form, FAQ and city ticker. Each design has its own header, footer and home page layout, and uses the same content (carousel, sections, services…). Every design has its own link, and the one you choose here is shown on <code>index.php</code> (your main address).</p>
 <div class="row g-4">
 <?php foreach (designs() as $n => $d): $c = $mock[$n]; ?>
   <div class="col-sm-6 col-xl-3">
