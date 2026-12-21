@@ -363,6 +363,16 @@ function product_images(int $productId): array
     return db_all('SELECT * FROM product_images WHERE product_id = ? ORDER BY is_main DESC, sort_order, id', [$productId]);
 }
 
+/** Product videos in display order (empty before the upgrade SQL has run). */
+function product_videos(int $productId): array
+{
+    try {
+        return db_all('SELECT * FROM product_videos WHERE product_id = ? ORDER BY sort_order, id', [$productId]);
+    } catch (Throwable $e) {
+        return [];
+    }
+}
+
 /** Active variants with their stock and computed prices. */
 function product_variants(int $productId, bool $activeOnly = true): array
 {

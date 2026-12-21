@@ -84,3 +84,61 @@
     $($(this).data('filter-list')).find('[data-filter-item]').each(function () { $(this).toggle($(this).text().toLowerCase().indexOf(q) > -1); });
   });
 })(jQuery);
+
+/* Product videos: size check + automatic poster frame (captured in the browser). */
+(function () {
+  var input = document.querySelector('[data-video-input]');
+  if (!input) return;
+  var posters = document.querySelector('[data-video-posters]');
+  var preview = document.querySelector('[data-video-preview]');
+  var max = parseInt(input.getAttribute('data-max-bytes'), 10) || 0;
+
+  function frameOf(file) {
+    return new Promise(function (resolve) {
+      var url = URL.createObjectURL(file), v = document.createElement('video'), done = false;
+      function finish(blob) { if (done) return; done = true; URL.revokeObjectURL(url); resolve(blob); }
+      v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+      v.addEventListener('loadeddata', function () { v.currentTime = Math.min(1, (v.duration || 2) / 3); });
+      v.addEventListener('seeked', function () {
+        try {
+          var w = v.videoWidth, h = v.videoHeight, s = Math.min(1, 1600 / Math.max(w, h));
+          var c = document.createElement('canvas'); c.width = Math.round(w * s); c.height = Math.round(h * s);
+          c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+          c.toBlob(function (b) { finish(b); }, 'image/jpeg', 0.86);
+        } catch (e) { finish(null); }
+      });
+      v.addEventListener('error', function () { finish(null); });
+      setTimeout(function () { finish(null); }, 15000);
+    });
+  }
+
+  input.addEventListener('change', function () {
+    var files = Array.prototype.slice.call(input.files || []);
+    posters.value = '';
+    preview.textContent = '';
+    var tooBig = files.filter(function (f) { return max && f.size > max; });
+    if (tooBig.length) {
+      var msg = tooBig.map(function (f) { return f.name; }).join(', ') + ' is larger than ' + Math.round(max / 1048576) + ' MB. Please compress it (e.g. with HandBrake or your phone\'s "share as smaller video") and try again.';
+      if (window.Swal) Swal.fire({ icon: 'error', title: 'Video too large', text: msg }); else alert(msg);
+      input.value = '';
+      return;
+    }
+    if (!files.length) return;
+    preview.textContent = 'Preparing ' + files.length + ' video' + (files.length > 1 ? 's' : '') + '…';
+    Promise.all(files.map(frameOf)).then(function (blobs) {
+      // Posters are matched to videos by position, so attach them only if every frame was captured.
+      if (window.DataTransfer && blobs.every(Boolean)) {
+        var dt = new DataTransfer();
+        blobs.forEach(function (b, i) { dt.items.add(new File([b], 'poster-' + i + '.jpg', { type: 'image/jpeg' })); });
+        posters.files = dt.files;
+      }
+      preview.innerHTML = '';
+      files.forEach(function (f, i) {
+        var row = document.createElement('div'); row.className = 'd-flex align-items-center gap-2 mb-1';
+        if (blobs[i]) { var im = document.createElement('img'); im.src = URL.createObjectURL(blobs[i]); im.style.cssText = 'width:44px;height:55px;object-fit:cover;border-radius:4px'; row.appendChild(im); }
+        var t = document.createElement('span'); t.textContent = f.name + ' · ' + (f.size / 1048576).toFixed(1) + ' MB — will upload when you save'; row.appendChild(t);
+        preview.appendChild(row);
+      });
+    });
+  });
+})();

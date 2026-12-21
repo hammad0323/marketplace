@@ -147,6 +147,76 @@ function reencode_image(string $src, string $dest, string $mime, int $maxDim): b
     return $ok;
 }
 
+/* ---------------------------------------------------------------------------
+ * Product videos. Videos cannot be re-encoded on shared hosting, so they are
+ * checked by content (MIME sniffing + container signature), size-limited,
+ * renamed randomly and stored under /uploads where nothing can execute.
+ * ------------------------------------------------------------------------- */
+
+const VIDEO_MAX_BYTES = 100 * 1024 * 1024;
+
+/** Largest video the server will accept, in bytes (PHP limits and our own cap). */
+function video_upload_limit(): int
+{
+    $toBytes = function ($v): int {
+        $v = trim((string) $v);
+        $n = (float) $v;
+        switch (strtolower(substr($v, -1))) {
+            case 'g': return (int) ($n * 1024 ** 3);
+            case 'm': return (int) ($n * 1024 ** 2);
+            case 'k': return (int) ($n * 1024);
+        }
+        return (int) $n;
+    };
+    $limits = array_filter([VIDEO_MAX_BYTES, $toBytes(ini_get('upload_max_filesize')), $toBytes(ini_get('post_max_size'))]);
+    return (int) min($limits);
+}
+
+/** @return array{0:?string,1:?string,2:?string} [relative path, mime type, error] */
+function store_video_upload(array $file): array
+{
+    if ($file['error'] !== UPLOAD_ERR_OK) {
+        return [null, null, upload_error_message((int) $file['error'])];
+    }
+    if (!is_uploaded_file($file['tmp_name']) && PHP_SAPI !== 'cli') {
+        return [null, null, 'Invalid upload.'];
+    }
+    return store_video_file($file['tmp_name']);
+}
+
+/** Validate and copy a local video file (upload or ZIP entry) into /uploads/videos. */
+function store_video_file(string $src): array
+{
+    $size = (int) @filesize($src);
+    $max = video_upload_limit();
+    if ($size <= 0 || $size > $max) {
+        return [null, null, 'Videos must be smaller than ' . round($max / 1024 / 1024) . ' MB.'];
+    }
+    $mime = (string) (new finfo(FILEINFO_MIME_TYPE))->file($src);
+    $map = ['video/mp4' => 'mp4', 'video/x-m4v' => 'mp4', 'video/webm' => 'webm', 'video/quicktime' => 'mov'];
+    $head = (string) @file_get_contents($src, false, null, 0, 12);
+    $isIsoBmff = strlen($head) >= 8 && substr($head, 4, 4) === 'ftyp';      // MP4 / MOV
+    $isWebm = strncmp($head, "\x1A\x45\xDF\xA3", 4) === 0;                 // Matroska / WebM
+    if (!isset($map[$mime]) || ($map[$mime] === 'webm' ? !$isWebm : !$isIsoBmff)) {
+        return [null, null, 'Only MP4, WebM or MOV videos are allowed.'];
+    }
+    $ext = $map[$mime];
+    $mime = $ext === 'mp4' ? 'video/mp4' : $mime;
+    $relDir = 'uploads/videos/' . date('Y/m');
+    $absDir = ROOT_PATH . '/' . $relDir;
+    if (!is_dir($absDir) && !mkdir($absDir, 0755, true)) {
+        return [null, null, 'Upload folder is not writable.'];
+    }
+    $name = date('His') . '-' . bin2hex(random_bytes(8)) . '.' . $ext;
+    $dest = $absDir . '/' . $name;
+    $ok = is_uploaded_file($src) ? move_uploaded_file($src, $dest) : copy($src, $dest);
+    if (!$ok) {
+        return [null, null, 'The video could not be saved.'];
+    }
+    @chmod($dest, 0644);
+    return [$relDir . '/' . $name, $mime, null];
+}
+
 /** Delete a previously uploaded file (only inside /uploads). */
 function delete_upload(?string $relPath): void
 {

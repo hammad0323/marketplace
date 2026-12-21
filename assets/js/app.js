@@ -355,7 +355,12 @@
     $(root || document).find('[data-gallery]').each(function () {
       if (this._init) return; this._init = true;
       var $g = $(this), $slides = $g.find('[data-gallery-slide]'), $thumbs = $g.find('[data-gallery-thumb]'), i = 0;
-      function go(n) { i = (n + $slides.length) % $slides.length; $slides.removeClass('is-active').eq(i).addClass('is-active'); $thumbs.removeClass('is-active').eq(i).addClass('is-active'); }
+      function go(n) {
+        i = (n + $slides.length) % $slides.length;
+        $slides.find('video').each(function () { if (!this.paused) this.pause(); });   // stop any playing video
+        $slides.removeClass('is-active').eq(i).addClass('is-active'); $thumbs.removeClass('is-active').eq(i).addClass('is-active');
+        $g.toggleClass('is-video', $slides.eq(i).hasClass('gallery__slide--video'));
+      }
       $g.on('gallery:go', function (e, n) { go(n); });
       $g.on('click', '[data-gallery-thumb]', function () { go(parseInt($(this).data('gallery-thumb'), 10)); });
       $g.on('click', '[data-gallery-next]', function () { go(i + 1); });
@@ -372,9 +377,9 @@
       // Lightbox
       var $lb = $('[data-lightbox]');
       if (!$lb.length) return;
-      var srcs = $slides.map(function () { return $(this).find('[data-zoom]').data('zoom'); }).get(), li = 0;
+      var srcs = $slides.map(function () { return $(this).find('[data-zoom]').data('zoom'); }).get(), li = 0;   // images only (videos skipped)
       function show(n) { li = (n + srcs.length) % srcs.length; $lb.find('[data-lightbox-img]').attr('src', srcs[li]); $lb.find('[data-lightbox-count]').text((li + 1) + ' / ' + srcs.length); }
-      $g.on('click', '[data-lightbox-open], [data-zoom]', function () { show(i); $lb.prop('hidden', false); $('body').css('overflow', 'hidden'); $lb.find('[data-lightbox-close]').trigger('focus'); });
+      $g.on('click', '[data-lightbox-open], [data-zoom]', function () { if (!srcs.length) return; show(Math.min(i, srcs.length - 1)); $lb.prop('hidden', false); $('body').css('overflow', 'hidden'); $lb.find('[data-lightbox-close]').trigger('focus'); });
       $lb.on('click', '[data-lightbox-close]', function () { $lb.prop('hidden', true); $('body').css('overflow', ''); });
       $lb.on('click', '[data-lightbox-next]', function () { show(li + 1); });
       $lb.on('click', '[data-lightbox-prev]', function () { show(li - 1); });

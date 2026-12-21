@@ -11,6 +11,7 @@ const BULK_MAX_IMAGES = 150;
 const BULK_MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 const BULK_MAX_ZIP_BYTES = 400 * 1024 * 1024;
 const BULK_IMAGE_EXT = ['jpg', 'jpeg', 'png', 'webp'];
+const BULK_VIDEO_EXT = ['mp4', 'm4v', 'webm', 'mov'];
 
 if (input('template', '', 'get') === '1') {
     csv_download('beglet-products-template.csv',
@@ -119,10 +120,15 @@ if (is_post()) {
                     }
                     continue;
                 }
-                if (!in_array($e, BULK_IMAGE_EXT, true)) {
+                $isVideo = in_array($e, BULK_VIDEO_EXT, true);
+                if (!$isVideo && !in_array($e, BULK_IMAGE_EXT, true)) {
                     continue;
                 }
-                if ($st['size'] > BULK_MAX_IMAGE_BYTES) {
+                if ($isVideo && $st['size'] > video_upload_limit()) {
+                    $errors[] = $base . ': video larger than ' . round(video_upload_limit() / 1048576) . ' MB, skipped.';
+                    continue;
+                }
+                if (!$isVideo && $st['size'] > BULK_MAX_IMAGE_BYTES) {
                     $errors[] = $base . ': larger than 15 MB, skipped.';
                     continue;
                 }
@@ -131,15 +137,15 @@ if (is_post()) {
                     $errors[] = $base . ': could not be extracted.';
                     continue;
                 }
-                $items[] = ['path' => $dest, 'name' => $base, 'folder' => $folder === '.' ? '' : $folder];
+                $items[] = ['path' => $dest, 'name' => $base, 'folder' => $folder === '.' ? '' : $folder, 'video' => $isVideo];
             }
             $zip->close();
         } elseif ($ext === 'csv') {
             $csv += bulk_read_csv($f['tmp_name']);
-        } elseif (in_array($ext, BULK_IMAGE_EXT, true)) {
+        } elseif (in_array($ext, BULK_IMAGE_EXT, true) || in_array($ext, BULK_VIDEO_EXT, true)) {
             $dest = $tmpDir . '/' . count($items) . '-' . bin2hex(random_bytes(4)) . '.' . $ext;
             if (move_uploaded_file($f['tmp_name'], $dest)) {
-                $items[] = ['path' => $dest, 'name' => $f['name'], 'folder' => ''];
+                $items[] = ['path' => $dest, 'name' => $f['name'], 'folder' => '', 'video' => in_array($ext, BULK_VIDEO_EXT, true)];
             }
         } else {
             $errors[] = $f['name'] . ': unsupported file type.';
@@ -147,7 +153,7 @@ if (is_post()) {
     }
     if (!$items) {
         bulk_rmdir($tmpDir);
-        flash('error', 'No photos were found. ' . implode(' ', $errors));
+        flash('error', 'No photos or videos were found. ' . implode(' ', $errors));
         redirect(admin_url('bulk-upload'));
     }
     if (count($items) > BULK_MAX_IMAGES) {
@@ -243,6 +249,16 @@ if (is_post()) {
         $sort = (int) db_val('SELECT COALESCE(MAX(sort_order), 0) FROM product_images WHERE product_id = ?', [$pid]);
         $hasMain = (int) db_val('SELECT COUNT(*) FROM product_images WHERE product_id = ? AND is_main = 1', [$pid]);
         $pname = (string) db_val('SELECT name FROM products WHERE id = ?', [$pid]);
+        $vsort = (int) db_val('SELECT COALESCE(MAX(sort_order), 0) FROM product_videos WHERE product_id = ?', [$pid]);
+        foreach (array_filter($photos, fn($x) => !empty($x['video'])) as $vf) {
+            [$vpath, $vmime, $verr] = store_video_file($vf['path']);
+            if ($verr) {
+                $errors[] = $vf['name'] . ': ' . $verr;
+                continue;
+            }
+            db_insert('product_videos', ['product_id' => $pid, 'file_path' => $vpath, 'mime_type' => $vmime, 'file_size' => (int) filesize(ROOT_PATH . '/' . $vpath), 'sort_order' => ++$vsort]);
+        }
+        $photos = array_values(array_filter($photos, fn($x) => empty($x['video'])));
         foreach ($photos as $k => $ph) {
             [$path, $err] = store_image_file($ph['path'], 'products', 2400, BULK_MAX_IMAGE_BYTES);
             if ($err) {
@@ -327,7 +343,7 @@ if ($batch):
       <div class="card-body">
         <div class="mb-3">
           <label class="form-label" for="files">Photos or a ZIP file</label>
-          <input class="form-control" type="file" id="files" name="files[]" multiple required accept=".jpg,.jpeg,.png,.webp,.zip,.csv">
+          <input class="form-control" type="file" id="files" name="files[]" multiple required accept=".jpg,.jpeg,.png,.webp,.mp4,.m4v,.webm,.mov,.zip,.csv">
           <div class="form-text">JPG, PNG or WebP up to 15 MB each, or one ZIP with up to <?= BULK_MAX_IMAGES ?> photos. <?= e($limits) ?> For many photos, use a ZIP.</div>
         </div>
         <div class="mb-3">
@@ -360,11 +376,12 @@ if ($batch):
   </div>
   <div class="col-xl-4">
     <div class="card mb-3"><div class="card-header">How to prepare a ZIP</div><div class="card-body small">
-      <p>Put each product's photos in its own folder. The folder name becomes the product name; the first photo (alphabetically) becomes the main image.</p>
+      <p>Put each product's photos in its own folder. The folder name becomes the product name; the first photo (alphabetically) becomes the main image. Videos (MP4, WebM or MOV) in the same folder are added to that product's gallery.</p>
 <pre class="bg-light p-2 rounded mb-2">my-upload.zip
 ├── Sunflower Handle Clutch/
 │   ├── 1-front.jpg
-│   └── 2-open.jpg
+│   ├── 2-open.jpg
+│   └── video.mp4
 ├── Voyager Ship Gift Set/
 │   └── box.jpg
 └── products.csv   (optional)</pre>

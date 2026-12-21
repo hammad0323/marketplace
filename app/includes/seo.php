@@ -363,3 +363,22 @@ function pixel_head_html(): string
     return "<script>\n" . $js . "</script>\n"
         . '<noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=' . e($id) . '&amp;ev=PageView&amp;noscript=1"></noscript>' . "\n";
 }
+
+/** schema.org VideoObject for each product video (lets Google show the video in results). */
+function product_video_jsonld(array $p, array $videos, array $images): array
+{
+    $out = [];
+    $fallback = $images[0]['file_path'] ?? setting('og_default_image');
+    foreach ($videos as $v) {
+        $out[] = [
+            '@context' => 'https://schema.org',
+            '@type' => 'VideoObject',
+            'name' => $v['title'] ?: $p['name'],
+            'description' => excerpt($v['title'] ?: ($p['short_description'] ?: $p['description'] ?: $p['name']), 300),
+            'thumbnailUrl' => [abs_media_url($v['poster_path'] ?: $fallback)],
+            'uploadDate' => date('c', strtotime($v['created_at'])),
+            'contentUrl' => abs_media_url($v['file_path']),
+        ];
+    }
+    return $out;
+}

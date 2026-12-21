@@ -223,6 +223,21 @@ CREATE TABLE product_images (
   CONSTRAINT fk_img_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+DROP TABLE IF EXISTS product_videos;
+CREATE TABLE product_videos (
+  id           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  product_id   INT UNSIGNED NOT NULL,
+  file_path    VARCHAR(255) NOT NULL COMMENT 'uploads/... .mp4 / .webm / .mov',
+  mime_type    VARCHAR(40)  NOT NULL DEFAULT 'video/mp4',
+  poster_path  VARCHAR(255) NULL COMMENT 'still image shown before playing',
+  title        VARCHAR(190) NULL,
+  file_size    INT UNSIGNED NOT NULL DEFAULT 0,
+  sort_order   INT          NOT NULL DEFAULT 0,
+  created_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_vid_product (product_id, sort_order),
+  CONSTRAINT fk_vid_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 DROP TABLE IF EXISTS product_variants;
 CREATE TABLE product_variants (
   id             INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -953,7 +968,7 @@ INSERT INTO `admin_role_permissions` (`role_id`,`permission_id`) VALUES
 
 -- Default administrator. Password: ChangeMe@2026 (you will be forced to change it on first login)
 INSERT INTO `admins` (`id`,`role_id`,`name`,`email`,`password_hash`,`status`,`must_change_password`) VALUES
-(1,1,'Store Owner','admin@example.com','$2y$10$LL/0k01fabtfkXvaLhIbHOnf4CBihLD3rG5QLnWy8arWvlVplWETi','active',1);
+(1,1,'Store Owner','admin@example.com','$2y$10$1imTq2kKuUgA1ejThzKdCuSLRhjRB2TO99mjJXgbxZeGPuXzXmaTq','active',1);
 
 INSERT INTO `site_settings` (`setting_key`,`setting_value`,`setting_group`) VALUES
 ('site_name','Beglet','general'),

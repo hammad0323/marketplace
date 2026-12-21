@@ -11,6 +11,7 @@ if (!$p) {
     meta_set(['noindex' => true]);
 }
 $images = product_images((int) $p['id']);
+$videos = product_videos((int) $p['id']);
 $variants = product_variants((int) $p['id']);
 $rating = product_rating_summary((int) $p['id']);
 $reviews = product_reviews((int) $p['id']);
@@ -44,7 +45,7 @@ meta_set([
     'image' => $mainImage,
     'type' => 'product',
     'breadcrumbs' => $crumbs,
-    'jsonld' => [product_jsonld($p, $images, $rating, $variants)],
+    'jsonld' => array_merge([product_jsonld($p, $images, $rating, $variants)], product_video_jsonld($p, $videos, $images)),
 ]);
 $customer = current_customer();
 $specs = array_filter([
@@ -63,7 +64,7 @@ partial('header');
 <div class="container container--wide pdp">
   <?php partial('breadcrumbs'); ?>
   <div class="pdp__top">
-    <div class="pdp__gallery"><?php partial('product-gallery', ['images' => $images, 'p' => $p]); ?></div>
+    <div class="pdp__gallery"><?php partial('product-gallery', ['images' => $images, 'videos' => $videos, 'p' => $p]); ?></div>
     <div class="pdp__info"><div class="pdp__sticky"><?php partial('product-buybox', ['p' => $p, 'variants' => $variants, 'images' => $images, 'rating' => $rating]); ?></div></div>
   </div>
 

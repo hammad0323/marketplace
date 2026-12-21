@@ -11,6 +11,11 @@ if ($id && !$product) {
 $canCost = can('products.cost_price');
 $errors = [];
 
+// A form bigger than PHP's post_max_size arrives with no fields at all — explain instead of a CSRF error.
+if (is_post() && !$_POST && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+    flash('error', 'The upload was too large for the server (limit ' . round(video_upload_limit() / 1024 / 1024) . ' MB in total). Upload fewer or smaller files at a time.');
+    redirect(admin_url('product-edit', $id ? ['id' => $id] : []));
+}
 if (is_post()) {
     require_csrf();
     require_admin('products.edit');
@@ -253,6 +258,47 @@ if (is_post()) {
                 foreach ($currencyPrices as $code => $cp) {
                     db_insert('product_prices', $cp + ['product_id' => $pid, 'currency' => $code]);
                 }
+                // --- Videos
+                foreach (db_all('SELECT * FROM product_videos WHERE product_id = ?', [$pid]) as $vid) {
+                    $row = input_array('videos')[$vid['id']] ?? null;
+                    if ($row && !empty($row['delete'])) {
+                        db_exec('DELETE FROM product_videos WHERE id = ?', [$vid['id']]);
+                        foreach (['file_path', 'poster_path'] as $col) {
+                            if ($vid[$col] && !db_val("SELECT COUNT(*) FROM product_videos WHERE $col = ?", [$vid[$col]])) {
+                                delete_upload($vid[$col]);
+                            }
+                        }
+                        continue;
+                    }
+                    if ($row) {
+                        $upd = ['title' => mb_substr(trim($row['title'] ?? ''), 0, 190) ?: null, 'sort_order' => (int) ($row['sort_order'] ?? 0)];
+                        $pf = uploaded_files('video_poster_' . (int) $vid['id']);
+                        if ($pf) {
+                            [$pp, $perr] = store_image_upload($pf[0], 'products');
+                            if ($perr) {
+                                $uploadErrors[] = 'Video poster: ' . $perr;
+                            } else {
+                                $upd['poster_path'] = $pp;
+                            }
+                        }
+                        db_update('product_videos', $upd, 'id = ?', [$vid['id']]);
+                    }
+                }
+                $vsort = (int) db_val('SELECT COALESCE(MAX(sort_order), 0) FROM product_videos WHERE product_id = ?', [$pid]);
+                $posters = uploaded_files('new_video_posters');
+                foreach (uploaded_files('new_videos') as $vi => $file) {
+                    [$vpath, $vmime, $verr] = store_video_upload($file);
+                    if ($verr) {
+                        $uploadErrors[] = $file['name'] . ': ' . $verr;
+                        continue;
+                    }
+                    $poster = null;
+                    if (isset($posters[$vi])) {                 // still frame captured in the browser
+                        [$poster] = store_image_upload($posters[$vi], 'products');
+                    }
+                    db_insert('product_videos', ['product_id' => $pid, 'file_path' => $vpath, 'mime_type' => $vmime, 'poster_path' => $poster,
+                        'title' => null, 'file_size' => (int) $file['size'], 'sort_order' => ++$vsort]);
+                }
                 if ($uploadErrors) {
                     $GLOBALS['upload_errors'] = $uploadErrors;
                 }
@@ -290,6 +336,7 @@ function category_descendant_ids_all(int $id): array
 
 $p = $product ?? ['status' => 'draft', 'track_stock' => 1, 'low_stock_threshold' => 5, 'stock_status' => 'in_stock', 'gift_wrap_available' => 0, 'gift_wrap_price' => 0];
 $images = $id ? db_all('SELECT * FROM product_images WHERE product_id = ? ORDER BY is_main DESC, sort_order, id', [$id]) : [];
+$videos = $id ? product_videos($id) : [];
 $variants = $id ? product_variants($id, false) : [];
 $baseStock = $id ? (int) db_val('SELECT quantity FROM product_inventory WHERE product_id = ? AND variant_id IS NULL', [$id]) : 0;
 $relations = ['related' => [], 'cross_sell' => [], 'upsell' => []];
@@ -435,6 +482,30 @@ admin_header($id ? 'Edit: ' . ($p['name'] ?? '') : 'Add product', 'products');
     <label class="form-label" for="newImages">Upload images</label>
     <input class="form-control" type="file" name="new_images[]" id="newImages" multiple accept="image/jpeg,image/png,image/webp">
     <div class="form-text">JPG, PNG or WebP up to 5 MB each. Images are re-encoded, resized to max 2400px and renamed. The first image is used as the main image unless you choose another; the second appears on hover in product cards. Recommended ratio 4:5.</div>
+
+    <hr class="my-4">
+    <h6 class="mb-1"><i class="bi bi-camera-video"></i> Videos</h6>
+    <p class="small text-muted">Shown in the product gallery after the photos, with a play button and a "Watch video" button on the main photo.</p>
+    <?php if ($videos): ?>
+      <div class="gallery-admin mb-3">
+        <?php foreach ($videos as $vd): ?>
+          <div class="gallery-admin__item">
+            <video src="<?= e(media_url($vd['file_path'])) ?>" poster="<?= e(media_url($vd['poster_path'] ?: ($images[0]['file_path'] ?? ''))) ?>" controls preload="none" playsinline style="width:100%;aspect-ratio:4/5;object-fit:cover;background:#0A1426;border-radius:6px"></video>
+            <small class="text-muted d-block mt-1"><?= e(strtoupper(pathinfo($vd['file_path'], PATHINFO_EXTENSION))) ?> · <?= e(number_format($vd['file_size'] / 1048576, 1)) ?> MB</small>
+            <input class="form-control form-control-sm mt-1" name="videos[<?= (int) $vd['id'] ?>][title]" value="<?= e($vd['title']) ?>" placeholder="Title (optional)" maxlength="190">
+            <label class="form-label small mt-1 mb-0">Poster image (optional)</label>
+            <input class="form-control form-control-sm" type="file" name="video_poster_<?= (int) $vd['id'] ?>" accept="image/jpeg,image/png,image/webp">
+            <div class="d-flex gap-2 mt-1 align-items-center"><input class="form-control form-control-sm" type="number" name="videos[<?= (int) $vd['id'] ?>][sort_order]" value="<?= (int) $vd['sort_order'] ?>" title="Sort order" style="width:70px">
+              <label class="form-check small text-danger mb-0"><input class="form-check-input" type="checkbox" name="videos[<?= (int) $vd['id'] ?>][delete]" value="1"> Delete</label></div>
+          </div>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
+    <label class="form-label" for="newVideos">Upload videos</label>
+    <input class="form-control" type="file" name="new_videos[]" id="newVideos" multiple accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" data-video-input data-max-bytes="<?= (int) video_upload_limit() ?>">
+    <input type="file" name="new_video_posters[]" multiple hidden data-video-posters>
+    <div class="small mt-2" data-video-preview></div>
+    <div class="form-text">MP4 (recommended), WebM or MOV, up to <?= e((string) round(video_upload_limit() / 1048576)) ?> MB each. Short clips (10–40 seconds, 1080px) load fastest; phone videos work. A still frame is taken automatically as the poster — you can replace it after saving.</div>
   </div></div></div>
 
   <div class="tab-pane fade" id="tab-details"><div class="card"><div class="card-body"><div class="row">

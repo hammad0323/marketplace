@@ -29,6 +29,7 @@ function duplicate_product(int $id): int
         $p['view_count'] = 0;
         $newId = db_insert('products', $p);
         db_exec('INSERT INTO product_prices (product_id, currency, regular_price, sale_price) SELECT ?, currency, regular_price, sale_price FROM product_prices WHERE product_id = ?', [$newId, $id]);
+        db_exec('INSERT INTO product_videos (product_id, file_path, mime_type, poster_path, title, file_size, sort_order) SELECT ?, file_path, mime_type, poster_path, title, file_size, sort_order FROM product_videos WHERE product_id = ?', [$newId, $id]);
         $imgMap = [];
         foreach (db_all('SELECT * FROM product_images WHERE product_id = ?', [$id]) as $img) {
             $old = $img['id'];
@@ -89,12 +90,21 @@ foreach ($ids as $id) {
                 break;
             }
             $files = db_col('SELECT file_path FROM product_images WHERE product_id = ?', [$id]);
+            $videoFiles = db_all('SELECT file_path, poster_path FROM product_videos WHERE product_id = ?', [$id]);
             db_tx(function () use ($id) {
                 db_exec('DELETE FROM products WHERE id = ?', [$id]);
             });
             foreach ($files as $f) {
                 if (!db_val('SELECT COUNT(*) FROM product_images WHERE file_path = ?', [$f])) {
                     delete_upload($f);
+                }
+            }
+            foreach ($videoFiles as $vf) {
+                if (!db_val('SELECT COUNT(*) FROM product_videos WHERE file_path = ?', [$vf['file_path']])) {
+                    delete_upload($vf['file_path']);
+                }
+                if ($vf['poster_path'] && !db_val('SELECT COUNT(*) FROM product_videos WHERE poster_path = ?', [$vf['poster_path']])) {
+                    delete_upload($vf['poster_path']);
                 }
             }
             if ($p['og_image'] && !db_val('SELECT COUNT(*) FROM products WHERE og_image = ?', [$p['og_image']])) {

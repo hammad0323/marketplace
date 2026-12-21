@@ -50,6 +50,26 @@ Download the template from the Bulk upload page. Columns:
 ## 2. One product at a time
 **Admin → Catalogue → Products → Add product.** This screen has every field: variants (colours), per-variant stock and prices, gallery images with alt text, related products, SEO and more.
 
+## Product videos
+
+**One product:** Admin → Products → edit → **Images** tab → *Videos* → **Upload videos** → **Save product**.
+
+- MP4 is best (every phone and browser plays it); WebM and MOV also work.
+- Up to 100 MB each, or less if your host's PHP upload limit is lower (the page shows the real limit).
+  Short clips of 10–40 seconds at 1080px load fastest. A large phone video can be made smaller with
+  HandBrake (free) or your phone's "share as smaller video" option.
+- A still frame is taken automatically as the poster image. To use your own, upload a *Poster image*
+  under the video after saving.
+- Each video can have a title and an order number, and has a *Delete* box.
+- On the shop page, videos appear after the photos in the gallery, with a play icon on the thumbnail and a
+  **Watch video** button on the main photo. Google also gets the video details (VideoObject), so the video
+  can show in search results.
+
+**Bulk upload:** put `video.mp4` (any name) inside the product's folder in the ZIP, next to its photos.
+
+If the site was installed before 21 December 2026, run `install/upgrade-2026-12-product-videos.sql` once
+in phpMyAdmin first.
+
 ## 3. Re-creating the whole catalogue from studio photos (developer route)
 The current catalogue was produced from the studio photo batch with:
 ```bash
