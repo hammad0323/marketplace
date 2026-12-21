@@ -1,0 +1,56 @@
+/* DESIGN 1 — BLACK & GOLD (luxury, matches the business card) */
+:root{
+  --font-head:'Montserrat',sans-serif;--font-body:'Inter',sans-serif;
+  --bg:#0b0b0b;--text:#d9d9d9;--heading:#fff;--muted:#a3a3a3;--card:#131313;--border:rgba(212,160,23,.16);
+  --primary:#d4a017;--primary-light:#f3cf62;--primary-grad:linear-gradient(135deg,#f8dc7d 0%,#d4a017 45%,#a77808 100%);
+  --on-primary:#111;--outline-text:#f3cf62;--eyebrow:#e2b33a;
+  --radius:16px;--btn-radius:50px;--icon-radius:14px;--icon-bg:rgba(212,160,23,.1);--icon-color:#e2b33a;
+  --shadow:0 25px 60px -20px rgba(0,0,0,.8);--hero-overlay:linear-gradient(90deg,#000 0%,rgba(0,0,0,.6) 45%,rgba(0,0,0,.2) 100%);
+  --why-overlay:linear-gradient(180deg,rgba(8,8,8,.94),rgba(8,8,8,.86));--cta-bgc:#0b0b0b;--f-border:rgba(212,160,23,.2);
+}
+body{background:#0b0b0b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='49' viewBox='0 0 28 49'%3E%3Cpath fill='%23ffffff' fill-opacity='.018' d='M13.99 9.25l13 7.5v15l-13 7.5L1 31.75v-15l12.99-7.5zM3 17.9v12.7l10.99 6.34 11-6.35V17.9l-11-6.34L3 17.9z'/%3E%3C/svg%3E")}
+.topbar{background:#050505;color:#bdbdbd;border-bottom:1px solid rgba(212,160,23,.15)}
+.topbar i{color:var(--primary)}
+.topbar a:hover{color:var(--primary-light)}
+.site-header{background:rgba(11,11,11,.92);backdrop-filter:blur(10px);border-bottom:1px solid rgba(212,160,23,.25)}
+.site-header.is-scrolled{box-shadow:0 10px 30px rgba(0,0,0,.6)}
+.brand-text strong{color:#fff;background:var(--primary-grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand-text small{color:#bbb}
+.main-nav a{color:#e0e0e0}
+.main-nav a:hover,.main-nav a.active{color:var(--primary-light)}
+.main-nav a::after{content:"";position:absolute;left:1em;right:1em;bottom:.3em;height:2px;background:var(--primary-grad);transform:scaleX(0);transition:.3s}
+.main-nav a:hover::after,.main-nav a.active::after{transform:scaleX(1)}
+.header-cta{color:#fff}
+.nav-toggle{color:#fff}
+@media(max-width:1020px){.main-nav{background:#0b0b0b;border-left:1px solid var(--border)}}
+/* hero */
+.hero--fade .carousel{height:calc(100vh - 124px);min-height:600px}
+.hero--fade .slide-title{background:linear-gradient(180deg,#fff 30%,#f3cf62);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero--fade::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--primary-grad);z-index:6}
+/* sections */
+.sec-title{color:#fff}
+.sec-about{background:linear-gradient(180deg,#0b0b0b,#0f0f0f)}
+.about-media .media-box{border:1px solid rgba(212,160,23,.35)}
+.about-media::before{content:"";position:absolute;inset:-14px 14px 14px -14px;border:2px solid var(--primary);border-radius:var(--radius);z-index:-1;opacity:.5}
+.sec-services{background:#0e0e0e}
+.svc{background:linear-gradient(160deg,#161616,#0f0f0f)}
+.svc::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:var(--primary-grad);transform:scaleX(0);transform-origin:left;transition:.4s}
+.svc:hover::before{transform:scaleX(1)}
+.sec-why--split .why-item{background:rgba(20,20,20,.75);backdrop-filter:blur(6px)}
+.sec-stats--a{background:var(--primary-grad);color:#111}
+.sec-stats--a .stat i{color:#111}
+.sec-steps{background:#0e0e0e}
+.step{background:#131313}
+.sec-area{background:#0b0b0b}
+.area-map{border-color:rgba(212,160,23,.35)}
+.area-map iframe{filter:grayscale(1) invert(.92) contrast(.9) sepia(.25)}
+.sec-testi{background:#0e0e0e}
+.sec-cta--a{border-top:1px solid var(--border);border-bottom:1px solid var(--border);background:radial-gradient(circle at 80% 50%,rgba(212,160,23,.22),transparent 55%),#0b0b0b}
+.sec-cta--a h2{color:#fff}
+/* footer */
+.site-footer{background:#060606;color:#cfcfcf}
+.site-footer h4{color:#fff}
+.f-tagline{background:var(--primary-grad);color:#111;padding:14px 0;text-align:center;font-family:var(--font-head);font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.f-tagline .container{display:flex;gap:24px;justify-content:center;align-items:center}
+.f-tagline em{font-style:italic}
+@media(max-width:600px){.f-tagline .checker-mini{display:none}}

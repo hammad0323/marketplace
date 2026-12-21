@@ -1,0 +1,36 @@
+IMAGE CREDITS
+=============
+Photos from Flickr via the Google Open Images dataset, Creative Commons licence.
+Keep credits.html (linked in the footer) if you keep these photos.
+logo.png / business-card.jpg: supplied by the client.
+
+hero-1.jpg
+  Author: Joe Taylor
+  Source: https://www.flickr.com/photos/118037539@N03/12621203683
+  Licence: CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/)
+
+hero-2.jpg
+  Author: Jeff Hart
+  Source: https://www.flickr.com/photos/ipeguy/2410802419/
+  Licence: CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/)
+
+hero-3.jpg
+  Author: John VanderHaagen
+  Source: https://www.flickr.com/photos/jvh33/1445782306
+  Licence: CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/)
+
+why.jpg
+  Author: GPS
+  Source: https://www.flickr.com/photos/zoxcleb/14388226720
+  Licence: CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/)
+
+cta.jpg
+  Author: Daniel Oines
+  Source: https://www.flickr.com/photos/dno1967b/20685438985
+  Licence: CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/)
+
+area.jpg
+  Author: mstk east
+  Source: https://www.flickr.com/photos/120248737@N03/14781816175
+  Licence: CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/)
+
