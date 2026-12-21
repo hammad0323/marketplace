@@ -140,3 +140,14 @@ function designs(): array {
         8 => ['name' => 'Midnight Cab',          'desc' => 'Black & yellow, floating glass header, full-screen banner with progress tabs.'],
     ];
 }
+
+/* URL of a CSS/JS file with a version number taken from the file's
+   last-modified time, so browsers and hosting caches always load the
+   newest file after an upload. */
+function asset_url($path)
+{
+    $file = dirname(__DIR__) . '/' . $path;
+    $v = is_file($file) ? filemtime($file) : time();
+    return media($path) . '?v=' . $v;
+}
+

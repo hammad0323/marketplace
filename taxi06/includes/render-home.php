@@ -25,6 +25,6 @@ require __DIR__ . '/footers/footer' . $design . '.php';
 ?>
 <a href="<?= e(tel_link()) ?>" class="float-call" aria-label="Appeler"><i class="bi bi-telephone-fill"></i></a>
 <div class="toast-disabled" id="toastDisabled">Page bientôt disponible</div>
-<script src="<?= e(media('assets/js/main.js')) ?>?v=1"></script>
+<script src="<?= e(asset_url('assets/js/main.js')) ?>"></script>
 </body>
 </html>

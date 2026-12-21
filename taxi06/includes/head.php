@@ -60,9 +60,11 @@ $schema = [
 <link rel="apple-touch-icon" href="<?= e(media('assets/img/logo.png')) ?>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?<?= $fonts[$design] ?>&display=swap" rel="stylesheet">
-<link href="<?= e(media('assets/vendor/bootstrap-icons/bootstrap-icons.min.css')) ?>" rel="stylesheet">
-<link rel="stylesheet" href="<?= e(media('assets/css/base.css')) ?>?v=1">
-<link rel="stylesheet" href="<?= e(media('assets/css/design' . $design . '.css')) ?>?v=1">
+<link href="<?= e(asset_url('assets/vendor/bootstrap-icons/bootstrap-icons.min.css')) ?>" rel="stylesheet">
+<link rel="stylesheet" href="<?= e(asset_url('assets/css/base.css')) ?>">
+<?php if ($design >= 5): ?><link rel="stylesheet" href="<?= e(asset_url('assets/css/pro.css')) ?>">
+<?php endif; ?>
+<link rel="stylesheet" href="<?= e(asset_url('assets/css/design' . $design . '.css')) ?>">
 <script type="application/ld+json"><?= json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?></script>
 <?php if ($ga = setting('ga_id')): ?>
 <script async src="https://www.googletagmanager.com/gtag/js?id=<?= e($ga) ?>"></script>
