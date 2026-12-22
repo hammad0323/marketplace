@@ -117,7 +117,7 @@ $wishCount = count(wishlist_ids());
         </div>
       </div>
       <ul class="nav main-links">
-        <?php foreach (array_slice($tree, 0, 5) as $root): ?>
+        <?php foreach (array_slice($tree, 0, 4) as $root): ?>
         <li class="nav-item dropdown-hover">
           <a class="nav-link" href="<?= e(category_url($root)) ?>"><?= e($root['name']) ?></a>
           <?php if ($root['children']): ?>

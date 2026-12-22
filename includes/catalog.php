@@ -390,6 +390,8 @@ function product_rebuild_search(int $pid): void
         $p['unit_value'] ? rtrim(rtrim((string) $p['unit_value'], '0'), '.') . ' ' . $p['unit'] : ''];
     foreach (product_category_ids($pid) as $cid) {
         foreach (category_path($cid) as $c) {
+            // skip range names like "Class 9 – 12": they would make every class match "class 9"
+            if (preg_match('/\d+\s*[–—-]\s*\d+/u', (string) $c['name'])) continue;
             $parts[] = $c['name'];
             $parts[] = $c['name_urdu'];
         }
