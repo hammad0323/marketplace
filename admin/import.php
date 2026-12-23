@@ -105,6 +105,63 @@ function import_unzip(array $file): array
     return [$sheet, $dir, $images];
 }
 
+/** True when a URL is http(s) and its host resolves to a public IP address. */
+function import_public_url(string $url): bool
+{
+    if (!preg_match('#^https?://#i', $url)) return false;
+    $host = parse_url($url, PHP_URL_HOST);
+    if (!$host) return false;
+    $ip = gethostbyname($host);
+    return (bool) filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE);
+}
+
+/**
+ * Download a product photo from a web link. Sends browser-like headers (many shops refuse
+ * requests without them) and follows up to 3 redirects, each checked to be a public host.
+ * Returns [bytes, null] or [null, reason].
+ */
+function import_fetch_image(string $url): array
+{
+    $max = MAX_UPLOAD_MB * 1024 * 1024;
+    $headers = ['User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
+                'Accept: image/avif,image/webp,image/apng,image/*,*/*;q=0.8', 'Accept-Language: en-US,en;q=0.9'];
+    for ($hop = 0; $hop < 4; $hop++) {
+        if (!import_public_url($url)) return [null, 'image link is not a public web address'];
+        $host = parse_url($url, PHP_URL_HOST);
+        $h = array_merge($headers, ['Referer: ' . parse_url($url, PHP_URL_SCHEME) . '://' . $host . '/']);
+        if (function_exists('curl_init')) {
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => false, CURLOPT_TIMEOUT => 20,
+                CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_HTTPHEADER => $h, CURLOPT_HEADER => false, CURLOPT_ENCODING => '',
+                CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS]);
+            $bin = curl_exec($ch);
+            $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+            $next = (string) curl_getinfo($ch, CURLINFO_REDIRECT_URL);
+            $err = curl_error($ch);
+            curl_close($ch);
+            if ($bin === false) return [null, 'download failed (' . $err . ')'];
+        } else {
+            $ctx = stream_context_create(['http' => ['timeout' => 20, 'follow_location' => 0, 'ignore_errors' => true, 'header' => implode("\r\n", $h)]]);
+            $bin = @file_get_contents($url, false, $ctx, 0, $max + 1);
+            if ($bin === false) return [null, 'download failed (your hosting may block downloads: allow_url_fopen)'];
+            $code = 0; $next = '';
+            foreach ($http_response_header ?? [] as $line) {
+                if (preg_match('#^HTTP/\S+\s+(\d+)#', $line, $m)) $code = (int) $m[1];
+                if (stripos($line, 'Location:') === 0) $next = trim(substr($line, 9));
+            }
+            if ($next !== '' && !preg_match('#^https?://#i', $next)) {
+                $base = parse_url($url, PHP_URL_SCHEME) . '://' . $host;
+                $next = $next[0] === '/' ? $base . $next : $base . '/' . $next;
+            }
+        }
+        if ($code >= 300 && $code < 400 && $next !== '') { $url = $next; continue; }
+        if ($code !== 200) return [null, 'the website answered HTTP ' . $code];
+        if (strlen($bin) > $max) return [null, 'image is larger than ' . MAX_UPLOAD_MB . ' MB'];
+        return [$bin, null];
+    }
+    return [null, 'too many redirects'];
+}
+
 /** Safe, case-insensitive file key for a photo name written in the image column. */
 function import_image_key(string $name): string
 {
@@ -254,7 +311,7 @@ if (is_post()) {
         $job = $_SESSION['import'][input('token')] ?? null;
         unset($_SESSION['import']);
         if (!$job) { flash('danger', 'Import session expired. Please upload again.'); redirect('admin/import.php'); }
-        $result = ['created' => 0, 'updated' => 0, 'skipped' => 0, 'errors' => []];
+        $result = ['created' => 0, 'updated' => 0, 'skipped' => 0, 'photos' => 0, 'errors' => []];
         $num = function ($v) { return $v === '' || $v === null ? null : (float) str_replace(',', '', (string) $v); };
         foreach ($job['rows'] as $r) {
             if ($r['_errors']) { $result['skipped']++; continue; }
@@ -304,23 +361,22 @@ if (is_post()) {
                 if ($local && is_file($local) && strpos(realpath($local), realpath(FS_ROOT . '/logs/import-tmp')) === 0
                     && !db_val('SELECT id FROM product_images WHERE product_id = ?', [$pid])) {
                     $up = upload_image(['name' => basename($local), 'tmp_name' => $local, 'error' => UPLOAD_ERR_OK, 'size' => filesize($local)], 'products', 1200, 400, true);
-                    if ($up['ok']) db_insert('INSERT INTO product_images (product_id, image, thumb, alt_text, is_primary) VALUES (?, ?, ?, ?, 1)', [$pid, $up['path'], $up['thumb'], $r['name']]);
+                    if ($up['ok']) { db_insert('INSERT INTO product_images (product_id, image, thumb, alt_text, is_primary) VALUES (?, ?, ?, ?, 1)', [$pid, $up['path'], $up['thumb'], $r['name']]); $result['photos']++; }
                     else $result['errors'][] = 'Line ' . $r['_line'] . ': photo skipped (' . $up['error'] . ')';
                 }
                 // Optional remote image (http/https only)
-                $imgHost = parse_url($r['image_url'] ?? '', PHP_URL_HOST);
-                $imgIp = $imgHost ? gethostbyname($imgHost) : '';
-                $publicHost = $imgIp && filter_var($imgIp, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE);
-                if ($publicHost && preg_match('#^https?://#i', $r['image_url']) && !db_val('SELECT id FROM product_images WHERE product_id = ?', [$pid])) {
-                    $tmp = tempnam(sys_get_temp_dir(), 'fsimg');
-                    $ctx = stream_context_create(['http' => ['timeout' => 8, 'follow_location' => 0]]);
-                    $bin = @file_get_contents($r['image_url'], false, $ctx, 0, MAX_UPLOAD_MB * 1024 * 1024 + 1);
-                    if ($bin !== false && strlen($bin) <= MAX_UPLOAD_MB * 1024 * 1024) {
+                $imgUrl = trim($r['image_url'] ?? '');
+                if (preg_match('#^https?://#i', $imgUrl) && !db_val('SELECT id FROM product_images WHERE product_id = ?', [$pid])) {
+                    [$bin, $why] = import_fetch_image($imgUrl);
+                    if ($bin !== null) {
+                        $tmp = tempnam(sys_get_temp_dir(), 'fsimg');
                         file_put_contents($tmp, $bin);
                         $up = upload_image(['name' => 'remote', 'tmp_name' => $tmp, 'error' => UPLOAD_ERR_OK, 'size' => strlen($bin)], 'products', 1200, 400, true);
-                        if ($up['ok']) db_insert('INSERT INTO product_images (product_id, image, thumb, alt_text, is_primary) VALUES (?, ?, ?, ?, 1)', [$pid, $up['path'], $up['thumb'], $r['name']]);
+                        @unlink($tmp);
+                        if ($up['ok']) { db_insert('INSERT INTO product_images (product_id, image, thumb, alt_text, is_primary) VALUES (?, ?, ?, ?, 1)', [$pid, $up['path'], $up['thumb'], $r['name']]); $result['photos']++; }
+                        else $why = $up['error'];
                     }
-                    @unlink($tmp);
+                    if ($why) $result['errors'][] = 'Line ' . $r['_line'] . ' (' . $r['name'] . '): photo not added: ' . $why;
                 }
                 product_rebuild_search($pid);
                 $existing ? $result['updated']++ : $result['created']++;
@@ -337,7 +393,7 @@ if (is_post()) {
 admin_header('Bulk Import / Export', 'import');
 ?>
 <?php if ($result): ?>
-<div class="alert alert-success"><strong>Import finished.</strong> Created: <?= $result['created'] ?> · Updated: <?= $result['updated'] ?> · Skipped: <?= $result['skipped'] ?></div>
+<div class="alert alert-success"><strong>Import finished.</strong> Created: <?= $result['created'] ?> · Updated: <?= $result['updated'] ?> · Skipped: <?= $result['skipped'] ?> · Photos added: <?= (int) $result['photos'] ?></div>
 <?php if ($result['errors']): ?><div class="alert alert-warning small"><?= implode('<br>', array_map('e', array_slice($result['errors'], 0, 50))) ?></div><?php endif; ?>
 <?php endif; ?>
 
