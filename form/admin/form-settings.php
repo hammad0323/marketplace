@@ -316,6 +316,7 @@ function color_input($name, $label, $val)
           <div class="col-sm-6 col-lg-3"><label class="form-label small">Space above box (px)</label><input class="form-control form-control-sm" type="number" min="0" max="200" name="design[members_margin_top]" value="<?= e($d['members_margin_top']) ?>"></div>
           <div class="col-sm-6 col-lg-3"><label class="form-label small">Space below box (px)</label><input class="form-control form-control-sm" type="number" min="0" max="200" name="design[members_margin_bottom]" value="<?= e($d['members_margin_bottom']) ?>"></div>
           <div class="col-sm-6 col-lg-3"><label class="form-label small">Space between member rows (px)</label><input class="form-control form-control-sm" type="number" min="0" max="100" name="design[members_row_gap]" value="<?= e($d['members_row_gap']) ?>"></div>
+          <div class="col-sm-6 col-lg-3"><label class="form-label small">Member card padding on phones (px)</label><input class="form-control form-control-sm" type="number" min="0" max="60" name="design[member_card_padding]" value="<?= e($d['member_card_padding']) ?>"><div class="form-text">Space inside each member card on small screens.</div></div>
 
           <div class="col-12"><h3 class="h6 fw-bold mt-2 mb-0">"Add additional members" button</h3></div>
           <div class="col-sm-6 col-lg-3"><label class="form-label small">Height (px)</label><input class="form-control form-control-sm" type="number" min="30" max="150" name="design[add_button_height]" value="<?= e($d['add_button_height']) ?>"></div>

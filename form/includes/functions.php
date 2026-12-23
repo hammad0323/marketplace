@@ -665,6 +665,7 @@ function design_defaults()
         'members_margin_bottom' => '0',
         'members_radius'      => '0',
         'members_row_gap'     => '18',
+        'member_card_padding' => '16',    // phones: padding inside each member card
         // field notes
         'textarea_height' => '120',
         // input field colours

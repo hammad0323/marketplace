@@ -257,8 +257,14 @@ function render_repeater_group(array $rep, $index, array $values = [])
             $key = 'c__' . $rep['name'] . '__' . $index . '__' . $ch['name'];
             $html .= render_field(array_merge($ch, ['config' => array_merge($ch['config'], ['new_row' => false])]), $key, $values[$ch['name']] ?? null, ['compact' => true]);
         }
+        // header used on phones: "Ticket Detail 1" + the remove (x) button, side by side
+        $hd = ($c['group_heading'] ?? '') !== '' ? $c['group_heading'] : 'Group {n}';
+        $title = '<span class="fb-group-title fb-compact-title" data-heading="' . e($hd) . '">' . e(str_replace('{n}', is_int($index) ? (string) ($index + 1) : '__NUM__', $hd)) . '</span>';
+        if (empty($c['allow_add_remove'])) {
+            $html .= '<div class="fb-compact-head-only">' . $title . '</div>';
+        }
         if (!empty($c['allow_add_remove'])) {
-            $html .= '<div class="fb-compact-remove"><button type="button" class="fb-btn-remove fb-btn-remove-x" aria-label="' . e(($c['remove_button_text'] ?? '') !== '' ? $c['remove_button_text'] : 'Remove') . '" title="' . e(($c['remove_button_text'] ?? '') !== '' ? $c['remove_button_text'] : 'Remove') . '">&times;</button></div>';
+            $html .= '<div class="fb-compact-remove">' . $title . '<button type="button" class="fb-btn-remove fb-btn-remove-x" aria-label="' . e(($c['remove_button_text'] ?? '') !== '' ? $c['remove_button_text'] : 'Remove') . '" title="' . e(($c['remove_button_text'] ?? '') !== '' ? $c['remove_button_text'] : 'Remove') . '">&times;</button></div>';
         }
         return $html . '</div>';
     }
@@ -473,6 +479,7 @@ function form_design_css(array $fs, $scope = '.fb-form')
         . '--fb-members-mt:' . $num($d['members_margin_top'] ?? 10, 10) . 'px;'
         . '--fb-members-mb:' . $num($d['members_margin_bottom'] ?? 0, 0) . 'px;'
         . '--fb-members-radius:' . $num($d['members_radius'] ?? 0, 0) . 'px;'
+        . '--fb-member-pad:' . $num($d['member_card_padding'] ?? 16, 16) . 'px;'
         . '--fb-members-gap:' . $num($d['members_row_gap'] ?? 18, 18) . 'px;'
         . '--fb-input-bg:' . $clr($d['input_bg'] ?? '', '#ffffff') . ';'
         . '--fb-input-text:' . $clr($d['input_text_color'] ?? '', '#1a1a1a') . ';'

@@ -292,16 +292,22 @@ h2.fb-heading { font-size: calc(var(--fb-heading-fs, 24px) * 1.15); } h3.fb-head
 .fb-group-compact .fb-input { padding-left: 18px; padding-right: 18px; }
 .fb-group-compact .fb-note { font-size: 13px; margin-top: 6px; }
 .fb-compact-remove { display: flex; align-items: center; height: var(--fb-field-h, 52px); }
+.fb-compact-title, .fb-compact-head-only { display: none; }   /* desktop: shown only on phones */
 .fb-btn-remove-x { width: 34px; height: 34px; padding: 0; border-radius: 50%; font-size: 20px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
 @media (max-width: 700px) {
     .fb-rep-header { display: none !important; }
     .fb-group-compact { display: flex; flex-direction: column; gap: 4px; position: relative;
-        border: 1px solid var(--fb-border, #d5d5d5); border-left: 4px solid var(--fb-primary, #011E5B);
-        border-radius: var(--fb-radius, 15px); padding: 6px 16px 16px; background: #fafbfd; }
+        border: 1px solid var(--fb-border, #d5d5d5);
+        border-radius: var(--fb-radius, 15px); padding: var(--fb-member-pad, 16px); background: #fafbfd; }
+    /* header row: "Ticket Detail 1" on the left, remove (x) on the right - never over a field */
+    .fb-group-compact .fb-compact-remove, .fb-group-compact .fb-compact-head-only {
+        order: -1; display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; align-self: stretch;
+        height: auto; margin: 0 0 4px; padding-bottom: 10px; border-bottom: 1px solid var(--fb-border, #e5e5e5); }
+    .fb-group-compact .fb-compact-title { display: block; font-weight: 700; font-size: 15px; color: var(--fb-heading, #011E5B); }
+    .fb-group-compact .fb-compact-label:first-of-type { margin-top: 6px; }
     .fb-group-compact .fb-compact-label { position: static; width: auto; height: auto; clip: auto; margin: 10px 0 6px; font-size: 14px; }
     .fb-group-compact .fb-hidden { display: none !important; }
     .fb-group-compact > .fb-col { width: 100%; }
-    .fb-compact-remove { position: absolute; top: 6px; right: 8px; height: auto; }
 }
 
 /* payment field */
