@@ -142,7 +142,27 @@
 
   .yt2060-body { padding: 18px 4px 0; text-align: center; }
 
-  .yt2060-name { font-size: 1.2rem; font-weight: 700; line-height: 1.3; margin: 0 0 10px; color: var(--yt2060-primary); }
+  .yt2060-honor {
+    margin: 0 0 4px;
+    font-size: .85rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--yt2060-muted);
+  }
+
+  /* Name stays on one line; the script shrinks the font if a long name doesn't fit */
+  .yt2060-name {
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1.3;
+    margin: 0;
+    color: var(--yt2060-primary);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .yt2060-name.yt2060-wrapname { white-space: normal; }
+
+  .yt2060-date { margin-top: 10px; }
 
   .yt2060-date {
     display: inline-flex;
@@ -173,21 +193,24 @@
   }
 
   @media (max-width: 600px) {
+    .yt2060-wrap { padding: 28px 10px 40px; }
     .yt2060-title { font-size: 1.5rem; }
     .yt2060-arrow { width: 36px; height: 36px; }
     .yt2060-tab { padding: 8px 14px; font-size: .95rem; }
-    .yt2060-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-    .yt2060-card { padding: 10px 10px 16px; border-radius: 30px; }
+    .yt2060-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .yt2060-card { padding: 8px 6px 14px; border-radius: 30px; }
+    .yt2060-imgbox { margin: 0 2px; }
     .yt2060-imgbox,
     .yt2060-wrap .yt2060-img { border-radius: 22px; }
     .yt2060-body { padding-top: 12px; }
-    .yt2060-name { font-size: 1rem; margin-bottom: 6px; }
+    .yt2060-honor { font-size: .7rem; letter-spacing: 1px; }
+    .yt2060-name { font-size: 1rem; }
     .yt2060-date { font-size: .8rem; gap: 4px; }
   }
 </style>
 
 <div class="yt2060-wrap" id="yt2060">
-  <h2 class="yt2060-title">Our Members by Year</h2>
+  <h2 class="yt2060-title">Our Graduates by Year</h2>
 
   <div class="yt2060-bar">
     <div class="yt2060-arrow yt2060-prev" role="button" tabindex="0" aria-label="Previous year">
@@ -211,50 +234,195 @@
 <script>
 (function () {
   /* =========================================================
-     YEAR DATA — edit / add cards for each year here.
-     Each year can have ANY number of cards (0, 5, 10, ...).
-     card = { image: "path or URL", name: "Full Name", date: "YYYY-MM-DD" }
+     YEAR DATA — graduates for each year.
+     card = { title: "HAFIDH" or "HAFIDHAH", name: "FULL NAME", image: "path or URL" }
+     Leave image as "" to show the initials picture.
+     Optional: add date: "YYYY-MM-DD" to show a date line under the name.
+     A year with no entry shows the "no graduates" message.
      ========================================================= */
   var START_YEAR = 2011;
   var END_YEAR = 2027;
 
   var cardsByYear = {
     2011: [
-      { image: "https://picsum.photos/seed/ali/640/400",   name: "Ali Raza",    date: "2011-02-14" },
-      { image: "https://picsum.photos/seed/sara/640/400",  name: "Sara Khan",   date: "2011-05-09" },
-      { image: "https://picsum.photos/seed/umar/640/400",  name: "Umar Farooq", date: "2011-08-21" },
-      { image: "https://picsum.photos/seed/hina/640/400",  name: "Hina Malik",  date: "2011-11-03" },
-      { image: "https://picsum.photos/seed/bilal/640/400", name: "Bilal Ahmed", date: "2011-12-18" }
+      { title: "HAFIDH", name: "MASOOD NOOR", image: "" },
+      { title: "HAFIDH", name: "ZAIN SYED IMAM", image: "" },
+      { title: "HAFIDH", name: "ABDUS SAMAD SALMAN", image: "" },
+      { title: "HAFIDH", name: "OMAR SYED IMAM", image: "" }
     ],
     2012: [
-      { image: "https://picsum.photos/seed/ayesha/640/400", name: "Ayesha Siddiqui", date: "2012-01-10" },
-      { image: "https://picsum.photos/seed/hamza/640/400",  name: "Hamza Qureshi",   date: "2012-03-22" },
-      { image: "https://picsum.photos/seed/fatima/640/400", name: "Fatima Noor",     date: "2012-06-30" }
+      { title: "HAFIDH", name: "MUHAMMAD ABDUL HASEEB", image: "" },
+      { title: "HAFIDH", name: "MUHAMMAD HUMAIZ", image: "" },
+      { title: "HAFIDH", name: "MAHAMUD MOHAMED ESSE", image: "" },
+      { title: "HAFIDH", name: "SHAFFAN KHALID", image: "" },
+      { title: "HAFIDH", name: "ABDIRASHID MUSE", image: "" },
+      { title: "HAFIDH", name: "OMAR HAMED ALI FARAG", image: "" },
+      { title: "HAFIDH", name: "MAWIZ AHMED KIDWAI", image: "" },
+      { title: "HAFIDH", name: "HAMZA TARIQ AZIZ SHAIKH", image: "" },
+      { title: "HAFIDH", name: "ABDUR RAHEEM SHAIKH", image: "" }
     ],
-    // Years you don't define here are filled with demo data below.
-    // Set a year to [] to show the "no cards" message.
-    2020: []
+    2013: [
+      { title: "HAFIDH", name: "HASNAIN ALI ASADI", image: "" },
+      { title: "HAFIDH", name: "SANAULLAH JAWED", image: "" },
+      { title: "HAFIDH", name: "ZAID AMIR KHUSRO", image: "" },
+      { title: "HAFIDH", name: "ISMAEEL MOHAMMEDALLY", image: "" },
+      { title: "HAFIDH", name: "USAYD ABDUR RAHIM AL-JANABI", image: "" },
+      { title: "HAFIDH", name: "ABDALRAHMAN ADEN ESSE", image: "" },
+      { title: "HAFIDH", name: "FAIZAN AHMED DELVI", image: "" },
+      { title: "HAFIDH", name: "AMINE KAAB", image: "" },
+      { title: "HAFIDH", name: "MOHAMMED AFFAAN MOHSIN", image: "" }
+    ],
+    2014: [
+      { title: "HAFIDH", name: "MOEEZ SALEEM", image: "" },
+      { title: "HAFIDH", name: "FAIZAN AL AZIZ", image: "" },
+      { title: "HAFIDH", name: "MOHAMMAD UMAIR SALEEM", image: "" },
+      { title: "HAFIDH", name: "MOHAMMAD UZAIR SALEEM", image: "" },
+      { title: "HAFIDH", name: "SUBHAN SAEED", image: "" },
+      { title: "HAFIDH", name: "WALEED GHUFRAN", image: "" },
+      { title: "HAFIDH", name: "SHAHZAIB SALEEM", image: "" },
+      { title: "HAFIDH", name: "FAIZAN SAEED", image: "" },
+      { title: "HAFIDH", name: "ZAYD SAHAF", image: "" },
+      { title: "HAFIDH", name: "YAHYA WARSI", image: "" }
+    ],
+    2015: [
+      { title: "HAFIDH", name: "OMAR BEN QURESHI", image: "" },
+      { title: "HAFIDH", name: "MUHAMMAD MUSTAFA RAJA", image: "" },
+      { title: "HAFIDH", name: "HISHAM AHMED", image: "" },
+      { title: "HAFIDH", name: "ASFAND ANWAAR ALI", image: "" },
+      { title: "HAFIDH", name: "HANNAN MAHMOOD", image: "" },
+      { title: "HAFIDH", name: "RAYYAN ATIF", image: "" },
+      { title: "HAFIDH", name: "SULEMAN ARSHAD", image: "" },
+      { title: "HAFIDHAH", name: "RAHMA SAHAF", image: "" },
+      { title: "HAFIDHAH", name: "FAREEHA FATIMA SYED", image: "" },
+      { title: "HAFIDH", name: "ZAYED AHMED KIDWAI", image: "" },
+      { title: "HAFIDHAH", name: "FATIMA ASHRAF", image: "" },
+      { title: "HAFIDH", name: "SYED BILAL HASSAN", image: "" }
+    ],
+    2016: [
+      { title: "HAFIDHAH", name: "SUMAIYA SALEEM KHAN", image: "" },
+      { title: "HAFIDHAH", name: "MYSHA HAIDER", image: "" },
+      { title: "HAFIDHAH", name: "YUSRA SALEEM KHAN", image: "" },
+      { title: "HAFIDH", name: "OMAR LAKHANI", image: "" },
+      { title: "HAFIDH", name: "SAMEER SYED", image: "" },
+      { title: "HAFIDHAH", name: "SAFIA ABDIFITAH FARAH", image: "" },
+      { title: "HAFIDH", name: "ABDULREHMAN CHAUDHRY", image: "" },
+      { title: "HAFIDH", name: "RAYYAN NISAR", image: "" },
+      { title: "HAFIDH", name: "MUHAMMAD SHAHMEER RAZA", image: "" },
+      { title: "HAFIDH", name: "AHSAN SALMAN", image: "" },
+      { title: "HAFIDH", name: "BURAQ ALJIBOURI", image: "" }
+    ],
+    2017: [
+      { title: "HAFIDHAH", name: "ALISHA AJWA SHAHID", image: "" },
+      { title: "HAFIDHAH", name: "EVA SALMAN ZAHEER", image: "" },
+      { title: "HAFIDH", name: "MUHAMMAD HASAN WAHEED", image: "" },
+      { title: "HAFIDH", name: "QASIM KHAN", image: "" },
+      { title: "HAFIDHAH", name: "ZAINAB WAHEED", image: "" }
+    ],
+    2018: [
+      { title: "HAFIDHAH", name: "AISHA SAEED", image: "" },
+      { title: "HAFIDH", name: "IBRAHEEM AHMED", image: "" },
+      { title: "HAFIDH", name: "MUHAMMAD ABDULLAH ALMAS", image: "" },
+      { title: "HAFIDH", name: "SYED SHAHEER HAIDER", image: "" },
+      { title: "HAFIDH", name: "ABUBAKR BIN ZEESHAN", image: "" },
+      { title: "HAFIDH", name: "AHMAD RASHID", image: "" },
+      { title: "HAFIDH", name: "TAYYAB IQBAL", image: "" },
+      { title: "HAFIDHAH", name: "HEERA AHMED", image: "" },
+      { title: "HAFIDHAH", name: "MARYAM BAGHA", image: "" },
+      { title: "HAFIDH", name: "MONEEB AHMED", image: "" },
+      { title: "HAFIDH", name: "BILAL ALI KHAN", image: "" },
+      { title: "HAFIDHAH", name: "JENNAH ALJIBOURI", image: "" },
+      { title: "HAFIDHAH", name: "LAIBA ARYUBI", image: "" },
+      { title: "HAFIDH", name: "HAMZA SAJID", image: "" }
+    ],
+    2019: [
+      { title: "HAFIDH", name: "HAMZA MUHAMMADI", image: "" },
+      { title: "HAFIDH", name: "ABDULLAH KHALID", image: "" },
+      { title: "HAFIDH", name: "ABDULLAH QURESHI", image: "" },
+      { title: "HAFIDH", name: "MUHAMMAD IBRAHIM SHEIKHANI", image: "" },
+      { title: "HAFIDH", name: "IBRAHIM HALIMI", image: "" },
+      { title: "HAFIDHAH", name: "FATIMA HALIMI", image: "" },
+      { title: "HAFIDH", name: "TALHA ZAMAN KHATTAK", image: "" },
+      { title: "HAFIDH", name: "HUZAYFAH AHMED", image: "" },
+      { title: "HAFIDH", name: "SULAIMAN HALIMI", image: "" },
+      { title: "HAFIDHAH", name: "MARYAM ZEESHAN", image: "" },
+      { title: "HAFIDH", name: "YAHYA KHAN", image: "" },
+      { title: "HAFIDH", name: "RAYAAN AHMED SHAH", image: "" },
+      { title: "HAFIDH", name: "WALI ABDUREHMAN MIAN", image: "" },
+      { title: "HAFIDH", name: "OMAR AHMED SHAH", image: "" },
+      { title: "HAFIDHAH", name: "IMAN LAKHANI", image: "" },
+      { title: "HAFIDH", name: "AHMAD BIN MUDASSAR", image: "" }
+    ],
+    2020: [
+      { title: "HAFIDH", name: "UTHMAN ASHIQ", image: "" },
+      { title: "HAFIDH", name: "MUBASHIR HASSAN EKRAM", image: "" },
+      { title: "HAFIDHAH", name: "SOHA AHMAD", image: "" },
+      { title: "HAFIDHAH", name: "SHERMIN KHAN", image: "" },
+      { title: "HAFIDH", name: "MUHAMMAD IBRAHIM", image: "" },
+      { title: "HAFIDH", name: "ABDUL ALEEM ATIF", image: "" },
+      { title: "HAFIDH", name: "MUHAMMAD ALIAKBAR", image: "" }
+    ],
+    2021: [
+      { title: "HAFIDH", name: "AREEB FAHAD-KHAN", image: "" },
+      { title: "HAFIDH", name: "MUHAMMAD ABDULLAH", image: "" },
+      { title: "HAFIDH", name: "MOHAMMED EMAD FAKHAR", image: "" },
+      { title: "HAFIDH", name: "ALI IRFAN", image: "" },
+      { title: "HAFIDH", name: "MUHAMMAD HUMAID SAIYED", image: "" },
+      { title: "HAFIDHAH", name: "FATIMA IQBAL", image: "" },
+      { title: "HAFIDH", name: "EMAAD MIRBAZ", image: "" },
+      { title: "HAFIDH", name: "SYED MUHAMMAD HAIDER", image: "" },
+      { title: "HAFIDH", name: "AHMED NAZIR", image: "" }
+    ],
+    2022: [
+      { title: "HAFIDHAH", name: "SIMRA SIDDIQI", image: "" },
+      { title: "HAFIDHAH", name: "TANZEELA NAWAR", image: "" },
+      { title: "HAFIDHAH", name: "MUSTABSHIRA NASIR", image: "" },
+      { title: "HAFIDH", name: "AHMED AHSAN", image: "" },
+      { title: "HAFIDH", name: "MUSTAFA SYED", image: "" },
+      { title: "HAFIDHAH", name: "ZAINAB AHSAN", image: "" },
+      { title: "HAFIDH", name: "AAZIB TAIMOOR", image: "" }
+    ],
+    2023: [
+      { title: "HAFIDH", name: "IBRAHIM NADEEM", image: "" },
+      { title: "HAFIDH", name: "MUHAMMAD IHABULLAH SIDDIQUI", image: "" },
+      { title: "HAFIDH", name: "MUHAMMAD MARIB HUSSAIN", image: "" },
+      { title: "HAFIDH", name: "MUHAMMAD RUHAAN MALIK", image: "" },
+      { title: "HAFIDH", name: "MUHAMMAD SULEMAN DAWOOD", image: "" },
+      { title: "HAFIDH", name: "RAYYANULLAH SIDDIQUI", image: "" },
+      { title: "HAFIDH", name: "MUSTAFA RIAZ", image: "" }
+    ],
+    2024: [
+      { title: "HAFIDH", name: "MUSTAFA MIRBAZ", image: "" },
+      { title: "HAFIDH", name: "UMAR AHMED SIDDIQUI", image: "" },
+      { title: "HAFIDH", name: "MUHAMMAD ZARYAAB MALIK", image: "" },
+      { title: "HAFIDH", name: "ABDULLAH IRFAN", image: "" },
+      { title: "HAFIDH", name: "SHAHJAHAN JAVAID", image: "" },
+      { title: "HAFIDH", name: "ARHAM FAWAD", image: "" },
+      { title: "HAFIDH", name: "QASIM AHMED KHAN", image: "" },
+      { title: "HAFIDH", name: "MUHAMMAD ARYAAN LAKHANI", image: "" },
+      { title: "HAFIDH", name: "ADAL LAKHANI", image: "" },
+      { title: "HAFIDH", name: "MUHAMMAD OMAR SHAIKH", image: "" },
+      { title: "HAFIDHAH", name: "AZKA JAWAID", image: "" },
+      { title: "HAFIDHAH", name: "FIZA AHMED", image: "" },
+      { title: "HAFIDH", name: "MUHAMMAD TAHA WAQAR", image: "" }
+    ],
+    2025: [
+      { title: "HAFIDH", name: "HAADIYAH KHAN", image: "" },
+      { title: "HAFIDH", name: "YAHYA SIDDIQUI", image: "" },
+      { title: "HAFIDHAH", name: "ASIYA ALI", image: "" },
+      { title: "HAFIDH", name: "MOHAMMED ZAID ABDULLAH", image: "" },
+      { title: "HAFIDHAH", name: "TAROOB KHAN", image: "" },
+      { title: "HAFIDH", name: "MURTAZA RIAZ", image: "" },
+      { title: "HAFIDH", name: "ABDULLAH SHAH", image: "" }
+    ],
+    2026: [
+      { title: "HAFIDHAH", name: "MARYAM ALI", image: "" },
+      { title: "HAFIDH", name: "MUHAMMAD QASIM ALI", image: "" },
+      { title: "HAFIDHAH", name: "AROUSH KHAN", image: "" },
+      { title: "HAFIDH", name: "IMAAD IMRAN", image: "" },
+      { title: "HAFIDHAH", name: "RABIA RASHID", image: "" },
+      { title: "HAFIDHAH", name: "AMINA KHALID", image: "" }
+    ]
   };
-
-  /* ---- Demo data generator (delete this block when you add real data) ---- */
-  (function fillDemoData() {
-    var first = ["Ahmed", "Zara", "Usman", "Maryam", "Danish", "Iqra", "Saad", "Nida", "Faisal", "Amna", "Hassan", "Rabia"];
-    var last  = ["Khan", "Shah", "Butt", "Chaudhry", "Mirza", "Javed", "Iqbal", "Hussain", "Sheikh", "Akhtar"];
-    for (var y = START_YEAR; y <= END_YEAR; y++) {
-      if (cardsByYear[y]) continue;
-      var count = 3 + ((y * 7) % 8); // varies between 3 and 10
-      cardsByYear[y] = [];
-      for (var i = 0; i < count; i++) {
-        var m = String(((i * 2 + y) % 12) + 1).padStart(2, "0");
-        var d = String(((i * 5 + y) % 28) + 1).padStart(2, "0");
-        cardsByYear[y].push({
-          image: "https://picsum.photos/seed/" + y + "-" + i + "/640/400",
-          name: first[(y + i * 3) % first.length] + " " + last[(y * 2 + i) % last.length],
-          date: y + "-" + m + "-" + d
-        });
-      }
-    }
-  })();
 
   /* =========================================================
      UI LOGIC (everything scoped to #yt2060)
@@ -310,27 +478,57 @@
 
   function renderCards(year) {
     var cards = cardsByYear[year] || [];
-    info.innerHTML = 'Showing <strong>' + cards.length + '</strong> ' + (cards.length === 1 ? "card" : "cards") + ' for <strong>' + year + '</strong>';
+    info.innerHTML = '<strong>' + cards.length + '</strong> ' + (cards.length === 1 ? "graduate" : "graduates") + ' in <strong>' + year + '</strong>';
 
     if (!cards.length) {
-      grid.innerHTML = '<div class="yt2060-empty">No cards available for ' + year + '.</div>';
+      grid.innerHTML = '<div class="yt2060-empty">No graduates listed for ' + year + '.</div>';
       return;
     }
 
     grid.innerHTML = cards.map(function (c, i) {
+      var src = c.image ? esc(c.image) : initialsImage(c.name);
       return '<div class="yt2060-card" style="animation-delay:' + (i * 60) + 'ms">' +
-               '<div class="yt2060-imgbox"><img class="yt2060-img" src="' + esc(c.image) + '" alt="' + esc(c.name) + '" loading="lazy" data-name="' + esc(c.name) + '"></div>' +
+               '<div class="yt2060-imgbox"><img class="yt2060-img" src="' + src + '" alt="' + esc((c.title ? c.title + " " : "") + c.name) + '" loading="lazy" data-name="' + esc(c.name) + '"></div>' +
                '<div class="yt2060-body">' +
-                 '<h3 class="yt2060-name">' + esc(c.name) + '</h3>' +
-                 '<span class="yt2060-date">' + calendarIcon + esc(formatDate(c.date)) + '</span>' +
+                 (c.title ? '<p class="yt2060-honor">' + esc(c.title) + '</p>' : '') +
+                 '<h3 class="yt2060-name" title="' + esc(c.name) + '">' + esc(c.name) + '</h3>' +
+                 (c.date ? '<span class="yt2060-date">' + calendarIcon + esc(formatDate(c.date)) + '</span>' : '') +
                '</div>' +
              '</div>';
     }).join("");
+
+    fitNames();
 
     grid.querySelectorAll(".yt2060-img").forEach(function (img) {
       img.addEventListener("error", function () { img.src = initialsImage(img.dataset.name); }, { once: true });
     });
   }
+
+  // Keep each name on one line: shrink the font until it fits (down to 10px).
+  // If it still doesn't fit (very long names on small phones), show it at 12px on two lines
+  // so nothing is cut off and it stays readable.
+  function fitNames() {
+    grid.querySelectorAll(".yt2060-name").forEach(function (el) {
+      el.style.fontSize = "";
+      el.classList.remove("yt2060-wrapname");
+      var size = parseFloat(getComputedStyle(el).fontSize);
+      while (el.scrollWidth > el.clientWidth && size > 10) {
+        size -= 0.5;
+        el.style.fontSize = size + "px";
+      }
+      if (el.scrollWidth > el.clientWidth) {
+        el.classList.add("yt2060-wrapname");
+        el.style.fontSize = "12px";
+      }
+    });
+  }
+
+  var resizeTimer;
+  window.addEventListener("resize", function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(fitNames, 120);
+  });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitNames);
 
   function setDisabled(el, off) {
     el.classList.toggle("yt2060-disabled", off);
