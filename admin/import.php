@@ -68,6 +68,58 @@ function import_read(array $file): array
     return $rows;
 }
 
+/**
+ * Unpack an import ZIP (one CSV/XLSX file + product photos) into a private folder.
+ * Returns [sheet file array for import_read(), folder]. Only image files and the sheet are extracted.
+ */
+function import_unzip(array $file): array
+{
+    if ($file['error'] !== UPLOAD_ERR_OK) throw new RuntimeException('Upload failed.');
+    if ($file['size'] > 60 * 1024 * 1024) throw new RuntimeException('ZIP file is larger than 60 MB. Split it into smaller ZIPs.');
+    $zip = new ZipArchive();
+    if ($zip->open($file['tmp_name']) !== true) throw new RuntimeException('Could not open the ZIP file.');
+    import_tmp_cleanup();
+    $dir = FS_ROOT . '/logs/import-tmp/' . bin2hex(random_bytes(8));
+    if (!mkdir($dir, 0750, true)) throw new RuntimeException('Could not create a temporary folder in logs/.');
+    $sheet = null; $images = 0;
+    for ($i = 0; $i < min($zip->numFiles, 3000); $i++) {
+        $st = $zip->statIndex($i);
+        $name = $st['name'];
+        if (substr($name, -1) === '/' || strpos($name, '__MACOSX') !== false) continue;
+        $base = basename(str_replace('\\', '/', $name));
+        if ($base === '' || $base[0] === '.') continue;
+        $ext = strtolower(pathinfo($base, PATHINFO_EXTENSION));
+        $isSheet = in_array($ext, ['csv', 'xlsx'], true);
+        if (!$isSheet && !in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true)) continue;
+        if ($st['size'] > ($isSheet ? 10 : MAX_UPLOAD_MB) * 1024 * 1024) continue;
+        if ($isSheet && $sheet) continue;                      // first sheet wins
+        $safe = $isSheet ? 'sheet.' . $ext : import_image_key($base);
+        $data = $zip->getFromIndex($i);
+        if ($data === false) continue;
+        file_put_contents($dir . '/' . $safe, $data);
+        if ($isSheet) $sheet = ['name' => $base, 'tmp_name' => $dir . '/' . $safe, 'size' => strlen($data), 'error' => UPLOAD_ERR_OK];
+        else $images++;
+    }
+    $zip->close();
+    if (!$sheet) throw new RuntimeException('The ZIP must contain a .csv or .xlsx file with the products.');
+    return [$sheet, $dir, $images];
+}
+
+/** Safe, case-insensitive file key for a photo name written in the image column. */
+function import_image_key(string $name): string
+{
+    $name = strtolower(basename(str_replace('\\', '/', trim($name))));
+    return preg_replace('/[^a-z0-9._-]+/', '-', $name);
+}
+
+/** Remove import folders older than one day. */
+function import_tmp_cleanup(): void
+{
+    foreach (glob(FS_ROOT . '/logs/import-tmp/*', GLOB_ONLYDIR) ?: [] as $d) {
+        if (filemtime($d) < time() - 86400) { array_map('unlink', glob($d . '/*') ?: []); @rmdir($d); }
+    }
+}
+
 /** Map rows to associative arrays using the header row. */
 function import_assoc(array $rows): array
 {
@@ -163,7 +215,13 @@ if (is_post()) {
         try {
             $files = upload_files_list('file');
             if (!$files) throw new RuntimeException('Please choose a file.');
-            $rows = import_assoc(import_read($files[0]));
+            $imgDir = null; $zipImages = 0;
+            if (strtolower(pathinfo($files[0]['name'], PATHINFO_EXTENSION)) === 'zip') {
+                [$sheet, $imgDir, $zipImages] = import_unzip($files[0]);
+                $rows = import_assoc(import_read($sheet));
+            } else {
+                $rows = import_assoc(import_read($files[0]));
+            }
             if (!$rows) throw new RuntimeException('The file has no data rows.');
             if (count($rows) > 5000) throw new RuntimeException('Please import at most 5000 rows at a time.');
             $seen = [];
@@ -176,12 +234,18 @@ if (is_post()) {
                     $r['_exists'] = (bool) db_val('SELECT id FROM products WHERE sku = ? AND deleted_at IS NULL', [$sku]);
                 }
                 if ($mode === 'create' && !$createCats && ($r['category'] ?? '') !== '' && !import_category($r['category'], false)) $r['_errors'][] = 'category not found (enable "create missing categories")';
+                $img = trim($r['image_url'] ?? '');
+                if ($img !== '' && !preg_match('#^https?://#i', $img)) {
+                    if (!$imgDir) $r['_errors'][] = 'image "' . $img . '" is a file name: upload a ZIP with the photos';
+                    elseif (!is_file($imgDir . '/' . import_image_key($img))) $r['_errors'][] = 'photo "' . $img . '" not found in the ZIP';
+                    else $r['_photo'] = true;
+                }
                 if ($mode === 'create' && ($r['barcode'] ?? '') !== '' && empty($r['_exists']) && product_code_conflict('', $r['barcode'])) $r['_errors'][] = 'barcode already used';
             }
             unset($r);
             $token = bin2hex(random_bytes(8));
-            $_SESSION['import'][$token] = ['rows' => $rows, 'mode' => $mode, 'create_cats' => $createCats, 'update_existing' => input('update_existing') === '1'];
-            $preview = ['token' => $token, 'rows' => $rows, 'mode' => $mode];
+            $_SESSION['import'][$token] = ['rows' => $rows, 'img_dir' => $imgDir, 'mode' => $mode, 'create_cats' => $createCats, 'update_existing' => input('update_existing') === '1'];
+            $preview = ['token' => $token, 'rows' => $rows, 'mode' => $mode, 'zip_images' => $imgDir ? $zipImages : null];
         } catch (Throwable $e) {
             flash('danger', $e->getMessage());
             redirect('admin/import.php');
@@ -234,6 +298,15 @@ if (is_post()) {
                 if (($r['video_url'] ?? '') !== '') db_exec('UPDATE products SET video_url = ? WHERE id = ?', [mb_substr($r['video_url'], 0, 255), $pid]);
                 if (($r['stock'] ?? '') !== '') stock_set($pid, 0, (int) $num($r['stock']), $existing ? 'Bulk import update' : 'Opening stock (import)', 'import');
                 else stock_ensure_row($pid, 0);
+                // Photo from the uploaded ZIP
+                $local = !empty($job['img_dir']) && trim($r['image_url'] ?? '') !== '' && !preg_match('#^https?://#i', $r['image_url'])
+                    ? $job['img_dir'] . '/' . import_image_key($r['image_url']) : null;
+                if ($local && is_file($local) && strpos(realpath($local), realpath(FS_ROOT . '/logs/import-tmp')) === 0
+                    && !db_val('SELECT id FROM product_images WHERE product_id = ?', [$pid])) {
+                    $up = upload_image(['name' => basename($local), 'tmp_name' => $local, 'error' => UPLOAD_ERR_OK, 'size' => filesize($local)], 'products', 1200, 400, true);
+                    if ($up['ok']) db_insert('INSERT INTO product_images (product_id, image, thumb, alt_text, is_primary) VALUES (?, ?, ?, ?, 1)', [$pid, $up['path'], $up['thumb'], $r['name']]);
+                    else $result['errors'][] = 'Line ' . $r['_line'] . ': photo skipped (' . $up['error'] . ')';
+                }
                 // Optional remote image (http/https only)
                 $imgHost = parse_url($r['image_url'] ?? '', PHP_URL_HOST);
                 $imgIp = $imgHost ? gethostbyname($imgHost) : '';
@@ -256,6 +329,7 @@ if (is_post()) {
                 $result['errors'][] = 'Line ' . $r['_line'] . ': ' . $e->getMessage();
             }
         }
+        if (!empty($job['img_dir']) && is_dir($job['img_dir'])) { array_map('unlink', glob($job['img_dir'] . '/*') ?: []); @rmdir($job['img_dir']); }
         catalog_changed();
     }
 }
@@ -270,14 +344,14 @@ admin_header('Bulk Import / Export', 'import');
 <?php if ($preview): $bad = count(array_filter($preview['rows'], function ($r) { return $r['_errors']; })); ?>
 <div class="card mb-3">
   <div class="card-header d-flex justify-content-between align-items-center">
-    <span>Preview: <?= count($preview['rows']) ?> rows · <span class="text-success"><?= count($preview['rows']) - $bad ?> valid</span> · <span class="text-danger"><?= $bad ?> with errors (will be skipped)</span></span>
+    <span>Preview: <?= count($preview['rows']) ?> rows · <span class="text-success"><?= count($preview['rows']) - $bad ?> valid</span> · <span class="text-danger"><?= $bad ?> with errors (will be skipped)</span><?php if ($preview['zip_images'] !== null): ?> · <?= (int) $preview['zip_images'] ?> photos in ZIP<?php endif; ?></span>
     <form method="post" class="d-flex gap-2"><?= csrf_field() ?><input type="hidden" name="step" value="import"><input type="hidden" name="token" value="<?= e($preview['token']) ?>">
       <a href="<?= aurl('import.php') ?>" class="btn btn-light btn-sm">Cancel</a><button class="btn btn-brand btn-sm"<?= count($preview['rows']) === $bad ? ' disabled' : '' ?>>Import <?= count($preview['rows']) - $bad ?> valid rows</button></form>
   </div>
   <div class="table-responsive" style="max-height:60vh"><table class="table table-sm small mb-0">
-    <thead><tr><th>Line</th><th>SKU</th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Result</th></tr></thead><tbody>
+    <thead><tr><th>Line</th><th>SKU</th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Photo</th><th>Result</th></tr></thead><tbody>
     <?php foreach ($preview['rows'] as $r): ?>
-    <tr class="<?= $r['_errors'] ? 'table-danger' : '' ?>"><td><?= (int) $r['_line'] ?></td><td><?= e($r['sku'] ?? '') ?></td><td><?= e($r['name'] ?? '') ?></td><td><?= e($r['category'] ?? '') ?></td><td><?= e($r['price'] ?? '') ?></td><td><?= e($r['stock'] ?? '') ?></td>
+    <tr class="<?= $r['_errors'] ? 'table-danger' : '' ?>"><td><?= (int) $r['_line'] ?></td><td><?= e($r['sku'] ?? '') ?></td><td><?= e($r['name'] ?? '') ?></td><td><?= e($r['category'] ?? '') ?></td><td><?= e($r['price'] ?? '') ?></td><td><?= e($r['stock'] ?? '') ?></td><td><?= !empty($r['_photo']) ? '<i class="bi bi-image text-success" title="from ZIP"></i>' : (preg_match('#^https?://#i', $r['image_url'] ?? '') ? '<i class="bi bi-link-45deg" title="link"></i>' : '—') ?></td>
       <td><?= $r['_errors'] ? '<span class="text-danger">' . e(implode('; ', $r['_errors'])) . '</span>' : (!empty($r['_exists']) ? '<span class="text-primary">' . ($preview['mode'] === 'update' ? 'will update' : 'existing SKU') . '</span>' : '<span class="text-success">' . ($preview['mode'] === 'update' ? 'will update' : 'new') . '</span>') ?></td></tr>
     <?php endforeach; ?>
     </tbody></table></div>
@@ -295,7 +369,8 @@ admin_header('Bulk Import / Export', 'import');
           <div class="form-check"><input class="form-check-input" type="radio" name="mode" value="create" id="mC" checked><label class="form-check-label" for="mC"><strong>Add new products</strong> (full product rows)</label></div>
           <div class="form-check"><input class="form-check-input" type="radio" name="mode" value="update" id="mU"><label class="form-check-label" for="mU"><strong>Bulk update prices &amp; stock</strong> (only <code>sku</code> + any of <code>price, sale_price, cost_price, stock, sort_order</code>)</label></div>
         </div>
-        <div class="mb-3"><label class="form-label" for="impFile">CSV or Excel (.xlsx) file</label><input type="file" name="file" id="impFile" class="form-control" accept=".csv,.xlsx,text/csv" required></div>
+        <div class="mb-3"><label class="form-label" for="impFile">CSV, Excel (.xlsx) or ZIP file</label><input type="file" name="file" id="impFile" class="form-control" accept=".csv,.xlsx,.zip,text/csv,application/zip" required>
+          <div class="form-text">ZIP = one CSV/Excel file + the product photos. Write the photo's file name (e.g. <code>pen-717i.jpg</code>) in the <code>image_url</code> column.</div></div>
         <?= af_check('create_categories', 'Create missing categories automatically (use "Books > School Books > Class 5")', true) ?>
         <?= af_check('update_existing', 'If a SKU already exists, update that product instead of skipping', false) ?>
         <button class="btn btn-brand mt-2"><i class="bi bi-eye me-1"></i>Validate &amp; preview</button>
@@ -310,7 +385,7 @@ admin_header('Bulk Import / Export', 'import');
     </div></div>
     <div class="card"><div class="card-header">Columns</div><div class="card-body small">
       <p><code><?= implode('</code>, <code>', IMPORT_COLUMNS) ?></code></p>
-      <ul class="mb-0"><li><strong>Required:</strong> name, price, category</li><li><strong>unit:</strong> <?= e(implode(', ', array_keys(units_list()))) ?></li><li><strong>is_featured / is_rashan_item:</strong> 1 or 0</li><li><strong>image_url:</strong> optional public image link</li><li><strong>video_url:</strong> optional YouTube or Vimeo link (upload video files in the product editor)</li><li><strong>sort_order:</strong> optional display order on the website (1 = first, empty/0 = automatic)</li><li>SKU is generated when empty. Duplicate SKUs/barcodes are reported.</li></ul>
+      <ul class="mb-0"><li><strong>Required:</strong> name, price, category</li><li><strong>unit:</strong> <?= e(implode(', ', array_keys(units_list()))) ?></li><li><strong>is_featured / is_rashan_item:</strong> 1 or 0</li><li><strong>image_url:</strong> optional public image link, or a photo file name from the ZIP</li><li><strong>video_url:</strong> optional YouTube or Vimeo link (upload video files in the product editor)</li><li><strong>sort_order:</strong> optional display order on the website (1 = first, empty/0 = automatic)</li><li>SKU is generated when empty. Duplicate SKUs/barcodes are reported.</li></ul>
     </div></div>
   </div>
 </div>
