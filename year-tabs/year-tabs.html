@@ -122,7 +122,7 @@
   .yt2060-imgbox {
     border-radius: 20px;
     overflow: hidden;
-    background: #dde3ec;
+    background: #e4e7eb;
     -webkit-mask-image: -webkit-radial-gradient(white, black); /* keeps corners round while zooming in Safari */
   }
 
@@ -139,6 +139,15 @@
     transition: transform .4s ease;
   }
   .yt2060-card:hover .yt2060-img { transform: scale(1.05); }
+
+  /* Grey user icon: shown whole, standing on the bottom of the image box */
+  .yt2060-wrap .yt2060-img.yt2060-avatar {
+    object-fit: contain;
+    object-position: center bottom;
+    padding-top: 18px;
+    border-radius: 0;
+    transform-origin: center bottom;
+  }
 
   .yt2060-body { padding: 18px 0 0; text-align: center; }
 
@@ -456,11 +465,29 @@
     return dt.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
   }
 
-  // Fallback image with the person's initials if the photo fails to load
-  function initialsImage(name) {
-    var initials = name.split(" ").map(function (w) { return w.charAt(0); }).join("").slice(0, 2).toUpperCase();
-    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400"><rect width="100%" height="100%" fill="#d3dbec"/><text x="50%" y="54%" font-family="Arial" font-size="110" font-weight="bold" fill="#002060" text-anchor="middle" dominant-baseline="middle">' + initials + '</text></svg>';
-    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  // Grey user icon used when a card has no photo (or the photo fails to load):
+  // HAFIDH -> male icon with a Muslim cap (topi), HAFIDHAH -> female icon with a scarf (hijab).
+  var MALE_ICON =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">' +
+      '<path d="M28 200 C28 152 62 130 100 130 C138 130 172 152 172 200 Z" fill="#9aa1ab"/>' +        // shoulders
+      '<rect x="88" y="112" width="24" height="24" rx="8" fill="#9aa1ab"/>' +                         // neck
+      '<circle cx="100" cy="88" r="32" fill="#9aa1ab"/>' +                                             // head
+      '<path d="M66 80 L66 66 Q66 46 100 45 Q134 46 134 66 L134 80 Q100 73 66 80 Z" fill="#6f7681"/>' + // topi
+      '<path d="M67 70 Q100 63 133 70" fill="none" stroke="#8a919b" stroke-width="2.5"/>' +           // topi band
+    '</svg>';
+
+  var FEMALE_ICON =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">' +
+      '<path d="M100 40 C62 40 55 74 57 102 C59 124 50 138 34 150 C27 160 26 180 26 200 L174 200 C174 180 173 160 166 150 C150 138 141 124 143 102 C145 74 138 40 100 40 Z" fill="#8f96a0"/>' + // scarf
+      '<ellipse cx="100" cy="94" rx="23" ry="28" fill="#c3c8cf"/>' +                                  // face
+      '<path d="M72 128 Q100 150 128 128" fill="none" stroke="#7b828c" stroke-width="3" stroke-linecap="round"/>' +  // scarf fold
+      '<path d="M62 160 Q100 178 138 160" fill="none" stroke="#7b828c" stroke-width="3" stroke-linecap="round"/>' +  // scarf fold
+    '</svg>';
+
+  function isFemale(title) { return /^hafidhah$/i.test(String(title || "").trim()); }
+
+  function avatarImage(title) {
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(isFemale(title) ? FEMALE_ICON : MALE_ICON);
   }
 
   function esc(s) {
@@ -490,9 +517,10 @@
     }
 
     grid.innerHTML = cards.map(function (c, i) {
-      var src = c.image ? esc(c.image) : initialsImage(c.name);
+      var src = c.image ? esc(c.image) : avatarImage(c.title);
+      var cls = c.image ? "yt2060-img" : "yt2060-img yt2060-avatar";
       return '<div class="yt2060-card" style="animation-delay:' + (i * 60) + 'ms">' +
-               '<div class="yt2060-imgbox"><img class="yt2060-img" src="' + src + '" alt="' + esc((c.title ? c.title + " " : "") + c.name) + '" loading="lazy" data-name="' + esc(c.name) + '"></div>' +
+               '<div class="yt2060-imgbox"><img class="' + cls + '" src="' + src + '" alt="' + esc((c.title ? c.title + " " : "") + c.name) + '" loading="lazy" data-title="' + esc(c.title || "") + '"></div>' +
                '<div class="yt2060-body">' +
                  (c.title ? '<p class="yt2060-honor">' + esc(c.title) + '</p>' : '') +
                  '<h3 class="yt2060-name" title="' + esc(c.name) + '">' + esc(c.name) + '</h3>' +
@@ -502,7 +530,10 @@
     }).join("");
 
     grid.querySelectorAll(".yt2060-img").forEach(function (img) {
-      img.addEventListener("error", function () { img.src = initialsImage(img.dataset.name); }, { once: true });
+      img.addEventListener("error", function () {
+        img.classList.add("yt2060-avatar");
+        img.src = avatarImage(img.dataset.title);
+      }, { once: true });
     });
   }
 
