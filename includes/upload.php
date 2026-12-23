@@ -77,8 +77,10 @@ function upload_image(array $file, string $folder, int $maxW = 1200, int $thumbW
 
     $main = $sub . '/' . $name . '.' . $ext;
     $thumb = $sub . '/' . $name . '-t.' . $ext;
-    $ok = image_save_resized($src, FS_ROOT . '/uploads/' . $main, $maxW, $useWebp)
-        && image_save_resized($src, FS_ROOT . '/uploads/' . $thumb, $thumbW, $useWebp);
+    // Product photos always get a white background (transparent PNGs look clean on every page)
+    $white = strpos($folder, 'products') === 0;
+    $ok = image_save_resized($src, FS_ROOT . '/uploads/' . $main, $maxW, $useWebp, $white)
+        && image_save_resized($src, FS_ROOT . '/uploads/' . $thumb, $thumbW, $useWebp, $white);
     imagedestroy($src);
     if (!$ok) {
         return ['ok' => false, 'error' => 'Could not save the image.'];
@@ -86,7 +88,7 @@ function upload_image(array $file, string $folder, int $maxW = 1200, int $thumbW
     return ['ok' => true, 'path' => $main, 'thumb' => $thumb];
 }
 
-function image_save_resized($src, string $dest, int $maxW, bool $webp): bool
+function image_save_resized($src, string $dest, int $maxW, bool $webp, bool $white = false): bool
 {
     $w = imagesx($src);
     $h = imagesy($src);
@@ -94,7 +96,7 @@ function image_save_resized($src, string $dest, int $maxW, bool $webp): bool
     $nh = (int) round($h * ($nw / $w));
     $dst = imagecreatetruecolor($nw, $nh);
     // White background (for transparent PNG -> JPG) but keep alpha for WebP
-    if ($webp) {
+    if ($webp && !$white) {
         imagealphablending($dst, false);
         imagesavealpha($dst, true);
         imagefill($dst, 0, 0, imagecolorallocatealpha($dst, 255, 255, 255, 127));
