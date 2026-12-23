@@ -111,7 +111,7 @@
     background: var(--yt2060-card-bg);
     border: 1px solid #f0f2f5;
     border-radius: 30px;
-    padding: 20px 20px 26px;
+    padding: 16px 14px 24px;
     box-shadow: 0 6px 24px rgba(20, 30, 50, 0.08);
     transition: transform .3s cubic-bezier(.34, 1.56, .64, 1), box-shadow .3s;
     animation: yt2060-pop .45s cubic-bezier(.34, 1.56, .64, 1) both;
@@ -140,7 +140,7 @@
   }
   .yt2060-card:hover .yt2060-img { transform: scale(1.05); }
 
-  .yt2060-body { padding: 18px 4px 0; text-align: center; }
+  .yt2060-body { padding: 18px 0 0; text-align: center; }
 
   .yt2060-honor {
     margin: 0 0 4px;
@@ -150,17 +150,19 @@
     color: var(--yt2060-muted);
   }
 
-  /* Name stays on one line; the script shrinks the font if a long name doesn't fit */
+  /* Every name uses the same font size. On a computer all names fit on one line;
+     on smaller screens a long name moves onto a second line (cards keep the same height). */
   .yt2060-name {
-    font-size: 1.15rem;
+    font-size: 14px;
     font-weight: 700;
-    line-height: 1.3;
+    line-height: 1.35;
+    min-height: 2.7em;
     margin: 0;
     color: var(--yt2060-primary);
-    white-space: nowrap;
-    overflow: hidden;
   }
-  .yt2060-name.yt2060-wrapname { white-space: normal; }
+  @media (min-width: 992px) {
+    .yt2060-name { white-space: nowrap; min-height: 0; }
+  }
 
   .yt2060-date { margin-top: 10px; }
 
@@ -190,6 +192,7 @@
 
   @media (max-width: 991px) {
     .yt2060-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .yt2060-name { font-size: 13px; }
   }
 
   @media (max-width: 600px) {
@@ -204,7 +207,7 @@
     .yt2060-wrap .yt2060-img { border-radius: 22px; }
     .yt2060-body { padding-top: 12px; }
     .yt2060-honor { font-size: .7rem; letter-spacing: 1px; }
-    .yt2060-name { font-size: 1rem; }
+    .yt2060-name { font-size: 12px; }
     .yt2060-date { font-size: .8rem; gap: 4px; }
   }
 </style>
@@ -420,7 +423,8 @@
       { title: "HAFIDHAH", name: "AROUSH KHAN", image: "" },
       { title: "HAFIDH", name: "IMAAD IMRAN", image: "" },
       { title: "HAFIDHAH", name: "RABIA RASHID", image: "" },
-      { title: "HAFIDHAH", name: "AMINA KHALID", image: "" }
+      { title: "HAFIDHAH", name: "AMINA KHALID", image: "" },
+      { title: "HAFIDHah", name: "Amina Khalid", image: "" }
     ]
   };
 
@@ -497,38 +501,10 @@
              '</div>';
     }).join("");
 
-    fitNames();
-
     grid.querySelectorAll(".yt2060-img").forEach(function (img) {
       img.addEventListener("error", function () { img.src = initialsImage(img.dataset.name); }, { once: true });
     });
   }
-
-  // Keep each name on one line: shrink the font until it fits (down to 10px).
-  // If it still doesn't fit (very long names on small phones), show it at 12px on two lines
-  // so nothing is cut off and it stays readable.
-  function fitNames() {
-    grid.querySelectorAll(".yt2060-name").forEach(function (el) {
-      el.style.fontSize = "";
-      el.classList.remove("yt2060-wrapname");
-      var size = parseFloat(getComputedStyle(el).fontSize);
-      while (el.scrollWidth > el.clientWidth && size > 10) {
-        size -= 0.5;
-        el.style.fontSize = size + "px";
-      }
-      if (el.scrollWidth > el.clientWidth) {
-        el.classList.add("yt2060-wrapname");
-        el.style.fontSize = "12px";
-      }
-    });
-  }
-
-  var resizeTimer;
-  window.addEventListener("resize", function () {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(fitNames, 120);
-  });
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitNames);
 
   function setDisabled(el, off) {
     el.classList.toggle("yt2060-disabled", off);
