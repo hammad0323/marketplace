@@ -299,13 +299,12 @@ h2.fb-heading { font-size: calc(var(--fb-heading-fs, 24px) * 1.15); } h3.fb-head
     .fb-group-compact { display: flex; flex-direction: column; gap: 4px; position: relative;
         border: 1px solid var(--fb-border, #d5d5d5);
         border-radius: var(--fb-radius, 15px); padding: var(--fb-member-pad, 16px); background: #fafbfd; }
-    /* header row: "Ticket Detail 1" on the left, remove (x) on the right - never over a field */
-    .fb-group-compact .fb-compact-remove, .fb-group-compact .fb-compact-head-only {
-        order: -1; display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; align-self: stretch;
-        height: auto; margin: 0 0 4px; padding-bottom: 10px; border-bottom: 1px solid var(--fb-border, #e5e5e5); }
-    .fb-group-compact .fb-compact-title { display: block; font-weight: 700; font-size: 15px; color: var(--fb-heading, #011E5B); }
-    .fb-group-compact .fb-compact-label:first-of-type { margin-top: 6px; }
     .fb-group-compact .fb-compact-label { position: static; width: auto; height: auto; clip: auto; margin: 10px 0 6px; font-size: 14px; }
+    /* no heading: the remove (x) sits top-right, on the line of the first label; top and bottom padding are equal */
+    .fb-group-compact .fb-compact-title, .fb-group-compact .fb-compact-head-only { display: none; }
+    .fb-group-compact .fb-compact-remove { position: absolute; top: calc(var(--fb-member-pad, 16px) - 5px); right: var(--fb-member-pad, 16px); height: auto; margin: 0; padding: 0; border: 0; }
+    .fb-group-compact > .fb-col:first-child .fb-compact-label { margin-top: 0; margin-bottom: 10px; padding-right: 40px; }
+    .fb-group-compact .fb-btn-remove-x { width: 28px; height: 28px; font-size: 17px; }
     .fb-group-compact .fb-hidden { display: none !important; }
     .fb-group-compact > .fb-col { width: 100%; }
 }
