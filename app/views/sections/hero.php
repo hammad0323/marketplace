@@ -21,7 +21,7 @@ $posMap = ['top' => 'flex-start', 'middle' => 'center', 'bottom' => 'flex-end'];
     <?php $tc = valid_hex($sl['text_color']) ? $sl['text_color'] : '#FFFFFF'; $lum = (0.299 * hexdec(substr($tc, 1, 2)) + 0.587 * hexdec(substr($tc, 3, 2)) + 0.114 * hexdec(substr($tc, 5, 2))); ?>
     <div class="hero__slide<?= $i === 0 ? ' is-active' : '' ?> align-<?= e($sl['text_align']) ?>" data-light="<?= $lum < 110 ? '1' : '0' ?>" style="<?= e($style) ?>" role="group" aria-roledescription="slide" aria-label="<?= $i + 1 ?> of <?= count($slides) ?>">
       <picture class="hero__media" data-parallax="0.25">
-        <?php if ($sl['image_mobile']): ?><source media="(max-width: 767px)" srcset="<?= e(media_url($sl['image_mobile'])) ?>"><?php endif; ?>
+        <?php if ($sl['image_mobile']): ?><source media="(max-width: 991px)" srcset="<?= e(media_url($sl['image_mobile'])) ?>"><?php endif; ?>
         <img src="<?= e(media_url($sl['image_desktop'])) ?>" alt="<?= e($sl['image_alt'] ?: $sl['title']) ?>" <?= $i === 0 ? 'fetchpriority="high"' : 'loading="lazy"' ?> width="2400" height="1200">
       </picture>
       <div class="hero__overlay"></div>

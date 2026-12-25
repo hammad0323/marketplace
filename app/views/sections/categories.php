@@ -25,7 +25,10 @@ foreach (db_all("SELECT COALESCE(subcategory_id, category_id) cid, category_id p
       <?php foreach ($cats as $i => $c): ?>
         <a class="cat-tile" href="<?= e(category_url($c)) ?>"<?= reveal_attr($s, ($i % 3) * 120) ?>>
           <?php $wide = $s['layout'] === 'mosaic' && count($cats) === 6 && $i === 5 && $c['banner_image']; ?>
-          <div class="cat-tile__img"><img src="<?= e(media_url($wide ? $c['banner_image'] : $c['image'])) ?>" alt="<?= e($c['image_alt'] ?: $c['name']) ?>" loading="lazy" width="900" height="1100"></div>
+          <picture class="cat-tile__img">
+            <?php if ($wide && $c['image']): ?><source media="(max-width: 991px)" srcset="<?= e(media_url($c['image'])) ?>"><?php endif; ?>
+            <img src="<?= e(media_url($wide ? $c['banner_image'] : $c['image'])) ?>" alt="<?= e($c['image_alt'] ?: $c['name']) ?>" loading="lazy" width="900" height="1100">
+          </picture>
           <div class="cat-tile__body">
             <h3><?= e($c['name']) ?></h3>
             <?php if ($c['short_description']): ?><p><?= e($c['short_description']) ?></p><?php endif; ?>

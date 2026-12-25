@@ -65,7 +65,7 @@ admin_header($id ? 'Edit slide' : 'Add slide', 'slides');
   </div></div>
   <div class="card"><div class="card-header">Images</div><div class="card-body">
     <?= f_image('image_desktop', 'Desktop image (2400×1200 recommended)', $s['image_desktop'] ?? null) ?>
-    <?= f_image('image_mobile', 'Mobile image (900×1400 recommended, optional)', $s['image_mobile'] ?? null) ?>
+    <?= f_image('image_mobile', 'Mobile image (1080×864 recommended, product centred — shown under the logo with the text below it; optional)', $s['image_mobile'] ?? null) ?>
     <?= f_text('image_alt', 'Image alt text', $s['image_alt'] ?? '') ?>
     <div class="row"><div class="col-md-6"><?= f_select('bg_position', 'Image focal position', ['center center' => 'Center', 'left center' => 'Left', 'right center' => 'Right', 'center top' => 'Top', 'center bottom' => 'Bottom', '70% center' => 'Right of centre', '30% center' => 'Left of centre'], $s['bg_position']) ?></div>
       <div class="col-md-6"><?= f_select('bg_size', 'Image sizing', ['cover' => 'Cover (fill)', 'contain' => 'Contain (fit)', 'auto' => 'Original size'], $s['bg_size']) ?></div></div>
