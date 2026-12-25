@@ -10,9 +10,14 @@ function write_sitemap(): int {
         if ($s['bg_image']) $images[] = ['loc' => preg_match('~^https?://~', $s['bg_image']) ? $s['bg_image'] : site_url($s['bg_image']), 'title' => $s['heading']];
     }
     $urls[] = ['loc' => site_url(''), 'changefreq' => $home['changefreq'] ?? 'weekly', 'priority' => $home['priority'] ?? '1.0', 'images' => $images];
-    // other pages that are switched on in SEO > Pages (when you add more pages later)
+    // other pages that are switched on in Admin > Pages
     foreach (db()->query("SELECT * FROM pages_seo WHERE page <> 'home' AND in_sitemap = 1") as $p) {
         $urls[] = ['loc' => site_url($p['page'] . '.php'), 'changefreq' => $p['changefreq'], 'priority' => $p['priority'], 'images' => []];
+    }
+    // one page per service
+    foreach (db()->query('SELECT slug, title, image FROM services WHERE is_active = 1 ORDER BY sort_order, id') as $sv) {
+        $img = $sv['image'] ? [['loc' => preg_match('~^https?://~', $sv['image']) ? $sv['image'] : site_url($sv['image']), 'title' => $sv['title']]] : [];
+        $urls[] = ['loc' => site_url('service.php?s=' . rawurlencode($sv['slug'])), 'changefreq' => 'monthly', 'priority' => '0.7', 'images' => $img];
     }
     // extra URLs typed in Sitemap page (one per line)
     foreach (preg_split('/\R/', setting('sitemap_extra', '')) as $line) {

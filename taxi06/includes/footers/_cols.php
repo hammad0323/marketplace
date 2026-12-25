@@ -1,4 +1,4 @@
-<?php /* shared footer columns used by the 4 footers */ ?>
+<?php /* footer columns */ ?>
 <?php function footer_links_col(string $title): void { ?>
     <div class="f-col">
         <h4><?= e($title) ?></h4>
@@ -8,7 +8,7 @@
 <?php function footer_services_col(string $title): void { ?>
     <div class="f-col">
         <h4><?= e($title) ?></h4>
-        <ul class="f-links"><?php foreach (array_slice(services_list(), 0, 6) as $s) echo '<li>' . nav_a(['label' => $s['title'], 'link' => '#']) . '</li>'; ?></ul>
+        <ul class="f-links"><?php foreach (array_slice(services_list(), 0, 6) as $s) echo '<li>' . nav_a(['label' => $s['title'], 'link' => 'service.php?s=' . rawurlencode($s['slug'])]) . '</li>'; ?></ul>
     </div>
 <?php } ?>
 <?php function footer_contact_col(string $title): void { ?>

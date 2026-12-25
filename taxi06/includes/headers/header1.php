@@ -11,12 +11,12 @@
 </div>
 <header class="site-header" data-sticky>
     <div class="container header-inner">
-        <a href="#" class="brand" data-top aria-label="<?= e(setting('site_name')) ?>">
+        <a href="<?= current_page() === '' ? '#' : e(base_path()) ?>" class="brand"<?= current_page() === '' ? ' data-top' : '' ?> aria-label="<?= e(setting('site_name')) ?>">
             <img src="<?= e(media(setting('logo'))) ?>" alt="<?= e(setting('site_name')) ?> logo">
             <span class="brand-text"><strong>TAXI <em>06</em></strong><small><?= e(setting('owner_name')) ?></small></span>
         </a>
         <nav class="main-nav" data-nav>
-            <?php foreach (menu_items() as $i => $m) echo nav_a($m, $i === 0 ? 'active' : ''); ?>
+            <?php foreach (menu_items() as $m) echo nav_a($m, 'auto'); ?>
         </nav>
         <a href="<?= e(tel_link()) ?>" class="header-cta"><i class="bi bi-telephone-fill"></i><span><small>Appel ou texto 24/7</small><?= e(setting('phone')) ?></span></a>
         <button class="nav-toggle" data-nav-toggle aria-label="Menu"><span></span><span></span><span></span></button>

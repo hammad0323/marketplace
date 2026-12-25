@@ -16,7 +16,7 @@ require __DIR__ . '/inc/top.php'; ?>
 <div class="row g-4">
 <div class="col-xl-5">
   <form method="post" class="card"><?= csrf_field() ?><div class="card-header"><i class="bi bi-diagram-3"></i> Generate sitemap.xml</div><div class="card-body">
-    <p class="small text-muted">The home page (with the carousel images) is always included. The preview links index1-4.php are left out because they repeat the home page.</p>
+    <p class="small text-muted">The home page (with the carousel images), the pages switched on in <a href="pages.php">Pages</a> and every visible service page are included.</p>
     <label class="form-label fw-semibold">Extra URLs (one per line, for pages added later)</label>
     <textarea name="sitemap_extra" rows="5" class="form-control font-monospace small" placeholder="services.php&#10;contact.php"><?= e(setting('sitemap_extra')) ?></textarea>
     <p class="small mt-3 mb-0">Last generated: <b><?= e(setting('sitemap_generated', 'never')) ?></b></p>

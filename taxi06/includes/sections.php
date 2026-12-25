@@ -1,9 +1,7 @@
 <?php
 /* =========================================================
-   Home page section renderers.
-   Every design calls the same functions with its own
-   variant, so content edited in the Home Page Editor shows
-   up in all 4 designs.
+   Section renderers used by the home page and the inner
+   pages (À propos, Services, Zone desservie, Contact).
    ========================================================= */
 
 function sec_head(array $s, string $align = 'center'): void { ?>
@@ -69,89 +67,6 @@ function sec_hero(string $variant = 'fade'): void {
         </div>
         <?php endif; ?>
     </section>
-<?php }
-
-/* ---------- PRO BANNER (designs 5-8) ----------
-   One markup, 4 very different layouts set in design5-8.css:
-   split (5), panel (6), duo (7), tabs (8)                    */
-function sec_hero_pro(string $variant): void {
-    $slides = slides();
-    if (!$slides) return;
-    $n = count($slides); ?>
-    <section class="hpro hpro--<?= e($variant) ?>" id="accueil" aria-label="Carrousel">
-        <div class="carousel" data-carousel data-interval="6500">
-            <?php foreach ($slides as $i => $sl): $bg = $sl['bg_image'] ? media($sl['bg_image']) : ''; ?>
-            <div class="slide<?= $i === 0 ? ' is-active' : '' ?> align-<?= e($sl['text_align']) ?><?= $bg ? '' : ' no-bg' ?>">
-                <div class="slide-media">
-                    <div class="slide-bg"<?= $bg ? ' style="background-image:url(\'' . e($bg) . '\')"' : '' ?>></div>
-                    <div class="slide-overlay" style="opacity:<?= max(0, min(95, (int)$sl['overlay'])) / 100 ?>"></div>
-                </div>
-                <div class="container slide-inner">
-                    <div class="slide-content">
-                        <span class="slide-num"><?= str_pad((string)($i + 1), 2, '0', STR_PAD_LEFT) ?><small>/<?= str_pad((string)$n, 2, '0', STR_PAD_LEFT) ?></small></span>
-                        <?php if ($sl['tagline']): ?><span class="slide-tag"><?= e($sl['tagline']) ?></span><?php endif; ?>
-                        <?php if ($i === 0): ?><h1 class="slide-title"><?= e($sl['heading']) ?></h1>
-                        <?php else: ?><h2 class="slide-title"><?= e($sl['heading']) ?></h2><?php endif; ?>
-                        <?php if ($sl['subheading']): ?><p class="slide-sub"><?= e($sl['subheading']) ?></p><?php endif; ?>
-                        <div class="slide-btns">
-                            <?php if ($sl['btn1_text']): ?><a <?= btn_attrs($sl['btn1_link']) ?> class="btn btn-primary"><?= e($sl['btn1_text']) ?> <i class="bi bi-arrow-right"></i></a><?php endif; ?>
-                            <?php if ($sl['btn2_text']): ?><a <?= btn_attrs($sl['btn2_link']) ?> class="btn btn-ghost"><?= e($sl['btn2_text']) ?></a><?php endif; ?>
-                        </div>
-                        <ul class="trust-row">
-                            <li><i class="bi bi-clock-history"></i> <?= e(setting('hours')) ?></li>
-                            <li><i class="bi bi-geo-alt"></i> Val-d'Or &amp; région</li>
-                            <li><i class="bi bi-shield-check"></i> Chauffeur local</li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-            <?php endforeach; ?>
-            <?php if ($n > 1): ?>
-            <div class="hpro-tabs">
-                <div class="container hpro-tabs-in">
-                    <?php foreach ($slides as $i => $sl): ?>
-                    <button type="button" class="hpro-tab<?= $i === 0 ? ' is-active' : '' ?>" data-slide-to="<?= $i ?>">
-                        <span class="tab-thumb"<?= $sl['bg_image'] ? ' style="background-image:url(\'' . e(media($sl['bg_image'])) . '\')"' : '' ?>></span>
-                        <span class="tab-txt"><b><?= str_pad((string)($i + 1), 2, '0', STR_PAD_LEFT) ?></b><span><?= e($sl['heading']) ?></span></span>
-                        <i class="tab-bar"><span></span></i>
-                    </button>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-            <button class="car-arrow car-prev" data-prev aria-label="Précédent"><i class="bi bi-arrow-left"></i></button>
-            <button class="car-arrow car-next" data-next aria-label="Suivant"><i class="bi bi-arrow-right"></i></button>
-            <?php endif; ?>
-            <a href="<?= e(tel_link()) ?>" class="hpro-call"><i class="bi bi-telephone-fill"></i><span><small>Appel ou texto 24/7</small><?= e(setting('phone')) ?></span></a>
-        </div>
-    </section>
-    <div id="main-start"></div>
-<?php }
-
-/* ---------- INFO BAR (features) ---------- */
-function sec_features(string $v = 'a'): void {
-    $s = section('features'); if (!$s || !$s['items_arr']) return; ?>
-    <section class="sec-features sec-features--<?= e($v) ?>" aria-label="Infos rapides">
-        <div class="container">
-            <div class="feat-grid">
-                <?php foreach ($s['items_arr'] as $i => $it):
-                    $isPhone = stripos($it['icon'], 'telephone') !== false; ?>
-                <<?= $isPhone ? 'a href="' . e(tel_link()) . '"' : 'div' ?> class="feat reveal" style="--d:<?= $i * 80 ?>ms">
-                    <span class="feat-icon"><i class="bi <?= e($it['icon']) ?>"></i></span>
-                    <span class="feat-txt"><strong><?= e($it['title']) ?></strong><small><?= e($it['text']) ?></small></span>
-                </<?= $isPhone ? 'a' : 'div' ?>>
-                <?php endforeach; ?>
-            </div>
-        </div>
-    </section>
-<?php }
-
-/* ---------- CITY TICKER (uses the Service area list) ---------- */
-function sec_ticker(string $v = 'a'): void {
-    $s = section('area'); if (!$s || !$s['items_arr']) return;
-    $items = '';
-    foreach ($s['items_arr'] as $it) $items .= '<span><i class="bi bi-geo-alt-fill"></i>' . e($it['title']) . '</span>';
-    $items .= '<span><i class="bi bi-telephone-fill"></i>' . e(setting('phone')) . '</span>'; ?>
-    <div class="ticker ticker--<?= e($v) ?>" aria-hidden="true"><div class="ticker-track"><?= $items . $items ?></div></div>
 <?php }
 
 /* ---------- QUICK BOOKING (form -> pre-filled text message) ---------- */
@@ -224,9 +139,9 @@ function sec_faq(string $v = 'a'): void {
 <?php }
 
 /* ---------- 2. ABOUT ---------- */
-function sec_about(string $v = 'a'): void {
-    $s = section('about'); if (!$s) return; ?>
-    <section class="sec sec-about sec-about--<?= e($v) ?>" id="a-propos">
+function sec_about(string $v = 'a', string $key = 'about'): void {
+    $s = section($key); if (!$s) return; ?>
+    <section class="sec sec-about sec-about--<?= e($v) ?>" id="<?= $key === 'about' ? 'a-propos' : 'histoire' ?>">
         <div class="container about-grid">
             <div class="about-media reveal">
                 <div class="media-box"><?= img_tag($s['image'] ?: 'assets/img/business-card.jpg', $s['title']) ?></div>
@@ -264,8 +179,9 @@ function sec_services(string $v = 'cards'): void {
                     <div class="svc-body">
                         <span class="svc-num"><?= str_pad((string)($i + 1), 2, '0', STR_PAD_LEFT) ?></span>
                         <div class="svc-icon"><i class="bi <?= e($sv['icon']) ?>"></i></div>
-                        <h3><?= e($sv['title']) ?></h3>
+                        <h3><a href="<?= e(service_url($sv)) ?>" class="svc-link"><?= e($sv['title']) ?></a></h3>
                         <p><?= e($sv['short_desc']) ?></p>
+                        <span class="svc-more">En savoir plus <i class="bi bi-arrow-right"></i></span>
                     </div>
                 </article>
                 <?php endforeach; ?>
@@ -276,9 +192,9 @@ function sec_services(string $v = 'cards'): void {
 <?php }
 
 /* ---------- 4. WHY CHOOSE US ---------- */
-function sec_why(string $v = 'a'): void {
-    $s = section('why'); if (!$s) return; ?>
-    <section class="sec sec-why sec-why--<?= e($v) ?>" id="pourquoi">
+function sec_why(string $v = 'a', string $key = 'why'): void {
+    $s = section($key); if (!$s) return; ?>
+    <section class="sec sec-why sec-why--<?= e($v) ?>" id="<?= $key === 'why' ? 'pourquoi' : 'valeurs' ?>">
         <?php if ($v === 'split' && $s['image']): ?><div class="why-bg media-box"><?= img_tag($s['image'], $s['title']) ?></div><?php endif; ?>
         <div class="container">
             <?php sec_head($s, $v === 'split' ? 'left' : 'center'); ?>
@@ -335,7 +251,7 @@ function sec_steps(string $v = 'a'): void {
 <?php }
 
 /* ---------- 7. SERVICE AREA ---------- */
-function sec_area(string $v = 'a'): void {
+function sec_area(string $v = 'a', bool $button = true): void {
     $s = section('area'); if (!$s) return; ?>
     <section class="sec sec-area sec-area--<?= e($v) ?>" id="zone">
         <div class="container area-grid">
@@ -346,7 +262,7 @@ function sec_area(string $v = 'a'): void {
                 <ul class="city-list">
                     <?php foreach ($s['items_arr'] as $it): ?><li><i class="bi <?= e($it['icon'] ?: 'bi-geo-alt-fill') ?>"></i><?= e($it['title']) ?></li><?php endforeach; ?>
                 </ul>
-                <?php if ($s['btn_text']): ?><a <?= btn_attrs($s['btn_link']) ?> class="btn btn-primary"><?= e($s['btn_text']) ?></a><?php endif; ?>
+                <?php if ($button && $s['btn_text']): ?><a <?= btn_attrs($s['btn_link']) ?> class="btn btn-primary"><?= e($s['btn_text']) ?></a><?php endif; ?>
             </div>
             <div class="area-map reveal">
                 <?php $map = setting('map_embed'); if ($map): ?>
@@ -395,6 +311,195 @@ function sec_cta(string $v = 'a'): void {
             <div class="cta-btns">
                 <?php if ($s['btn_text']): ?><a <?= btn_attrs($s['btn_link']) ?> class="btn btn-primary btn-lg"><i class="bi bi-telephone-fill"></i> <?= e($s['btn_text']) ?></a><?php endif; ?>
                 <a href="<?= e(sms_link()) ?>" class="btn btn-ghost btn-lg"><i class="bi bi-chat-dots-fill"></i> Envoyer un texto</a>
+            </div>
+        </div>
+    </section>
+<?php }
+
+/* =========================================================
+   INNER PAGES
+   ========================================================= */
+
+/** Simple centred heading from any block (eyebrow + title + text) */
+function sec_intro(string $key, string $class = ''): void {
+    $s = section($key); if (!$s) return; ?>
+    <section class="sec sec-intro <?= e($class) ?>">
+        <div class="container"><?php sec_head($s); ?></div>
+    </section>
+<?php }
+
+/** Services page: every service with its full text */
+function sec_services_full(): void {
+    $s = section('p_services_intro');
+    $list = services_list(); ?>
+    <section class="sec sec-svc-full" id="services">
+        <div class="container">
+            <?php if ($s) sec_head($s); ?>
+            <div class="svc-big-grid">
+                <?php foreach ($list as $i => $sv):
+                    $paras = preg_split('/\R\s*\R/', trim((string)$sv['description'])); ?>
+                <article class="svc-big reveal" id="<?= e($sv['slug']) ?>" style="--d:<?= ($i % 2) * 90 ?>ms">
+                    <div class="svc-big-top">
+                        <span class="svc-big-icon"><i class="bi <?= e($sv['icon']) ?>"></i></span>
+                        <span class="svc-big-num"><?= str_pad((string)($i + 1), 2, '0', STR_PAD_LEFT) ?></span>
+                    </div>
+                    <h3><a href="<?= e(service_url($sv)) ?>"><?= e($sv['title']) ?></a></h3>
+                    <p class="svc-big-short"><?= e($sv['short_desc']) ?></p>
+                    <?php if ($paras[0] !== ''): ?><p class="svc-big-desc"><?= e($paras[0]) ?></p><?php endif; ?>
+                    <div class="svc-big-actions">
+                        <a href="<?= e(service_url($sv)) ?>" class="btn btn-primary btn-sm">Voir le service <i class="bi bi-arrow-right"></i></a>
+                        <a href="<?= e(tel_link()) ?>" class="btn btn-outline btn-sm"><i class="bi bi-telephone"></i> Réserver</a>
+                    </div>
+                </article>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    </section>
+<?php }
+
+/** One service's own page */
+function sec_service_detail(array $sv): void {
+    $steps = section('steps');
+    $others = array_filter(services_list(), fn($o) => $o['id'] !== $sv['id']); ?>
+    <section class="sec sec-svc-detail">
+        <div class="container svc-detail-grid">
+            <div class="svc-detail-main reveal">
+                <span class="svc-big-icon"><i class="bi <?= e($sv['icon']) ?>"></i></span>
+                <span class="eyebrow">Service Taxi 06</span>
+                <h2 class="sec-title"><?= e($sv['title']) ?></h2>
+                <p class="svc-detail-lead"><?= e($sv['short_desc']) ?></p>
+                <div class="svc-detail-text"><?= nl2p((string)$sv['description']) ?></div>
+                <?php if ($sv['image']): ?><div class="media-box svc-detail-img"><?= img_tag($sv['image'], $sv['title']) ?></div><?php endif; ?>
+                <?php if ($steps && $steps['items_arr']): ?>
+                <h3 class="svc-detail-h3">Comment réserver</h3>
+                <ol class="mini-steps">
+                    <?php foreach ($steps['items_arr'] as $i => $it): ?>
+                    <li><span class="mini-n"><?= $i + 1 ?></span><div><b><?= e($it['title']) ?></b><span><?= e($it['text']) ?></span></div></li>
+                    <?php endforeach; ?>
+                </ol>
+                <?php endif; ?>
+            </div>
+            <aside class="svc-aside">
+                <div class="aside-card aside-book reveal">
+                    <h3>Réservez ce service</h3>
+                    <p>Appelez ou textez-nous, 24 h sur 24, 7 jours sur 7.</p>
+                    <a href="<?= e(tel_link()) ?>" class="btn btn-primary w-full"><i class="bi bi-telephone-fill"></i> <?= e(setting('phone')) ?></a>
+                    <a href="<?= e(sms_link()) ?>" class="btn btn-outline w-full"><i class="bi bi-chat-dots"></i> Envoyer un texto</a>
+                    <a href="<?= e(base_path() . 'contact.php#reservation') ?>" class="aside-link">Réserver en ligne <i class="bi bi-arrow-right"></i></a>
+                    <ul class="aside-info">
+                        <li><i class="bi bi-clock"></i><?= e(setting('hours')) ?></li>
+                        <li><i class="bi bi-geo-alt"></i><?= e(setting('region')) ?></li>
+                    </ul>
+                </div>
+                <?php if ($others): ?>
+                <div class="aside-card reveal">
+                    <h3>Autres services</h3>
+                    <ul class="aside-services">
+                        <?php foreach ($others as $o): ?><li><a href="<?= e(service_url($o)) ?>"><i class="bi <?= e($o['icon']) ?>"></i><span><?= e($o['title']) ?></span><i class="bi bi-chevron-right"></i></a></li><?php endforeach; ?>
+                    </ul>
+                </div>
+                <?php endif; ?>
+            </aside>
+        </div>
+    </section>
+<?php }
+
+/** Zone desservie page: cards for the intercity trips */
+function sec_trips(): void {
+    $s = section('p_area_trips'); if (!$s) return; ?>
+    <section class="sec sec-trips" id="interurbain">
+        <div class="container">
+            <?php sec_head($s); ?>
+            <div class="trip-grid">
+                <?php foreach ($s['items_arr'] as $i => $it): ?>
+                <div class="trip reveal" style="--d:<?= ($i % 3) * 80 ?>ms">
+                    <div class="trip-top"><span class="trip-from">Val-d'Or</span><i class="bi bi-arrow-right"></i><span class="trip-to"><?= e($it['title']) ?></span></div>
+                    <i class="bi <?= e($it['icon'] ?: 'bi-geo-alt-fill') ?> trip-icon"></i>
+                    <h3><?= e($it['title']) ?></h3>
+                    <?php if ($it['text']): ?><p><?= e($it['text']) ?></p><?php endif; ?>
+                </div>
+                <?php endforeach; ?>
+            </div>
+            <?php if ($s['btn_text']): ?><div class="sec-foot reveal"><a <?= btn_attrs($s['btn_link']) ?> class="btn btn-primary"><?= e($s['btn_text']) ?></a><a href="<?= e(sms_link()) ?>" class="btn btn-outline"><i class="bi bi-chat-dots"></i> Texto</a></div><?php endif; ?>
+        </div>
+    </section>
+<?php }
+
+/** Contact page: ways to reach us */
+function sec_contact_cards(): void {
+    $s = section('p_contact_info');
+    $cards = [
+        ['bi-telephone-fill', 'Par téléphone', setting('phone'), tel_link(), '24 h sur 24, 7 jours sur 7'],
+        ['bi-chat-dots-fill', 'Par texto', setting('phone'), sms_link(), 'Réponse rapide'],
+        ['bi-envelope-fill', 'Par courriel', setting('email'), 'mailto:' . setting('email'), 'Pour les réservations à l\'avance'],
+    ];
+    if (setting('facebook_url')) $cards[] = ['bi-facebook', 'Sur Facebook', 'Taxi 06', setting('facebook_url'), 'Suivez-nous et écrivez-nous']; ?>
+    <section class="sec sec-contact-cards">
+        <div class="container">
+            <?php if ($s) sec_head($s); ?>
+            <div class="cc-grid cc-<?= count($cards) ?>">
+                <?php foreach ($cards as $i => [$icon, $label, $value, $href, $note]): ?>
+                <a href="<?= e($href) ?>" class="cc reveal" style="--d:<?= $i * 80 ?>ms"<?= strpos($href, 'http') === 0 ? ' target="_blank" rel="noopener"' : '' ?>>
+                    <span class="cc-icon"><i class="bi <?= e($icon) ?>"></i></span>
+                    <small><?= e($label) ?></small>
+                    <strong><?= e($value) ?></strong>
+                    <span class="cc-note"><?= e($note) ?></span>
+                </a>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    </section>
+<?php }
+
+/** Contact page: message form (saved in Admin > Messages and sent by e-mail) */
+function sec_contact_form(array $state): void {
+    $s = section('p_contact_form');
+    $v = $state['values'] ?? [];
+    $err = $state['errors'] ?? [];
+    $subjects = ['Réservation à l\'avance', 'Demande de prix', 'Trajet interurbain', 'Question', 'Autre']; ?>
+    <section class="sec sec-contact-form" id="formulaire">
+        <div class="container cf-grid">
+            <div class="cf-side reveal">
+                <?php if ($s && $s['subtitle']): ?><span class="eyebrow"><?= e($s['subtitle']) ?></span><?php endif; ?>
+                <h2 class="sec-title"><?= e($s['title'] ?? 'Écrivez-nous') ?></h2>
+                <div class="sec-lead"><?= nl2p($s['body'] ?? '') ?></div>
+                <ul class="cf-hours">
+                    <li><span>Lundi – Vendredi</span><b>24 h</b></li>
+                    <li><span>Samedi</span><b>24 h</b></li>
+                    <li><span>Dimanche</span><b>24 h</b></li>
+                    <li><span>Jours fériés</span><b>Ouvert</b></li>
+                </ul>
+                <div class="cf-map">
+                    <?php $map = setting('map_embed'); if ($map): ?><iframe src="<?= e($map) ?>" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Carte Val-d'Or"></iframe><?php endif; ?>
+                </div>
+            </div>
+            <div class="cf-box reveal">
+                <?php if (!empty($state['sent'])): ?>
+                <div class="cf-success" role="status">
+                    <i class="bi bi-check-circle-fill"></i>
+                    <h3>Merci, votre message a été envoyé !</h3>
+                    <p>Nous vous répondrons dès que possible. Pour une course immédiate, appelez le <a href="<?= e(tel_link()) ?>"><?= e(setting('phone')) ?></a>.</p>
+                    <a href="<?= e(base_path() . 'contact.php#formulaire') ?>" class="btn btn-outline">Envoyer un autre message</a>
+                </div>
+                <?php else: ?>
+                <form method="post" action="<?= e(base_path() . 'contact.php#formulaire') ?>" class="book-form contact-form" novalidate>
+                    <div class="book-form-head"><i class="bi bi-envelope-paper-fill"></i><div><b>Envoyer un message</b><small>Les champs * sont obligatoires</small></div></div>
+                    <?php if ($err): ?><div class="cf-alert" role="alert"><i class="bi bi-exclamation-triangle-fill"></i> <?= e(implode(' ', $err)) ?></div><?php endif; ?>
+                    <input type="hidden" name="csrf" value="<?= e(front_csrf()) ?>">
+                    <div class="hp" aria-hidden="true"><label>Site web <input name="website" type="text" tabindex="-1" autocomplete="off"></label></div>
+                    <div class="bf-row">
+                        <label class="bf"><span>Nom *</span><input name="name" type="text" maxlength="120" required autocomplete="name" value="<?= e($v['name'] ?? '') ?>"></label>
+                        <label class="bf"><span>Téléphone</span><input name="phone" type="tel" maxlength="40" autocomplete="tel" placeholder="819 ..." value="<?= e($v['phone'] ?? '') ?>"></label>
+                    </div>
+                    <div class="bf-row">
+                        <label class="bf"><span>Courriel</span><input name="email" type="email" maxlength="160" autocomplete="email" value="<?= e($v['email'] ?? '') ?>"></label>
+                        <label class="bf"><span>Sujet</span><select name="subject"><?php foreach ($subjects as $sj): ?><option<?= ($v['subject'] ?? '') === $sj ? ' selected' : '' ?>><?= e($sj) ?></option><?php endforeach; ?></select></label>
+                    </div>
+                    <label class="bf"><span>Message *</span><textarea name="message" rows="5" maxlength="3000" required placeholder="Date, heure, départ, destination, nombre de passagers…"><?= e($v['message'] ?? '') ?></textarea></label>
+                    <p class="bf-note cf-note"><i class="bi bi-info-circle"></i> Indiquez un téléphone ou un courriel pour que nous puissions vous répondre.</p>
+                    <div class="bf-actions"><button type="submit" class="btn btn-primary"><i class="bi bi-send-fill"></i> Envoyer le message</button></div>
+                </form>
+                <?php endif; ?>
             </div>
         </div>
     </section>

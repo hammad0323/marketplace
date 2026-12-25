@@ -22,5 +22,5 @@ TAXI 06 - UPLOAD AND GO (no installer needed)
 
 6. For security, delete install.php and taxi06-database.sql from the server.
 
-The 8 designs: index1.php ... index8.php (1-4 = original designs, 5-8 = new pro designs)
-index.php shows the design chosen in Admin > Designs.
+Pages: index.php (Accueil), a-propos.php, services.php, service.php?s=..., zone-desservie.php, contact.php
+Messages from the contact form: Admin > Messages.

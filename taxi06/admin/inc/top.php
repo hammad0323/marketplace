@@ -1,9 +1,10 @@
 <?php /** @var string $pageTitle */ $cur = basename($_SERVER['SCRIPT_NAME']);
 $nav = [
   ['index.php','bi-speedometer2','Dashboard'],
-  ['designs.php','bi-palette','Designs'],
   ['carousel.php','bi-images','Carousel Builder'],
   ['home.php','bi-layout-text-window','Home Page Editor'],
+  ['pages.php','bi-files','Pages'],
+  ['messages.php','bi-envelope','Messages'],
   ['services.php','bi-taxi-front','Services'],
   ['testimonials.php','bi-chat-quote','Testimonials'],
   ['menu.php','bi-list','Menu & Links'],
@@ -13,7 +14,8 @@ $nav = [
   ['media.php','bi-folder2-open','Media Library'],
   ['account.php','bi-person-lock','Account'],
 ];
-$editMap = ['section.php' => 'home.php', 'slide.php' => 'carousel.php'];
+$editMap = ['section.php' => (strpos($_GET['back'] ?? '', 'page.php') === 0 ? 'pages.php' : 'home.php'), 'slide.php' => 'carousel.php', 'page.php' => 'pages.php'];
+try { $unreadMsgs = (int)db()->query('SELECT COUNT(*) FROM messages WHERE is_read = 0')->fetchColumn(); } catch (Throwable $e) { $unreadMsgs = 0; }
 $navActive = $editMap[$cur] ?? $cur;
 ?><!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
@@ -28,7 +30,7 @@ $navActive = $editMap[$cur] ?? $cur;
     <a href="index.php" class="adm-brand"><img src="../assets/img/logo-transparent.png" alt=""><span>TAXI <b>06</b><small>Admin panel</small></span></a>
     <nav>
       <?php foreach ($nav as [$href, $icon, $label]): ?>
-        <a href="<?= $href ?>" class="<?= $navActive === $href ? 'active' : '' ?>"><i class="bi <?= $icon ?>"></i> <?= $label ?></a>
+        <a href="<?= $href ?>" class="<?= $navActive === $href ? 'active' : '' ?>"><i class="bi <?= $icon ?>"></i> <?= $label ?><?php if ($href === 'messages.php' && $unreadMsgs): ?> <span class="badge rounded-pill text-bg-warning ms-auto"><?= $unreadMsgs ?></span><?php endif; ?></a>
       <?php endforeach; ?>
     </nav>
     <div class="adm-side-foot">
@@ -41,7 +43,6 @@ $navActive = $editMap[$cur] ?? $cur;
       <button class="btn btn-sm btn-outline-dark d-lg-none" onclick="document.getElementById('side').classList.toggle('open')"><i class="bi bi-list"></i></button>
       <h1><?= e($pageTitle ?? '') ?></h1>
       <div class="ms-auto d-flex gap-2">
-        <?php for ($i = 1; $i <= 8; $i++): ?><a href="../index<?= $i ?>.php" target="_blank" class="btn btn-sm btn-outline-secondary d-none d-md-inline-block" title="Preview design <?= $i ?>">D<?= $i ?></a><?php endfor; ?>
         <span class="badge text-bg-dark align-self-center d-none d-sm-inline"><i class="bi bi-person"></i> <?= e($_SESSION['admin_user'] ?? '') ?></span>
       </div>
     </header>

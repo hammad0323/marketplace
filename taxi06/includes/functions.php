@@ -100,6 +100,29 @@ function menu_items(): array {
     return is_array($m) ? $m : [];
 }
 function menu_disabled(): bool { return setting('menu_disabled', '1') === '1'; }
+/** Turn a link typed in the admin into a URL that also works when the
+    site is installed in a sub-folder. "/" or "index.php" = home page. */
+function link_url(string $link): string {
+    $link = trim($link);
+    if ($link === '' || $link === '#') return '#';
+    if ($link === '/' || $link === 'index.php' || $link === './') return base_path();
+    if (preg_match('~^([a-z][a-z0-9+.-]*:|#|//|/)~i', $link)) return $link;   // tel:, https://, #anchor, /absolute
+    return base_path() . ltrim($link, '/');
+}
+/** File name of the page being shown, e.g. "contact.php" ("" for the home page) */
+function current_page(): string {
+    $f = basename($_SERVER['SCRIPT_NAME'] ?? '');
+    return in_array($f, ['index.php', 'index1.php', ''], true) ? '' : $f;
+}
+function is_current_link(string $link): bool {
+    $link = trim($link);
+    if ($link === '' || $link === '#' || preg_match('~^[a-z]+:~i', $link)) return false;
+    $file = basename(parse_url($link, PHP_URL_PATH) ?: '');
+    if (in_array($link, ['/', './', 'index.php'], true)) $file = '';
+    $cur = current_page();
+    if ($cur === 'service.php') $cur = 'services.php';   // a service detail page lights up "Services"
+    return $file === $cur && strpos($link, '#') === false;
+}
 /** Render an <a> for menu/footer links. While links are disabled they do nothing. */
 function nav_a(array $item, string $class = ''): string {
     $label = e($item['label'] ?? '');
@@ -107,17 +130,23 @@ function nav_a(array $item, string $class = ''): string {
     if (menu_disabled() || $link === '' || $link === '#') {
         return '<a href="#" class="' . e($class) . ' is-disabled" aria-disabled="true" data-disabled>' . $label . '</a>';
     }
-    return '<a href="' . e($link) . '" class="' . e($class) . '">' . $label . '</a>';
+    if ($class === 'auto') $class = is_current_link($link) ? 'active' : '';
+    return '<a href="' . e(link_url($link)) . '" class="' . e($class) . '"' . ($class === 'active' ? ' aria-current="page"' : '') . '>' . $label . '</a>';
 }
 /** Buttons from DB (slides / sections) */
 function btn_href(string $link): string {
-    $link = trim($link);
-    if ($link === '' || $link === '#') return '#';
-    return $link;
+    return link_url($link);
 }
 function btn_attrs(string $link): string {
     $l = btn_href($link);
     return $l === '#' ? 'href="#" data-disabled' : 'href="' . e($l) . '"';
+}
+/** Link to one service's own page */
+function service_url(array $sv): string { return base_path() . 'service.php?s=' . rawurlencode($sv['slug']); }
+function service_by_slug(string $slug): ?array {
+    $st = db()->prepare('SELECT * FROM services WHERE slug = ? AND is_active = 1');
+    $st->execute([$slug]);
+    return $st->fetch() ?: null;
 }
 
 /* ---------- Stars ---------- */
@@ -125,20 +154,6 @@ function stars(int $n): string {
     $o = '';
     for ($i = 1; $i <= 5; $i++) $o .= '<i class="bi ' . ($i <= $n ? 'bi-star-fill' : 'bi-star') . '"></i>';
     return $o;
-}
-
-/* ---------- Designs ---------- */
-function designs(): array {
-    return [
-        1 => ['name' => 'Black & Gold',          'desc' => 'Dark luxury look, gold accents, full-screen fade carousel.'],
-        2 => ['name' => 'White, Yellow & Black', 'desc' => 'Bright & friendly, yellow top bar, carousel with quick-call card.'],
-        3 => ['name' => 'White & Black',         'desc' => 'Clean monochrome, centred logo header, boxed carousel.'],
-        4 => ['name' => 'Night Yellow',          'desc' => 'Bold black/yellow, transparent header over a zoom carousel.'],
-        5 => ['name' => 'Prestige Gold',         'desc' => 'Premium black & gold, split banner with diagonal photo and image tabs.'],
-        6 => ['name' => 'Sunshine Pro',          'desc' => 'White, yellow & black, banner with angled yellow text panel.'],
-        7 => ['name' => 'Editorial Mono',        'desc' => 'White & black magazine style, banner with text + rounded photo side by side.'],
-        8 => ['name' => 'Midnight Cab',          'desc' => 'Black & yellow, floating glass header, full-screen banner with progress tabs.'],
-    ];
 }
 
 /* URL of a CSS/JS file with a version number taken from the file's
@@ -151,3 +166,9 @@ function asset_url($path)
     return media($path) . '?v=' . $v;
 }
 
+
+/* ---------- Public forms ---------- */
+function front_csrf(): string {
+    if (empty($_SESSION['front_csrf'])) $_SESSION['front_csrf'] = bin2hex(random_bytes(16));
+    return $_SESSION['front_csrf'];
+}

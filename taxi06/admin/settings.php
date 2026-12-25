@@ -4,12 +4,12 @@ require_login();
 $fields = [
   'Business' => [
     'site_name' => 'Business name', 'owner_name' => 'Owner / driver name', 'tagline' => 'Slogan',
-    'values_line' => 'Values line (e.g. Ponctuel • Sécuritaire • Fiable)', 'topbar_text' => 'Top bar text (design 2)',
+    'values_line' => 'Values line (e.g. Ponctuel • Sécuritaire • Fiable)',
   ],
   'Contact' => [
-    'phone' => 'Phone (displayed)', 'phone_raw' => 'Phone for call/SMS links (+18195506240)', 'email' => 'Email',
+    'phone' => 'Phone (displayed)', 'phone_raw' => 'Phone for call/SMS links (+18195506240)', 'email' => 'Email', 'contact_email' => 'E-mail that receives contact-form messages (empty = Email above)',
     'address' => 'City / address', 'region' => 'Service area line', 'hours' => 'Opening hours',
-    'booking_notice' => 'Booking notice (design 2 call card)',
+
   ],
   'Social & map' => [
     'facebook_url' => 'Facebook page URL', 'instagram_url' => 'Instagram URL',

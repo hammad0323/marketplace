@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/inc/bootstrap.php';
+require_once __DIR__ . '/inc/pages-map.php';
 require_login();
 $id = (int)($_GET['id'] ?? 0);
 $st = db()->prepare('SELECT * FROM sections WHERE id = ?'); $st->execute([$id]);
@@ -10,15 +11,20 @@ if (!$s) redirect('home.php');
 $cfg = [
   'about'        => ['body' => 'Text (blank line = new paragraph)', 'image' => 'Image', 'btn' => true, 'items' => 'Check-list points', 'item_text' => false],
   'services'     => ['body' => 'Intro text', 'btn' => true, 'note' => 'The service cards themselves are managed in <a href="services.php">Services</a>.'],
-  'why'          => ['body' => 'Intro text', 'image' => 'Background image (designs 1 & 4)', 'items' => 'Feature boxes', 'item_text' => true],
+  'why'          => ['body' => 'Intro text', 'image' => 'Background image', 'items' => 'Feature boxes', 'item_text' => true],
   'stats'        => ['items' => 'Counters (Title = number like 24/7 or 10+, Text = label)', 'item_text' => true, 'no_title' => true],
   'steps'        => ['body' => 'Intro text', 'items' => 'Steps', 'item_text' => true],
   'area'         => ['body' => 'Text', 'image' => 'Image (used when no map is set in Settings)', 'btn' => true, 'items' => 'Cities / places served', 'item_text' => false],
   'testimonials' => ['body' => 'Intro text', 'note' => 'The reviews are managed in <a href="testimonials.php">Testimonials</a>.'],
   'cta'          => ['body' => 'Text', 'image' => 'Background image', 'btn' => true],
-  'features'     => ['items' => 'Info boxes (a box with a phone icon becomes a "call" link)', 'item_text' => true, 'no_title' => true],
-  'booking'      => ['body' => 'Text next to the form', 'image' => 'Background image (designs 1 & 4)', 'items' => 'Points next to the form', 'item_text' => true, 'note' => 'The form opens the customer\'s text-message app with the ride details, ready to send to the phone number in Site Settings.'],
+  'booking'      => ['body' => 'Text next to the form', 'image' => 'Background image (very faint)', 'items' => 'Points next to the form', 'item_text' => true, 'note' => 'The form opens the customer\'s text-message app with the ride details, ready to send to the phone number in Site Settings.'],
   'faq'          => ['body' => 'Intro text', 'items' => 'Questions (Title = question, Text = answer)', 'item_text' => true, 'note' => 'The questions are also added as FAQ structured data for Google.'],
+  'p_about_story'    => ['body' => 'Text (blank line = new paragraph)', 'image' => 'Image', 'btn' => true, 'items' => 'Check-list points', 'item_text' => false],
+  'p_about_values'   => ['body' => 'Intro text', 'items' => 'Value cards', 'item_text' => true],
+  'p_services_intro' => ['body' => 'Intro text', 'note' => 'The services themselves (title, icon, full text, SEO) are managed in <a href="services.php">Services</a>. Each service has its own page.'],
+  'p_area_trips'     => ['body' => 'Intro text', 'btn' => true, 'items' => 'Destinations (Title = city, Text = short description)', 'item_text' => true],
+  'p_contact_info'   => ['body' => 'Intro text', 'note' => 'The phone, text, e-mail and Facebook cards use the details in <a href="settings.php">Site Settings</a>.'],
+  'p_contact_form'   => ['body' => 'Text next to the form', 'note' => 'Messages sent with this form appear in <a href="messages.php">Messages</a> and are e-mailed to the address in Site Settings.'],
 ][$s['skey']] ?? ['body' => 'Text', 'image' => 'Image', 'btn' => true, 'items' => 'Items', 'item_text' => true];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -40,11 +46,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ];
         db()->prepare('UPDATE sections SET title=:title, subtitle=:subtitle, body=:body, image=:image, btn_text=:btn_text, btn_link=:btn_link, items=:items, is_active=:is_active WHERE id=:id')->execute($d);
         flash('Section saved.');
-        redirect('section.php?id=' . $id);
+        redirect('section.php?id=' . $id . (isset($_GET['back']) ? '&back=' . urlencode($_GET['back']) : ''));
     } catch (RuntimeException $ex) { flash($ex->getMessage(), 'error'); redirect('section.php?id=' . $id); }
 }
 $items = json_decode($s['items'] ?: '[]', true) ?: [];
 $pageTitle = 'Edit section: ' . $s['label'];
+$back = preg_match('~^page\.php\?p=[a-z-]+$~', $_GET['back'] ?? '') ? $_GET['back'] : (strpos($s['skey'], 'p_') === 0 || in_array($s['skey'], ['booking', 'faq'], true) ? 'pages.php' : 'home.php');
+$usedOn = shared_block_pages($s['skey']);
 
 function item_row(array $it, bool $withText): string {
     ob_start(); ?>
@@ -60,7 +68,8 @@ function item_row(array $it, bool $withText): string {
     <?php return ob_get_clean();
 }
 require __DIR__ . '/inc/top.php'; ?>
-<a href="home.php" class="btn btn-sm btn-light mb-3"><i class="bi bi-arrow-left"></i> Home page sections</a>
+<a href="<?= e($back) ?>" class="btn btn-sm btn-light mb-3"><i class="bi bi-arrow-left"></i> Back</a>
+<?php if (count($usedOn) > 1): ?><div class="alert alert-warning py-2 small"><i class="bi bi-files"></i> This block is shown on several pages: <b><?= e(implode(', ', $usedOn)) ?></b>. Changes apply to all of them.</div><?php endif; ?>
 <form method="post" enctype="multipart/form-data" class="row g-4">
 <?= csrf_field() ?>
 <div class="col-xl-7">
@@ -74,7 +83,7 @@ require __DIR__ . '/inc/top.php'; ?>
     <?php if (!empty($cfg['btn'])): ?>
     <div class="row g-3 mb-3">
       <div class="col-md-6"><label class="form-label fw-semibold">Button text</label><input name="btn_text" value="<?= e($s['btn_text']) ?>" class="form-control"></div>
-      <div class="col-md-6"><label class="form-label fw-semibold">Button link</label><input name="btn_link" value="<?= e($s['btn_link']) ?>" class="form-control" placeholder="# = disabled, tel:, sms:, https://"></div>
+      <div class="col-md-6"><label class="form-label fw-semibold">Button link</label><input name="btn_link" value="<?= e($s['btn_link']) ?>" class="form-control" placeholder="contact.php, services.php, tel:, sms:, https://"></div>
     </div>
     <?php endif; ?>
     <?php if (!empty($cfg['image'])) echo image_field('image', $s['image'], $cfg['image']); ?>
@@ -90,7 +99,7 @@ require __DIR__ . '/inc/top.php'; ?>
     </div></div>
   <?php endif; ?>
   <div class="d-grid mt-3"><button class="btn btn-gold btn-lg"><i class="bi bi-check-lg"></i> Save section</button></div>
-  <a href="../" target="_blank" class="btn btn-outline-dark w-100 mt-2"><i class="bi bi-eye"></i> View home page</a>
+  <a href="../<?= e(($p = array_values(array_filter(site_pages(), fn($pg) => in_array($s['skey'], $pg[3], true)))) ? $p[0][1] : '') ?>" target="_blank" class="btn btn-outline-dark w-100 mt-2"><i class="bi bi-eye"></i> View on the website</a>
 </div>
 </form>
 <datalist id="biList"><?php foreach (bi_icons() as $i) echo '<option value="' . $i . '">'; ?></datalist>

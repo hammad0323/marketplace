@@ -1,22 +1,21 @@
 # Taxi 06 — Website (PHP + MySQL)
 
-Website for **Taxi 06 · Madjid Haddadi**, a taxi service in Val-d'Or and the Abitibi-Témiscamingue region. It has 4 home page designs, a full admin panel, SEO features and a sitemap generator.
+Website for **Taxi 06 · Madjid Haddadi**, a taxi service in Val-d'Or and the Abitibi-Témiscamingue region. It has a home page, À propos, Services (with one page per service), Zone desservie and Contact pages, a full admin panel, SEO features and a sitemap generator.
 
-## The 4 designs (each with its own header + footer)
+## Pages
 
-| Link | Design | Colours |
+The website uses one design (black & gold, like the business card).
+
+| Page | File | What's on it |
 |---|---|---|
-| `index1.php` | Design 1 – Black & Gold | black / gold (like the business card) |
-| `index2.php` | Design 2 – White, Yellow & Black | white / yellow / black |
-| `index3.php` | Design 3 – White & Black | white / black (monochrome) |
-| `index4.php` | Design 4 – Night Yellow | black / bright yellow |
-| `index5.php` | Design 5 – Prestige Gold | black / gold, split banner with photo thumbnails |
-| `index6.php` | Design 6 – Sunshine Pro | white / yellow / black, yellow banner panel |
-| `index7.php` | Design 7 – Editorial Mono | white / black, magazine-style banner |
-| `index8.php` | Design 8 – Midnight Cab | black / yellow, full-screen banner with tabs |
+| Accueil | `index.php` | carousel + 8 home sections |
+| À propos | `a-propos.php` | our story, our values, counters, reviews, call to action |
+| Services | `services.php` | all 6 services with their text, how to book, why choose us, FAQ |
+| One service | `service.php?s=courses-locales` | full text of one service, how to book, "book this service" box, other services |
+| Zone desservie | `zone-desservie.php` | cities served + map, intercity trips, how to book |
+| Contact | `contact.php` | phone / text / e-mail / Facebook cards, contact form, quick booking by text, FAQ |
 
-`index.php` (your main address) shows the design you pick in **Admin → Designs**.
-The preview links index1-8 have `noindex` (unless that design is the active one), and the canonical URL always points to the main address, so Google won't see duplicate pages.
+The old link `index1.php` now redirects to the home page.
 
 Home page sections, in this order (you can reorder them, hide them or edit them in the admin):
 1. Hero carousel (Carousel Builder)
@@ -29,7 +28,11 @@ Home page sections, in this order (you can reorder them, hide them or edit them 
 8. Testimonials
 9. Call to action (call / text)
 
-**Only the home page is online for now.** Menu and footer links are shown but disabled: clicking one shows "Page bientôt disponible". The call (`tel:`) and text (`sms:`) buttons always work. When you add pages, switch this off in **Admin → Menu & Links**.
+All menu and footer links work. You can still switch them off in **Admin → Menu & Links** (clicking a link then shows "Page bientôt disponible").
+
+## Contact form
+
+Messages sent from the Contact page are saved in **Admin → Messages** (with a "new" badge in the menu) and e-mailed to the address in **Admin → Site Settings** (the "contact form" e-mail, or the main e-mail if it is empty). The e-mail only arrives if your hosting allows PHP `mail()`; the message is always saved in the admin. The form has spam protection (hidden field, form token, max 5 messages per hour per visitor).
 
 ## Installation (shared hosting / cPanel)
 
@@ -41,7 +44,7 @@ Home page sections, in this order (you can reorder them, hide them or edit them 
 5. Open your website: it works right away. Log in at `/admin/` with the default login written at the top of `taxi06-database.sql`, then **change the password** in Admin → Account.
 6. Delete `install.php` and `taxi06-database.sql` from the server.
 
-The `.sql` file contains everything: 7 tables, the 3 carousel banners, the 8 home sections, 6 services, 3 sample testimonials, all settings (phone, email, Facebook…), SEO tags and the admin user.
+The `.sql` file contains everything: 8 tables, the 3 carousel banners, the home and page blocks, 5 pages, 6 services, 3 sample testimonials, all settings (phone, email, Facebook…), SEO tags and the admin user.
 
 ### Option B – automatic installer
 
@@ -56,22 +59,23 @@ Requirements: PHP 7.4+ (8.x recommended) with PDO MySQL, and MySQL 5.7+ or Maria
 
 ## Admin panel (`/admin/`)
 
-- **Dashboard** – overview, links to the 4 designs, SEO status.
-- **Designs** – preview each design and choose which one `index.php` shows.
+- **Dashboard** – overview, latest messages, links to every page, SEO status.
+- **Pages** – for À propos, Services, Zone desservie and Contact: the banner (title, text, background image), the Google title and description, sitemap options, and the blocks shown on the page.
+- **Messages** – messages from the contact form: read, call / text / reply by e-mail, delete.
 - **Carousel Builder** – add, edit, reorder and hide banners. Each banner has a heading, sub-heading, small tagline, background image (upload or pick from the library), 2 buttons, text position (left/centre/right) and overlay darkness, with a live preview.
 - **Home Page Editor** – edit every section: titles, text, image, button, and lists of items (icon + title + text) that you can add, remove and reorder. You can also show/hide sections and change their order.
-- **Services** – service cards (title, icon, text, SEO fields).
+- **Services** – the services (title, icon, short text, full text, SEO fields). Each service has its own page.
 - **Testimonials** – customer reviews with stars. ⚠ The reviews installed with the site are **examples**: replace them with real reviews from Google or Facebook.
 - **Menu & Links** – menu items, plus the switch that disables links.
 - **Site Settings** – name, phone, SMS number, email, hours, area, Facebook, Google Maps, logo, favicon, footer text.
 - **SEO** – meta title and description (with character counter and Google preview), keywords, social share image, Search Console verification, Google Analytics 4 and a robots.txt editor.
-- **Sitemap** – generates `sitemap.xml` (including the carousel images) and lets you add extra URLs. The sitemap is also regenerated automatically when banners change.
+- **Sitemap** – generates `sitemap.xml` (home page with the carousel images, every page and every service page) and lets you add extra URLs. The sitemap is also regenerated automatically when banners change.
 - **Media Library** – upload and delete images.
 - **Account** – change your username and password.
 
 ## SEO already included
 
-Clean meta tags, canonical URL, Open Graph + Twitter cards, `TaxiService`/`LocalBusiness` JSON-LD (phone, area, 24/7 hours, Facebook), geo tags, `fr-CA` language, sitemap.xml with images, robots.txt, lazy-loaded images, compressed CSS/JS caching (`.htaccess`), and a mobile-first responsive layout.
+Clean meta tags and canonical URL on every page, breadcrumbs (also as BreadcrumbList data), `Service` data on each service page, FAQ data, Open Graph + Twitter cards, `TaxiService`/`LocalBusiness` JSON-LD (phone, area, 24/7 hours, Facebook), geo tags, `fr-CA` language, sitemap.xml with images, robots.txt, lazy-loaded images, compressed CSS/JS caching (`.htaccess`), and a mobile-first responsive layout.
 
 ## Images
 
@@ -91,7 +95,3 @@ The home page checks the database before it shows anything:
 - **"Tables were not found"**: the SQL was imported into another database. In phpMyAdmin, click your database first, then Import `taxi06-database.sql`.
 - **It goes to install.php**: the database in `config.php` is empty. Import the SQL file, or use the installer.
 - **Quick bypass**: create an empty file named `.installed` inside `uploads/`.
-
-## Designs 5-8 extra sections
-
-Designs 5-8 also show 3 extra home sections: an info bar, a booking form (sends the request by text message) and an FAQ. Designs 1-4 stay exactly as before. Edit them in Admin > Home Page Editor.

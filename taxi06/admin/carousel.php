@@ -7,7 +7,7 @@ $pageTitle = 'Carousel Builder';
 $rows = db()->query('SELECT * FROM slides ORDER BY sort_order, id')->fetchAll();
 require __DIR__ . '/inc/top.php'; ?>
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-  <p class="text-muted mb-0">Banners shown in the hero carousel of all 4 designs. Use the arrows to change the order.</p>
+  <p class="text-muted mb-0">Banners shown in the carousel at the top of the home page. Use the arrows to change the order.</p>
   <a href="slide.php" class="btn btn-gold"><i class="bi bi-plus-lg"></i> New banner</a>
 </div>
 <div class="card"><div class="table-responsive"><table class="table mb-0">
