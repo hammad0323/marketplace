@@ -24,6 +24,10 @@ function page_title(): string
     if (!$t) {
         return setting('browser_title', $site . ' — Premium Crafted Leather');
     }
+    // A title that already names the brand (e.g. "BEGLET | Hand-Painted Leather...") is used as written.
+    if ($site !== '' && mb_stripos($t, $site) !== false) {
+        return $t;
+    }
     $tpl = setting('seo_title_template', '{title} | {site}');
     return str_replace(['{title}', '{site}'], [$t, $site], $tpl);
 }
