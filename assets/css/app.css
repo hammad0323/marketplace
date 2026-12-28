@@ -300,6 +300,12 @@ img { max-width: 100%; height: auto; }
 .cat-grid--mosaic.cat-grid--n5 .cat-tile:nth-child(4) { grid-column: span 3; }
 .cat-grid--mosaic.cat-grid--n5 .cat-tile:nth-child(5) { grid-column: span 4; }
 .cat-grid--mosaic .cat-tile { min-height: 0; }
+.cat-grid--mosaic.cat-grid--n4 { grid-template-columns: repeat(12, 1fr); grid-auto-rows: clamp(240px, 25vw, 360px); }
+.cat-grid--mosaic.cat-grid--n4 .cat-tile:nth-child(1) { grid-column: span 6; grid-row: span 2; }
+.cat-grid--mosaic.cat-grid--n4 .cat-tile:nth-child(2) { grid-column: span 6; }
+.cat-grid--mosaic.cat-grid--n4 .cat-tile:nth-child(3), .cat-grid--mosaic.cat-grid--n4 .cat-tile:nth-child(4) { grid-column: span 3; }
+.cat-grid--n4:not(.cat-grid--mosaic), .cat-grid--n2 { grid-template-columns: repeat(2, 1fr); }
+.cat-grid--n1 { grid-template-columns: 1fr; }
 .cat-tile { position: relative; display: block; overflow: hidden; border-radius: var(--radius); color: #fff; min-height: 300px; background: var(--bg-secondary); }
 .cat-grid--mosaic .cat-tile { min-height: 0; }
 .cat-tile__img { position: absolute; inset: 0; display: block; }
@@ -859,6 +865,7 @@ img { max-width: 100%; height: auto; }
 /* Whole product photo, with the title underneath instead of over the product */
 @media (max-width: 991.98px) {
   .cat-grid, .cat-grid--mosaic.cat-grid--n5, .cat-grid--mosaic.cat-grid--n6 { grid-template-columns: repeat(3, 1fr); grid-auto-rows: auto; gap: 14px; }
+  .cat-grid.cat-grid--n4, .cat-grid.cat-grid--n2 { grid-template-columns: repeat(2, 1fr); }
   .cat-grid.cat-grid .cat-tile:nth-child(n) { grid-column: span 1; grid-row: span 1; height: auto; }
   .cat-tile { display: flex; flex-direction: column; min-height: 0; }
   .cat-tile::after { display: none; }
@@ -869,7 +876,7 @@ img { max-width: 100%; height: auto; }
   .cat-tile__cta { font-size: .6rem; letter-spacing: .14em; gap: 5px; }
 }
 @media (max-width: 767.98px) {
-  .cat-grid, .cat-grid--mosaic.cat-grid--n5, .cat-grid--mosaic.cat-grid--n6 { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .cat-grid, .cat-grid--mosaic.cat-grid--n4, .cat-grid--mosaic.cat-grid--n5, .cat-grid--mosaic.cat-grid--n6 { grid-template-columns: repeat(2, 1fr); gap: 12px; }
   .cat-grid.cat-grid .cat-tile:last-child:nth-child(odd) { grid-column: span 2; }
   .cat-grid .cat-tile:last-child:nth-child(odd) .cat-tile__img { aspect-ratio: 16 / 9; }
 }

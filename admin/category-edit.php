@@ -63,7 +63,7 @@ if (is_post()) {
     }
     $cat = array_merge($cat ?? [], $d);
 }
-$c = $cat ?? ['is_active' => 1, 'sort_order' => 0, 'show_on_home' => 0];
+$c = $cat ?? ['is_active' => 1, 'sort_order' => 0, 'show_on_home' => 1];
 admin_header($id ? 'Edit category' : 'Add category', 'categories');
 ?>
 <?php foreach ($errors as $er): ?><div class="alert alert-danger py-2"><?= e($er) ?></div><?php endforeach; ?>

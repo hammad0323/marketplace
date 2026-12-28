@@ -6,6 +6,11 @@ if (($s['source'] ?? 'flagged') === 'selected' && !empty($s['category_ids'])) {
 } else {
     $cats = db_all('SELECT * FROM categories WHERE is_active = 1 AND show_on_home = 1 ORDER BY sort_order, name');
 }
+// Nothing ticked "show on homepage" (or the selected ones were removed/disabled): show the active
+// main categories rather than hiding the whole section.
+if (!$cats) {
+    $cats = db_all('SELECT * FROM categories WHERE is_active = 1 AND parent_id IS NULL ORDER BY sort_order, name');
+}
 $cats = array_slice($cats, 0, $limit);
 if (!$cats) {
     return;
