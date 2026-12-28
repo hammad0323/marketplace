@@ -557,6 +557,10 @@ function form_settings_defaults()
         'home_url'         => '',          // empty = your website's main address
         'home_button_text' => 'Return to Homepage',
         'pay_button_text'  => 'Proceed to Payment',
+        'show_again_button' => '0',        // "Register More Tickets" / "Submit another response" (reloads the form)
+        'again_button_text' => 'Submit Another Response',
+        'success_icon_style' => 'solid',   // solid | outline
+        'success_icon_color' => '',        // empty = button colour
         'start_at'         => '',
         'end_at'           => '',
         'max_submissions'  => '',

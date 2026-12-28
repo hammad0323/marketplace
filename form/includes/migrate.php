@@ -4,7 +4,7 @@
  * Runs once per version (tracked in settings.db_version) on the first request
  * after new files are uploaded. Every step is safe to run more than once.
  */
-const FB_DB_VERSION = 4;
+const FB_DB_VERSION = 5;
 
 function mig_column_exists($table, $column)
 {
@@ -56,6 +56,10 @@ function run_migrations()
             seed_tab_groups();
             set_setting('db_version', '4');
         }
+        if ($current < 5) {
+            apply_ticket_confirmation();
+            set_setting('db_version', '5');
+        }
     } catch (Throwable $e) {
         log_error('Migration failed: ' . $e->getMessage());
     } finally {
@@ -103,4 +107,17 @@ function migrate_to_2()
 
     require_once APP_ROOT . '/includes/seed.php';
     seed_donation_pledge_forms();
+}
+
+/** v5: Ticket Registration Form confirmation message (guidelines, two buttons). */
+function apply_ticket_confirmation()
+{
+    require_once APP_ROOT . '/includes/ticket-confirmation.php';
+    $form = db_row("SELECT * FROM forms WHERE slug = 'ticket-registration'");
+    if (!$form) {
+        return;
+    }
+    $s = json_decode($form['settings'] ?? '', true) ?: [];
+    $s = array_merge($s, ticket_confirmation_settings());
+    db_exec('UPDATE forms SET settings = ? WHERE id = ?', [json_encode($s, JSON_UNESCAPED_UNICODE), (int) $form['id']]);
 }

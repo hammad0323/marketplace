@@ -29,7 +29,10 @@ if (is_post()) {
     $s['home_url'] = filter_var(post('home_url'), FILTER_VALIDATE_URL) ? post('home_url') : '';
     $s['home_button_text'] = mb_substr(post('home_button_text') ?: 'Return to Homepage', 0, 80);
     $s['pay_button_text'] = mb_substr(post('pay_button_text') ?: 'Proceed to Payment', 0, 80);
-    foreach (['success_icon', 'show_reference', 'show_home_button'] as $k) {
+    $s['again_button_text'] = mb_substr(post('again_button_text') ?: 'Submit Another Response', 0, 80);
+    $s['success_icon_style'] = post('success_icon_style') === 'outline' ? 'outline' : 'solid';
+    $s['success_icon_color'] = preg_match('/^#[0-9a-fA-F]{3,8}$/', post('success_icon_color')) ? post('success_icon_color') : '';
+    foreach (['success_icon', 'show_reference', 'show_home_button', 'show_again_button'] as $k) {
         $s[$k] = post($k) === '1' ? '1' : '0';
     }
     foreach (['notify_admin', 'notify_submitter', 'show_title'] as $k) {
@@ -163,6 +166,11 @@ function color_input($name, $label, $val)
           <div class="col-md-4"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="show_home_button" value="1" id="sHome"<?= $fs['show_home_button'] === '1' ? ' checked' : '' ?>><label class="form-check-label" for="sHome">Show "Return to Homepage" button</label></div></div>
           <div class="col-md-6"><label class="form-label">Homepage address</label><input class="form-control" type="url" name="home_url" value="<?= e($fs['home_url']) ?>" placeholder="<?= e(preg_replace('#^(https?://[^/]+).*$#', '$1/', BASE_URL)) ?>"><div class="form-text">Leave empty to use your website's main address.</div></div>
           <div class="col-md-3"><label class="form-label">Homepage button text</label><input class="form-control" name="home_button_text" value="<?= e($fs['home_button_text']) ?>"></div>
+          <div class="col-md-4"><div class="form-check form-switch mt-md-4"><input class="form-check-input" type="checkbox" name="show_again_button" value="1" id="sAgain"<?= $fs['show_again_button'] === '1' ? ' checked' : '' ?>><label class="form-check-label" for="sAgain">Show "submit again" button (opens a fresh form)</label></div></div>
+          <div class="col-md-4"><label class="form-label">"Submit again" button text</label><input class="form-control" name="again_button_text" value="<?= e($fs['again_button_text']) ?>" placeholder="e.g. Register More Tickets"></div>
+          <div class="col-md-2"><label class="form-label">Check icon style</label><select class="form-select" name="success_icon_style"><option value="solid">Filled circle</option><option value="outline"<?= $fs['success_icon_style'] === 'outline' ? ' selected' : '' ?>>Outline circle</option></select></div>
+          <div class="col-md-2"><label class="form-label">Icon colour</label><input class="form-control" name="success_icon_color" value="<?= e($fs['success_icon_color']) ?>" placeholder="#138a3e"></div>
+          <div class="col-12 form-text mt-0">With both buttons on, they appear side by side: "submit again" + "Return to Homepage".</div>
           <div class="col-md-3"><label class="form-label">Payment button text</label><input class="form-control" name="pay_button_text" value="<?= e($fs['pay_button_text']) ?>"><div class="form-text">For card / PayPal / redirect options.</div></div>
         </div>
       </div>

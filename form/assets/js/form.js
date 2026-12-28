@@ -478,7 +478,12 @@
                     if (window.parent !== window) {
                         try { window.parent.postMessage({ fbFormSubmitted: true, slug: CFG.slug }, '*'); } catch (e) { }
                     }
-                    $ok.html((res.show_icon ? '<div class="fb-success-icon">&#10003;</div>' : '') + (res.html || '<p>Thank you!</p>')).prop('hidden', false);
+                    var icon = '';
+                    if (res.show_icon) {
+                        icon = '<div class="fb-success-icon' + (res.icon_style === 'outline' ? ' fb-icon-outline' : '') + '"' + (res.icon_color ? ' style="--fb-icon:' + esc(res.icon_color) + '"' : '') + '>'
+                            + (res.icon_style === 'outline' ? '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '&#10003;') + '</div>';
+                    }
+                    $ok.html(icon + (res.html || '<p>Thank you!</p>')).prop('hidden', false);
                     if (res.payment_url && res.auto_redirect) {
                         $ok.append('<p class="fb-help">Redirecting you to the secure payment page...</p>');
                         setTimeout(function () {
@@ -551,6 +556,9 @@
         $form.on('change input', '[name="f__' + CFG.payment.field + '"]', function () { setTimeout(updatePayment, 0); });
     }
     $form.on('click', '.fb-btn-add, .fb-btn-remove', function () { setTimeout(updatePayment, 50); });
+
+    // "Register more tickets" / "submit another response": reload a fresh form
+    $(document).on('click', '[data-fb-again]', function (e) { e.preventDefault(); window.location.reload(); });
 
     /* ---------------- boot ---------------- */
     initSelects($form);
