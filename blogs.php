@@ -365,6 +365,10 @@
                     // New blog posts shown first, on page 1 only
                     // 'url' is the file name inside the /blog/ folder, without .php
                     $new_blogs = [
+                        ['url' => 'ramadan-2027-dates-calendar-fasting-times', 'heading' => 'Ramadan 2027 - Expected Dates, Calendar, Fasting Times and Eid al-Fitr'],
+                        ['url' => 'ramadan-prayer-times-2027', 'heading' => 'Ramadan Prayer Times 2027 - Calendar, Suhoor, Iftar, and Daily Salah'],
+                        ['url' => 'zakat-during-ramadan-2027', 'heading' => 'Zakat During Ramadan 2027- Rules, Benefits, Calculation, and Zakat al-Fitr'],
+                        ['url' => 'eid-al-fitr-2027-usa-canada', 'heading' => 'Eid al-Fitr 2027 in USA - Dates, Moon Sighting, and Celebrations'],
                         ['url' => 'taraweeh-dua-in-arabic-and-english', 'heading' => 'Taraweeh Dua in Arabic, English, and Transliteration'],
                         ['url' => 'dua-for-entering-masjid', 'heading' => 'Dua for Entering Masjid- Arabic, English Meaning and Sunnah'],
                         ['url' => 'dua-of-musa-for-speech', 'heading' => 'Dua of Musa (AS) for Speech, Confidence, and Ease'],
