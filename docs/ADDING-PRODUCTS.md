@@ -82,3 +82,13 @@ Product names, categories, prices and which photos belong to which product are d
 ## Banners and homepage images
 - **Hero slides:** go to *Storefront → Hero slides*. Upload a desktop image (2400×1200) and a mobile image (900×1400). Keep products on the right-hand side of the desktop image and in the top 40% of the mobile image, so the text stays readable.
 - **Homepage sections** (gift-set highlight, brand story, newsletter): go to *Storefront → Homepage builder → Edit*. Save as a draft, **Preview** it, then **Publish**.
+
+## Product FAQs
+
+Admin → Products → open a product → **FAQs** tab.
+
+- Type a question and its answer. Click **Add question** for more — there is no limit.
+- **Position** sets the order (lower numbers first).
+- Tick **Delete this question** and save to remove one.
+- Click **Save product**. The questions appear on the product page under "Frequently asked questions" and are sent to Google as FAQ data.
+- **Duplicate** copies a product's FAQs to the new product.

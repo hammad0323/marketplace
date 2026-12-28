@@ -17,7 +17,8 @@ if (is_post()) {
             $min = max(0, (int) ($r['min_days'] ?? 1));
             $max = max($min, (int) ($r['max_days'] ?? $min));
             $rates[$m] = ['name' => mb_substr(trim($r['name'] ?? '') ?: ucfirst($m) . ' delivery', 0, 120), 'rate' => max(0, round((float) ($r['rate'] ?? 0), 2)),
-                'free_over' => is_numeric($r['free_over'] ?? '') ? max(0, round((float) $r['free_over'], 2)) : null, 'min_days' => $min, 'max_days' => $max, 'is_active' => 1];
+                'free_over' => is_numeric($r['free_over'] ?? '') ? max(0, round((float) $r['free_over'], 2)) : null, 'min_days' => $min, 'max_days' => $max, 'is_active' => 1,
+                'currency' => currency_by_code(strtoupper((string) ($r['currency'] ?? ''))) && strtoupper((string) $r['currency']) !== base_currency()['code'] ? strtoupper((string) $r['currency']) : null];
         }
     }
     if (!isset($rates['standard'])) {
@@ -88,7 +89,7 @@ admin_header($id ? 'Edit delivery zone' : 'Add delivery zone', 'shipping');
     <label class="form-label">Whole provinces / regions</label>
     <?php foreach (pk_regions() as $reg): ?><label class="form-check"><input class="form-check-input" type="checkbox" name="regions[]" value="<?= e($reg) ?>" <?= in_array($reg, $regions, true) ? 'checked' : '' ?>> <?= e($reg) ?></label><?php endforeach; ?>
     <hr>
-    <?= f_text('countries', 'Countries outside Pakistan', implode(', ', $countries), ['placeholder' => 'US, CA, AE, GB'], 'Two-letter country codes, comma separated. Use ZZ for "all other countries". Rates are entered in ' . base_currency()['code'] . ' and converted for the visitor. Leave empty for a Pakistan zone.') ?>
+    <?= f_text('countries', 'Countries outside Pakistan', implode(', ', $countries), ['placeholder' => 'US, CA, AE, GB'], 'Two-letter country codes, comma separated. Use ZZ for "all other countries". Leave empty for a Pakistan zone.') ?>
     <hr>
     <?= f_check('is_default', 'Default zone (applies to all unmatched locations)', (int) $z['is_default']) ?>
     <?= f_check('cod_available', 'Cash on delivery available in this zone', (int) $z['cod_available']) ?>
@@ -99,8 +100,15 @@ admin_header($id ? 'Edit delivery zone' : 'Add delivery zone', 'shipping');
     <?php foreach (['standard' => 'Standard delivery', 'express' => 'Express delivery (optional)'] as $m => $title): $r = $rateRows[$m] ?? null; ?>
       <div class="card mb-3"><div class="card-header"><?= e($title) ?></div><div class="card-body"><div class="row">
         <div class="col-12"><label class="form-check form-switch mb-3"><input type="checkbox" class="form-check-input" name="rate_<?= $m ?>[enabled]" value="1" <?= $r || ($m === 'standard' && !$id) ? 'checked' : '' ?>> Offer <?= $m ?> delivery</label></div>
-        <div class="col-md-6"><?= f_text('rate_' . $m . '[name]', 'Label at checkout', $r['name'] ?? ($m === 'standard' ? 'Standard delivery' : 'Express delivery')) ?></div>
-        <div class="col-md-6"><?= f_number('rate_' . $m . '[rate]', 'Charge', $r['rate'] ?? '', ['min' => 0]) ?></div>
+        <div class="col-md-5"><?= f_text('rate_' . $m . '[name]', 'Label at checkout', $r['name'] ?? ($m === 'standard' ? 'Standard delivery' : 'Express delivery')) ?></div>
+        <div class="col-md-3"><?= f_number('rate_' . $m . '[rate]', 'Charge', $r['rate'] ?? '', ['min' => 0], '0 = free delivery') ?></div>
+        <div class="col-md-4"><?php $rc = $r['currency'] ?? base_currency()['code']; ?>
+          <label class="form-label" for="cur_<?= $m ?>">Amounts are in</label>
+          <select class="form-select" id="cur_<?= $m ?>" name="rate_<?= $m ?>[currency]">
+            <?php foreach (currencies(false) as $c): ?><option value="<?= e($c['code']) ?>" <?= $c['code'] === $rc ? 'selected' : '' ?>><?= e($c['code'] . ' — ' . $c['name']) ?></option><?php endforeach; ?>
+          </select>
+          <div class="form-text">Charge and "free over" in this currency. Visitors paying in it see the exact amount; others see it converted.</div>
+        </div>
         <div class="col-md-4"><?= f_number('rate_' . $m . '[free_over]', 'Free over (optional)', $r['free_over'] ?? '', ['min' => 0], $m === 'standard' ? 'Overrides the global threshold.' : 'Express is never free automatically.') ?></div>
         <div class="col-md-4"><?= f_number('rate_' . $m . '[min_days]', 'Min days', $r['min_days'] ?? 2, ['min' => 0, 'step' => 1]) ?></div>
         <div class="col-md-4"><?= f_number('rate_' . $m . '[max_days]', 'Max days', $r['max_days'] ?? 5, ['min' => 0, 'step' => 1]) ?></div>

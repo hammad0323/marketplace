@@ -67,3 +67,12 @@ Check it works with the **Meta Pixel Helper** browser extension or *Test events*
 1. Upload the changed files.
 2. phpMyAdmin → your database → SQL → run `install/upgrade-2026-12-currencies-pixel.sql` once.
 3. Admin → Settings → Currencies: set real exchange rates. Admin → Shipping: check the international rate.
+
+## Delivery charges by country
+
+Admin → Settings → **Delivery zones**. Each zone lists its countries (two-letter codes such as `AE`, `US`, `CA`, `GB`; Pakistan is the default zone).
+
+- **Charge** of `0` means free delivery.
+- **Free over** makes delivery free once the order reaches that amount.
+- **Amounts are in** sets the currency of the charge and "free over" amount. The UAE zone uses **AED** (charge 25, free over 150), so UAE customers see exactly AED 25 and AED 150. Customers who pay in another currency see them converted.
+- The product page and the bag tell visitors the delivery rule for their own country, detected from their IP address.

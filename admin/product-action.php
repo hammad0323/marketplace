@@ -29,6 +29,7 @@ function duplicate_product(int $id): int
         $p['view_count'] = 0;
         $newId = db_insert('products', $p);
         db_exec('INSERT INTO product_prices (product_id, currency, regular_price, sale_price) SELECT ?, currency, regular_price, sale_price FROM product_prices WHERE product_id = ?', [$newId, $id]);
+        db_exec('INSERT INTO product_faqs (product_id, question, answer, sort_order) SELECT ?, question, answer, sort_order FROM product_faqs WHERE product_id = ?', [$newId, $id]);
         db_exec('INSERT INTO product_videos (product_id, file_path, mime_type, poster_path, title, file_size, sort_order) SELECT ?, file_path, mime_type, poster_path, title, file_size, sort_order FROM product_videos WHERE product_id = ?', [$newId, $id]);
         $imgMap = [];
         foreach (db_all('SELECT * FROM product_images WHERE product_id = ?', [$id]) as $img) {

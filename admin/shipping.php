@@ -52,7 +52,7 @@ admin_header('Shipping & delivery', 'shipping');
           <div class="text-nowrap"><a class="btn btn-sm btn-light" href="<?= e(admin_url('shipping-zone', ['id' => $z['id']])) ?>"><i class="bi bi-pencil"></i></a>
             <form method="post" class="d-inline" data-confirm="Delete this zone and its rates?"><?= csrf_field() ?><input type="hidden" name="action" value="delete_zone"><input type="hidden" name="id" value="<?= (int) $z['id'] ?>"><button class="btn btn-sm btn-light text-danger"><i class="bi bi-trash"></i></button></form></div></div>
         <?php foreach ($rates[(int) $z['id']] ?? [] as $r): ?>
-          <div class="small mt-2"><span class="badge text-bg-light"><?= e(ucfirst($r['method'])) ?></span> <?= e($r['name']) ?> — <?= e(money($r['rate'])) ?><?= $r['free_over'] !== null ? ' · free over ' . e(money($r['free_over'])) : '' ?> · <?= (int) $r['min_days'] ?>–<?= (int) $r['max_days'] ?> days<?= $r['is_active'] ? '' : ' (inactive)' ?></div>
+          <div class="small mt-2"><span class="badge text-bg-light"><?= e(ucfirst($r['method'])) ?></span> <?= e($r['name']) ?> — <?= (float) $r['rate'] > 0 ? e(money($r['rate'], $r['currency'] ?: null)) : 'Free' ?><?= $r['free_over'] !== null && (float) $r['rate'] > 0 ? ' · free over ' . e(money($r['free_over'], $r['currency'] ?: null)) : '' ?> · <?= (int) $r['min_days'] ?>–<?= (int) $r['max_days'] ?> days<?= $r['is_active'] ? '' : ' (inactive)' ?></div>
         <?php endforeach; ?>
       </div></div>
     <?php endforeach; ?>

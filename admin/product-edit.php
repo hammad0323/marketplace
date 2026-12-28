@@ -299,6 +299,24 @@ if (is_post()) {
                     db_insert('product_videos', ['product_id' => $pid, 'file_path' => $vpath, 'mime_type' => $vmime, 'poster_path' => $poster,
                         'title' => null, 'file_size' => (int) $file['size'], 'sort_order' => ++$vsort]);
                 }
+                // --- FAQs: replace with the rows submitted (blank rows are skipped)
+                $faqRows = [];
+                foreach (input_array('faq') as $f) {
+                    $q = mb_substr(trim((string) ($f['q'] ?? '')), 0, 255);
+                    $a = mb_substr(trim((string) ($f['a'] ?? '')), 0, 5000);
+                    if (!empty($f['delete']) || ($q === '' && $a === '')) {
+                        continue;
+                    }
+                    if ($q === '' || $a === '') {
+                        throw new RuntimeException('Each FAQ needs both a question and an answer.');
+                    }
+                    $faqRows[] = ['question' => $q, 'answer' => $a, 'sort_order' => (int) ($f['sort'] ?? 0)];
+                }
+                usort($faqRows, fn($x, $y) => $x['sort_order'] <=> $y['sort_order']);
+                db_exec('DELETE FROM product_faqs WHERE product_id = ?', [$pid]);
+                foreach ($faqRows as $n => $f) {
+                    db_insert('product_faqs', ['product_id' => $pid, 'question' => $f['question'], 'answer' => $f['answer'], 'sort_order' => ($n + 1) * 10]);
+                }
                 if ($uploadErrors) {
                     $GLOBALS['upload_errors'] = $uploadErrors;
                 }
@@ -337,6 +355,10 @@ function category_descendant_ids_all(int $id): array
 $p = $product ?? ['status' => 'draft', 'track_stock' => 1, 'low_stock_threshold' => 5, 'stock_status' => 'in_stock', 'gift_wrap_available' => 0, 'gift_wrap_price' => 0];
 $images = $id ? db_all('SELECT * FROM product_images WHERE product_id = ? ORDER BY is_main DESC, sort_order, id', [$id]) : [];
 $videos = $id ? product_videos($id) : [];
+$faqs = $id ? product_faqs($id) : [];
+if (is_post() && $errors) {   // keep what was typed
+    $faqs = array_values(array_map(fn($f) => ['question' => (string) ($f['q'] ?? ''), 'answer' => (string) ($f['a'] ?? ''), 'sort_order' => (int) ($f['sort'] ?? 0)], input_array('faq')));
+}
 $variants = $id ? product_variants($id, false) : [];
 $baseStock = $id ? (int) db_val('SELECT quantity FROM product_inventory WHERE product_id = ? AND variant_id IS NULL', [$id]) : 0;
 $relations = ['related' => [], 'cross_sell' => [], 'upsell' => []];
@@ -375,7 +397,7 @@ admin_header($id ? 'Edit: ' . ($p['name'] ?? '') : 'Add product', 'products');
 </div>
 
 <ul class="nav nav-tabs mb-3" role="tablist">
-  <?php foreach (['general' => 'General', 'pricing' => 'Pricing & stock', 'variants' => 'Variants', 'images' => 'Images', 'details' => 'Details', 'merch' => 'Merchandising', 'seo' => 'SEO'] as $k => $label): ?>
+  <?php foreach (['general' => 'General', 'pricing' => 'Pricing & stock', 'variants' => 'Variants', 'images' => 'Images', 'details' => 'Details', 'faqs' => 'FAQs', 'merch' => 'Merchandising', 'seo' => 'SEO'] as $k => $label): ?>
     <li class="nav-item"><button class="nav-link<?= $k === 'general' ? ' active' : '' ?>" type="button" data-bs-toggle="tab" data-bs-target="#tab-<?= $k ?>" data-tab="<?= $k ?>"><?= e($label) ?></button></li>
   <?php endforeach; ?>
 </ul>
@@ -521,6 +543,23 @@ admin_header($id ? 'Edit: ' . ($p['name'] ?? '') : 'Add product', 'products');
     <div class="col-12"><?= f_textarea('care_instructions', 'Care instructions', $p['care_instructions'] ?? '', ['rows' => 4]) ?></div>
   </div></div></div></div>
 
+  <div class="tab-pane fade" id="tab-faqs"><div class="card"><div class="card-body">
+    <p class="text-muted small mb-3">Questions shown on this product's page under "Frequently asked questions", in the order below. Add as many as you like. They are also sent to Google as FAQ data. Leave a row empty to skip it.</p>
+    <div id="faqRows">
+      <?php foreach (array_merge($faqs, $faqs ? [] : [['question' => '', 'answer' => '', 'sort_order' => 10]]) as $n => $f): ?>
+        <div class="faq-row border rounded p-3 mb-3" data-faq-row>
+          <div class="row g-2">
+            <div class="col-md-9"><label class="form-label">Question</label><input class="form-control" name="faq[<?= $n ?>][q]" maxlength="255" value="<?= e($f['question']) ?>" placeholder="e.g. Is the painting waterproof?"></div>
+            <div class="col-md-3"><label class="form-label">Position</label><input class="form-control" type="number" step="1" name="faq[<?= $n ?>][sort]" value="<?= (int) (($n + 1) * 10) ?>"></div>
+            <div class="col-12"><label class="form-label">Answer</label><textarea class="form-control" rows="3" name="faq[<?= $n ?>][a]" maxlength="5000"><?= e($f['answer']) ?></textarea></div>
+            <div class="col-12"><label class="form-check"><input class="form-check-input" type="checkbox" name="faq[<?= $n ?>][delete]" value="1"> Delete this question</label></div>
+          </div>
+        </div>
+      <?php endforeach; ?>
+    </div>
+    <button type="button" class="btn btn-outline-primary btn-sm" id="addFaq"><i class="bi bi-plus-lg"></i> Add question</button>
+  </div></div></div>
+
   <div class="tab-pane fade" id="tab-merch"><div class="card"><div class="card-body"><div class="row">
     <div class="col-md-4"><?= f_check('is_featured', 'Featured product', (int) ($p['is_featured'] ?? 0)) ?></div>
     <div class="col-md-4"><?= f_check('is_new_arrival', 'New arrival', (int) ($p['is_new_arrival'] ?? 0)) ?></div>
@@ -564,6 +603,19 @@ admin_header($id ? 'Edit: ' . ($p['name'] ?? '') : 'Add product', 'products');
 <?php endif; ?>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+  (function () {
+    var wrap = document.getElementById('faqRows'), add = document.getElementById('addFaq');
+    if (!wrap || !add) return;
+    add.addEventListener('click', function () {
+      var rows = wrap.querySelectorAll('[data-faq-row]'), last = rows[rows.length - 1], n = Date.now();
+      var row = last.cloneNode(true);
+      row.querySelectorAll('input, textarea').forEach(function (el) {
+        el.name = el.name.replace(/faq\[[^\]]+\]/, 'faq[n' + n + ']');
+        if (el.type === 'checkbox') el.checked = false; else if (el.type === 'number') el.value = (rows.length + 1) * 10; else el.value = '';
+      });
+      wrap.appendChild(row); row.querySelector('input').focus();
+    });
+  })();
   var cat = document.getElementById('f_category_id'), sub = document.getElementById('subSelect');
   function filterSubs() { [].forEach.call(sub.options, function (o) { if (!o.value) return; var show = o.dataset.parent === cat.value; o.hidden = !show; if (!show && o.selected) sub.value = ''; }); }
   cat.addEventListener('change', filterSubs); filterSubs();

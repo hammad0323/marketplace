@@ -238,6 +238,19 @@ CREATE TABLE product_videos (
   CONSTRAINT fk_vid_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+DROP TABLE IF EXISTS product_faqs;
+CREATE TABLE product_faqs (
+  id           INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  product_id   INT UNSIGNED NOT NULL,
+  question     VARCHAR(255) NOT NULL,
+  answer       TEXT         NOT NULL,
+  sort_order   INT          NOT NULL DEFAULT 0,
+  created_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  KEY idx_faq_product (product_id, sort_order),
+  CONSTRAINT fk_faq_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 DROP TABLE IF EXISTS product_variants;
 CREATE TABLE product_variants (
   id             INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -446,6 +459,7 @@ CREATE TABLE shipping_rates (
   name             VARCHAR(120) NOT NULL,
   rate             DECIMAL(10,2) NOT NULL DEFAULT 0.00,
   free_over        DECIMAL(12,2) NULL,
+  currency         CHAR(3)      NULL COMMENT 'Currency of rate and free_over; NULL = base currency',
   min_days         TINYINT UNSIGNED NOT NULL DEFAULT 2,
   max_days         TINYINT UNSIGNED NOT NULL DEFAULT 5,
   is_active        TINYINT(1)   NOT NULL DEFAULT 1,
@@ -968,7 +982,7 @@ INSERT INTO `admin_role_permissions` (`role_id`,`permission_id`) VALUES
 
 -- Default administrator. Password: ChangeMe@2026 (you will be forced to change it on first login)
 INSERT INTO `admins` (`id`,`role_id`,`name`,`email`,`password_hash`,`status`,`must_change_password`) VALUES
-(1,1,'Store Owner','admin@example.com','$2y$10$1imTq2kKuUgA1ejThzKdCuSLRhjRB2TO99mjJXgbxZeGPuXzXmaTq','active',1);
+(1,1,'Store Owner','admin@example.com','$2y$10$N95tZEMVBMAmLCK4ULZK3OGYxwhsJedJn3gARcbxLmsjDs9EPnrO6','active',1);
 
 INSERT INTO `site_settings` (`setting_key`,`setting_value`,`setting_group`) VALUES
 ('site_name','Beglet','general'),
@@ -1021,13 +1035,13 @@ INSERT INTO `site_settings` (`setting_key`,`setting_value`,`setting_group`) VALU
 ('mega_menu_caption','The 4-in-1 Gift Set','general'),
 ('main_menu','[{"label":"Shop","url":"/shop","mega":true},{"label":"4-in-1 Gift Sets","url":"/category/gift-sets"},{"label":"Women","url":"/category/womens-long-wallets"},{"label":"Men","url":"/category/mens-wallets"},{"label":"Our Story","url":"/about-us"},{"label":"Contact","url":"/contact"}]','general'),
 ('announcement_enabled','1','general'),
-('announcement_messages','[{"text":"New: 4-in-1 Gift Sets — the perfect present","url":"/category/gift-sets"},{"text":"Free delivery on orders over Rs. 5,000","url":"/shop"},{"text":"Cash on delivery available nationwide","url":""}]','general'),
+('announcement_messages','[{"text":"New: 4-in-1 Gift Sets — the perfect present","url":"/category/gift-sets"},{"text":"Free delivery to Pakistan, USA, Canada & UK · UAE free over AED 150","url":"/shipping-policy"},{"text":"Cash on delivery available nationwide","url":""}]','general'),
 ('announcement_bg','#0A1426','general'),
 ('announcement_color','#E8DDCC','general'),
 ('announcement_interval','5000','general'),
 ('pdp_delivery_text','Dispatched within 1–2 working days','general'),
 ('pdp_returns_text','Easy returns — see our returns policy','general'),
-('pdp_shipping_returns','We deliver across Pakistan. Delivery charges and estimated delivery times are shown at checkout before you place your order.\n\nIf something is not right, you can request a return in line with our Returns Policy. Items should be unused and in their original packaging.','general'),
+('pdp_shipping_returns','Delivery is free to Pakistan, the USA, Canada and the UK. In the UAE delivery is AED 25, and free on orders of AED 150 or more. Your delivery charge and estimated delivery time are shown at checkout before you place your order.\n\nIf something is not right, you can request a return in line with our Returns Policy. Items should be unused and in their original packaging.','general'),
 ('whatsapp_float','1','general'),
 ('whatsapp_message','Hello Beglet, I have a question.','general'),
 ('contact_intro','Questions about a product or an order? We usually reply within one working day.','general'),
@@ -1040,9 +1054,9 @@ INSERT INTO `site_settings` (`setting_key`,`setting_value`,`setting_group`) VALU
 ('shipping_default_rate','250','shipping'),
 ('shipping_default_estimate','3–5 working days','shipping'),
 ('free_shipping_enabled','1','shipping'),
-('free_shipping_threshold','5000','shipping'),
+('free_shipping_threshold','0','shipping'),
 ('minimum_order_amount','0','shipping'),
-('express_enabled','1','shipping'),
+('express_enabled','0','shipping'),
 ('checkout_regions','','shipping'),
 ('seo_title_template','{title} | {site}','seo'),
 ('seo_indexing_enabled','1','seo'),
@@ -1102,35 +1116,24 @@ INSERT INTO `currencies` (`code`,`name`,`symbol`,`symbol_position`,`decimals`,`r
 ('GBP','British Pound','£','before',2,355,'whole','GB',0,1,5);
 
 INSERT INTO `shipping_zones` (`id`,`name`,`is_default`,`cod_available`,`is_active`,`sort_order`) VALUES
-(1,'Karachi',0,1,1,1),
-(2,'Lahore',0,1,1,2),
-(3,'Islamabad & Rawalpindi',0,1,1,3),
-(4,'Rest of Pakistan',1,1,1,9),
-(5,'International (USA, Canada, UAE, UK)',0,0,1,20);
+(1,'Pakistan',1,1,1,1),
+(2,'United Arab Emirates',0,0,1,10),
+(3,'USA, Canada & UK',0,0,1,20);
 
 INSERT INTO `shipping_zone_locations` (`zone_id`,`city`,`region`,`country`) VALUES
-(1,'Karachi','Sindh',NULL),
-(2,'Lahore','Punjab',NULL),
-(3,'Islamabad','Islamabad Capital Territory',NULL),
-(3,'Rawalpindi','Punjab',NULL),
-(5,NULL,NULL,'US'),
-(5,NULL,NULL,'CA'),
-(5,NULL,NULL,'AE'),
-(5,NULL,NULL,'GB');
+(2,NULL,NULL,'AE'),
+(3,NULL,NULL,'US'),
+(3,NULL,NULL,'CA'),
+(3,NULL,NULL,'GB');
 
-INSERT INTO `shipping_rates` (`zone_id`,`method`,`name`,`rate`,`free_over`,`min_days`,`max_days`,`is_active`) VALUES
-(1,'standard','Standard delivery',200,NULL,1,3,1),
-(1,'express','Express (next working day)',450,NULL,1,1,1),
-(2,'standard','Standard delivery',200,NULL,1,3,1),
-(2,'express','Express (next working day)',450,NULL,1,1,1),
-(3,'standard','Standard delivery',220,NULL,2,4,1),
-(3,'express','Express',500,NULL,1,2,1),
-(4,'standard','Standard delivery',300,NULL,3,6,1),
-(5,'standard','International delivery',7000,NULL,7,14,1);
+INSERT INTO `shipping_rates` (`zone_id`,`method`,`name`,`rate`,`free_over`,`currency`,`min_days`,`max_days`,`is_active`) VALUES
+(1,'standard','Free delivery',0,NULL,NULL,3,5,1),
+(2,'standard','UAE delivery',25,150,'AED',5,10,1),
+(3,'standard','Free international delivery',0,NULL,NULL,7,14,1);
 
 INSERT INTO `pages` (`title`,`slug`,`footer_group`,`content`,`sort_order`,`is_published`,`seo_title`,`meta_description`,`noindex`) VALUES
 ('About Us','about-us','company','<h2>Crafted to be carried</h2><p>Beglet began with a simple idea: the things you carry every day should be made with care, look better with age and never get in your way.</p><p>We design wallets, card holders and small leather goods with clean lines, considered proportions and practical layouts. Every detail — from the spacing of a card slot to the finish of an edge — is chosen to make daily use effortless.</p><h3>What we believe</h3><ul><li><strong>Fewer, better things.</strong> Pieces designed to be used daily for years.</li><li><strong>Honest materials.</strong> We describe our materials accurately on every product page.</li><li><strong>Service that cares.</strong> Real people answering your questions.</li></ul><p><em>Store owner: please review and personalise this page, adding only claims about materials, production and origin that you can substantiate.</em></p>',0,1,NULL,NULL,0),
-('Shipping Policy','shipping-policy','service','<h2>Delivery across Pakistan</h2><p>Delivery charges and estimated delivery times for your city are calculated and shown at checkout before you place your order.</p><ul><li>Orders are usually dispatched within 1–2 working days.</li><li>Standard and, where available, express options are offered at checkout.</li><li>Free standard delivery applies to orders above the threshold shown on our website.</li></ul><p>You will receive tracking details by email once your order ships. You can also check your order status anytime on our <a href="/track-order">order tracking page</a>.</p>',1,1,NULL,NULL,0),
+('Shipping Policy','shipping-policy','service','<h2>Delivery charges</h2><ul><li><strong>Pakistan:</strong> free delivery on every order.</li><li><strong>USA, Canada and United Kingdom:</strong> free delivery on every order.</li><li><strong>United Arab Emirates:</strong> AED 25, or free on orders of AED 150 or more.</li></ul><p>Orders are usually dispatched within 1–2 working days. Your delivery charge and estimated delivery time are shown at checkout before you place your order.</p><p>You will receive tracking details by email once your order ships. You can also check your order status anytime on our <a href="/track-order">order tracking page</a>.</p>',1,1,NULL,NULL,0),
 ('Returns & Exchanges','returns-policy','service','<h2>Returns</h2><p>If you are not satisfied with your purchase, please contact us within 7 days of delivery to arrange a return or exchange.</p><ul><li>Items must be unused, in original condition and packaging.</li><li>Personalised items and gift cards cannot be returned unless faulty.</li><li>Refunds are issued to the original payment method once the return is received and inspected. Cash on delivery orders are refunded by bank transfer or mobile wallet.</li></ul><p><em>Store owner: adjust the return window and conditions to match your actual policy.</em></p>',2,1,NULL,NULL,0),
 ('FAQ','faq','service','<h3>Do you offer cash on delivery?</h3><p>Yes — cash on delivery is available across most of Pakistan. Availability and any applicable fee are shown at checkout.</p><h3>Do I need an account to order?</h3><p>No. You can check out as a guest and track your order using your order number and email address.</p><h3>How do I care for my wallet?</h3><p>Wipe with a soft dry cloth and keep away from prolonged moisture and heat. Specific care guidance is listed on each product page.</p>',3,1,NULL,NULL,0),
 ('Privacy Policy','privacy-policy','policy','<h2>Your privacy</h2><p>We collect the information needed to process your orders and provide customer service: your name, contact details, delivery address and order history.</p><h3>How we use your data</h3><ul><li>To fulfil and deliver orders and to contact you about them.</li><li>To send marketing emails only if you have opted in — you can unsubscribe at any time via the link in every email.</li><li>To keep our website secure and prevent fraud.</li></ul><h3>Payments</h3><p>Online payments are processed on our payment providers\' secure pages. We never receive or store your card number, CVV or wallet PIN.</p><h3>Your rights</h3><p>You may request access to, correction of or deletion of your personal data by contacting us.</p><p><em>Store owner: have this policy reviewed to make sure it reflects your actual practices and applicable law.</em></p>',4,1,NULL,NULL,0),

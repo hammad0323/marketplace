@@ -93,7 +93,8 @@ $wish = wishlist_enabled() && in_wishlist((int) $p['id']);
   <?php if (empty($compact)): ?>
   <ul class="buybox__assurances">
     <?php if (setting('pdp_delivery_text')): ?><li><i class="bi bi-truck"></i> <?= e(setting('pdp_delivery_text')) ?></li><?php endif; ?>
-    <?php if (free_shipping_threshold_display() > 0): ?><li><i class="bi bi-box-seam"></i> Free delivery on orders over <?= e(money(free_shipping_threshold_display())) ?></li><?php endif; ?>
+    <?php if (visitor_shipping_is_free()): $vc = visitor_standard_shipping()['country']; ?><li><i class="bi bi-box-seam"></i> Free delivery to <?= e(country_names()[$vc] ?? $vc) ?></li>
+    <?php elseif (free_shipping_threshold_display() > 0): $vs = visitor_standard_shipping(); ?><li><i class="bi bi-box-seam"></i> Free delivery on orders over <?= e(money(free_shipping_threshold_display())) ?> · otherwise <?= e(money($vs['rate'])) ?></li><?php endif; ?>
     <?php if (setting('pdp_returns_text')): ?><li><i class="bi bi-arrow-repeat"></i> <?= e(setting('pdp_returns_text')) ?></li><?php endif; ?>
     <?php if (is_base_currency() && gateway_is_configured('cod') && (int) (payment_gateway('cod')['is_enabled'] ?? 0)): ?><li><i class="bi bi-cash-coin"></i> Cash on delivery available</li><?php endif; ?>
   </ul>

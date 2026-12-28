@@ -12,6 +12,7 @@ if (!$p) {
 }
 $images = product_images((int) $p['id']);
 $videos = product_videos((int) $p['id']);
+$faqs = product_faqs((int) $p['id']);
 $variants = product_variants((int) $p['id']);
 $rating = product_rating_summary((int) $p['id']);
 $reviews = product_reviews((int) $p['id']);
@@ -45,7 +46,7 @@ meta_set([
     'image' => $mainImage,
     'type' => 'product',
     'breadcrumbs' => $crumbs,
-    'jsonld' => array_merge([product_jsonld($p, $images, $rating, $variants)], product_video_jsonld($p, $videos, $images)),
+    'jsonld' => array_merge([product_jsonld($p, $images, $rating, $variants)], product_video_jsonld($p, $videos, $images), product_faq_jsonld($faqs)),
 ]);
 $customer = current_customer();
 $specs = array_filter([
@@ -91,6 +92,20 @@ partial('header');
       <?php $first = false; endforeach; ?>
     </div>
   </div>
+
+  <?php if ($faqs): ?>
+    <section class="pdp-faq" id="faq" aria-labelledby="faqTitle">
+      <div class="pdp-faq__head"><p class="eyebrow">Good to know</p><h2 class="section-title" id="faqTitle">Frequently asked questions</h2></div>
+      <div class="accordion accordion-lux pdp-faq__list" id="faqAcc">
+        <?php foreach ($faqs as $i => $f): ?>
+          <div class="accordion-item">
+            <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq-<?= (int) $f['id'] ?>" aria-expanded="false" aria-controls="faq-<?= (int) $f['id'] ?>"><?= e($f['question']) ?></button></h3>
+            <div id="faq-<?= (int) $f['id'] ?>" class="accordion-collapse collapse" data-bs-parent="#faqAcc"><div class="accordion-body prose"><?= rich_text($f['answer']) ?></div></div>
+          </div>
+        <?php endforeach; ?>
+      </div>
+    </section>
+  <?php endif; ?>
 
   <?php if ($crossSells): ?>
     <section class="pdp__rail">

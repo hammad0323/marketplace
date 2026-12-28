@@ -105,10 +105,10 @@ $settings = [
     ['mega_menu_image', 'assets/img/catalog/misc/mega-menu.jpg', 'general'], ['mega_menu_link', '/category/gift-sets', 'general'], ['mega_menu_caption', 'The 4-in-1 Gift Set', 'general'],
     ['main_menu', [['label' => 'Shop', 'url' => '/shop', 'mega' => true], ['label' => '4-in-1 Gift Sets', 'url' => '/category/gift-sets'], ['label' => 'Women', 'url' => '/category/womens-long-wallets'], ['label' => 'Men', 'url' => '/category/mens-wallets'], ['label' => 'Our Story', 'url' => '/about-us'], ['label' => 'Contact', 'url' => '/contact']], 'general'],
     ['announcement_enabled', '1', 'general'],
-    ['announcement_messages', [['text' => 'New: 4-in-1 Gift Sets — the perfect present', 'url' => '/category/gift-sets'], ['text' => 'Free delivery on orders over Rs. 5,000', 'url' => '/shop'], ['text' => 'Cash on delivery available nationwide', 'url' => '']], 'general'],
+    ['announcement_messages', [['text' => 'New: 4-in-1 Gift Sets — the perfect present', 'url' => '/category/gift-sets'], ['text' => 'Free delivery to Pakistan, USA, Canada & UK · UAE free over AED 150', 'url' => '/shipping-policy'], ['text' => 'Cash on delivery available nationwide', 'url' => '']], 'general'],
     ['announcement_bg', '#0A1426', 'general'], ['announcement_color', '#E8DDCC', 'general'], ['announcement_interval', '5000', 'general'],
     ['pdp_delivery_text', 'Dispatched within 1–2 working days', 'general'], ['pdp_returns_text', 'Easy returns — see our returns policy', 'general'],
-    ['pdp_shipping_returns', "We deliver across Pakistan. Delivery charges and estimated delivery times are shown at checkout before you place your order.\n\nIf something is not right, you can request a return in line with our Returns Policy. Items should be unused and in their original packaging.", 'general'],
+    ['pdp_shipping_returns', "Delivery is free to Pakistan, the USA, Canada and the UK. In the UAE delivery is AED 25, and free on orders of AED 150 or more. Your delivery charge and estimated delivery time are shown at checkout before you place your order.\n\nIf something is not right, you can request a return in line with our Returns Policy. Items should be unused and in their original packaging.", 'general'],
     ['whatsapp_float', '1', 'general'], ['whatsapp_message', 'Hello Beglet, I have a question.', 'general'],
     ['contact_intro', 'Questions about a product or an order? We usually reply within one working day.', 'general'],
     ['shop_heading', 'Shop All', 'general'], ['shop_intro', 'Painted long wallets, mobile wallets, men\'s wallets, handle clutches and our signature 4-in-1 gift sets.', 'general'],
@@ -116,7 +116,7 @@ $settings = [
     ['home_seo_title', '', 'seo'], ['home_meta_description', 'Beglet painted leather wallets, mobile wallets, handle clutches and 4-in-1 gift sets — each design carries its own artwork.', 'seo'],
     // shipping
     ['shipping_default_rate', '250', 'shipping'], ['shipping_default_estimate', '3–5 working days', 'shipping'], ['free_shipping_enabled', '1', 'shipping'],
-    ['free_shipping_threshold', '5000', 'shipping'], ['minimum_order_amount', '0', 'shipping'], ['express_enabled', '1', 'shipping'], ['checkout_regions', '', 'shipping'],
+    ['free_shipping_threshold', '0', 'shipping'], ['minimum_order_amount', '0', 'shipping'], ['express_enabled', '0', 'shipping'], ['checkout_regions', '', 'shipping'],
     // seo
     ['seo_title_template', '{title} | {site}', 'seo'], ['seo_indexing_enabled', '1', 'seo'], ['robots_txt', '', 'seo'], ['ads_txt', '', 'seo'],
     ['google_site_verification', '', 'seo'], ['bing_site_verification', '', 'seo'], ['ga4_measurement_id', '', 'seo'], ['head_scripts', '', 'seo'], ['body_scripts', '', 'seo'],
@@ -153,36 +153,25 @@ $seed .= ins('currencies', [
 ]);
 
 $seed .= ins('shipping_zones', [
-    ['id' => 1, 'name' => 'Karachi', 'is_default' => 0, 'cod_available' => 1, 'is_active' => 1, 'sort_order' => 1],
-    ['id' => 2, 'name' => 'Lahore', 'is_default' => 0, 'cod_available' => 1, 'is_active' => 1, 'sort_order' => 2],
-    ['id' => 3, 'name' => 'Islamabad & Rawalpindi', 'is_default' => 0, 'cod_available' => 1, 'is_active' => 1, 'sort_order' => 3],
-    ['id' => 4, 'name' => 'Rest of Pakistan', 'is_default' => 1, 'cod_available' => 1, 'is_active' => 1, 'sort_order' => 9],
-    ['id' => 5, 'name' => 'International (USA, Canada, UAE, UK)', 'is_default' => 0, 'cod_available' => 0, 'is_active' => 1, 'sort_order' => 20],
+    ['id' => 1, 'name' => 'Pakistan', 'is_default' => 1, 'cod_available' => 1, 'is_active' => 1, 'sort_order' => 1],
+    ['id' => 2, 'name' => 'United Arab Emirates', 'is_default' => 0, 'cod_available' => 0, 'is_active' => 1, 'sort_order' => 10],
+    ['id' => 3, 'name' => 'USA, Canada & UK', 'is_default' => 0, 'cod_available' => 0, 'is_active' => 1, 'sort_order' => 20],
 ]);
 $seed .= ins('shipping_zone_locations', [
-    ['zone_id' => 1, 'city' => 'Karachi', 'region' => 'Sindh'],
-    ['zone_id' => 2, 'city' => 'Lahore', 'region' => 'Punjab'],
-    ['zone_id' => 3, 'city' => 'Islamabad', 'region' => 'Islamabad Capital Territory'],
-    ['zone_id' => 3, 'city' => 'Rawalpindi', 'region' => 'Punjab'],
-    ['zone_id' => 5, 'city' => null, 'region' => null, 'country' => 'US'],
-    ['zone_id' => 5, 'city' => null, 'region' => null, 'country' => 'CA'],
-    ['zone_id' => 5, 'city' => null, 'region' => null, 'country' => 'AE'],
-    ['zone_id' => 5, 'city' => null, 'region' => null, 'country' => 'GB'],
+    ['zone_id' => 2, 'city' => null, 'region' => null, 'country' => 'AE'],
+    ['zone_id' => 3, 'city' => null, 'region' => null, 'country' => 'US'],
+    ['zone_id' => 3, 'city' => null, 'region' => null, 'country' => 'CA'],
+    ['zone_id' => 3, 'city' => null, 'region' => null, 'country' => 'GB'],
 ]);
 $seed .= ins('shipping_rates', [
-    ['zone_id' => 1, 'method' => 'standard', 'name' => 'Standard delivery', 'rate' => 200, 'free_over' => null, 'min_days' => 1, 'max_days' => 3, 'is_active' => 1],
-    ['zone_id' => 1, 'method' => 'express', 'name' => 'Express (next working day)', 'rate' => 450, 'free_over' => null, 'min_days' => 1, 'max_days' => 1, 'is_active' => 1],
-    ['zone_id' => 2, 'method' => 'standard', 'name' => 'Standard delivery', 'rate' => 200, 'free_over' => null, 'min_days' => 1, 'max_days' => 3, 'is_active' => 1],
-    ['zone_id' => 2, 'method' => 'express', 'name' => 'Express (next working day)', 'rate' => 450, 'free_over' => null, 'min_days' => 1, 'max_days' => 1, 'is_active' => 1],
-    ['zone_id' => 3, 'method' => 'standard', 'name' => 'Standard delivery', 'rate' => 220, 'free_over' => null, 'min_days' => 2, 'max_days' => 4, 'is_active' => 1],
-    ['zone_id' => 3, 'method' => 'express', 'name' => 'Express', 'rate' => 500, 'free_over' => null, 'min_days' => 1, 'max_days' => 2, 'is_active' => 1],
-    ['zone_id' => 4, 'method' => 'standard', 'name' => 'Standard delivery', 'rate' => 300, 'free_over' => null, 'min_days' => 3, 'max_days' => 6, 'is_active' => 1],
-    ['zone_id' => 5, 'method' => 'standard', 'name' => 'International delivery', 'rate' => 7000, 'free_over' => null, 'min_days' => 7, 'max_days' => 14, 'is_active' => 1],
+    ['zone_id' => 1, 'method' => 'standard', 'name' => 'Free delivery', 'rate' => 0, 'free_over' => null, 'currency' => null, 'min_days' => 3, 'max_days' => 5, 'is_active' => 1],
+    ['zone_id' => 2, 'method' => 'standard', 'name' => 'UAE delivery', 'rate' => 25, 'free_over' => 150, 'currency' => 'AED', 'min_days' => 5, 'max_days' => 10, 'is_active' => 1],
+    ['zone_id' => 3, 'method' => 'standard', 'name' => 'Free international delivery', 'rate' => 0, 'free_over' => null, 'currency' => null, 'min_days' => 7, 'max_days' => 14, 'is_active' => 1],
 ]);
 
 $pages = [
     ['About Us', 'about-us', 'company', "<h2>Crafted to be carried</h2><p>Beglet began with a simple idea: the things you carry every day should be made with care, look better with age and never get in your way.</p><p>We design wallets, card holders and small leather goods with clean lines, considered proportions and practical layouts. Every detail — from the spacing of a card slot to the finish of an edge — is chosen to make daily use effortless.</p><h3>What we believe</h3><ul><li><strong>Fewer, better things.</strong> Pieces designed to be used daily for years.</li><li><strong>Honest materials.</strong> We describe our materials accurately on every product page.</li><li><strong>Service that cares.</strong> Real people answering your questions.</li></ul><p><em>Store owner: please review and personalise this page, adding only claims about materials, production and origin that you can substantiate.</em></p>"],
-    ['Shipping Policy', 'shipping-policy', 'service', "<h2>Delivery across Pakistan</h2><p>Delivery charges and estimated delivery times for your city are calculated and shown at checkout before you place your order.</p><ul><li>Orders are usually dispatched within 1–2 working days.</li><li>Standard and, where available, express options are offered at checkout.</li><li>Free standard delivery applies to orders above the threshold shown on our website.</li></ul><p>You will receive tracking details by email once your order ships. You can also check your order status anytime on our <a href=\"/track-order\">order tracking page</a>.</p>"],
+    ['Shipping Policy', 'shipping-policy', 'service', "<h2>Delivery charges</h2><ul><li><strong>Pakistan:</strong> free delivery on every order.</li><li><strong>USA, Canada and United Kingdom:</strong> free delivery on every order.</li><li><strong>United Arab Emirates:</strong> AED 25, or free on orders of AED 150 or more.</li></ul><p>Orders are usually dispatched within 1–2 working days. Your delivery charge and estimated delivery time are shown at checkout before you place your order.</p><p>You will receive tracking details by email once your order ships. You can also check your order status anytime on our <a href=\"/track-order\">order tracking page</a>.</p>"],
     ['Returns & Exchanges', 'returns-policy', 'service', "<h2>Returns</h2><p>If you are not satisfied with your purchase, please contact us within 7 days of delivery to arrange a return or exchange.</p><ul><li>Items must be unused, in original condition and packaging.</li><li>Personalised items and gift cards cannot be returned unless faulty.</li><li>Refunds are issued to the original payment method once the return is received and inspected. Cash on delivery orders are refunded by bank transfer or mobile wallet.</li></ul><p><em>Store owner: adjust the return window and conditions to match your actual policy.</em></p>"],
     ['FAQ', 'faq', 'service', "<h3>Do you offer cash on delivery?</h3><p>Yes — cash on delivery is available across most of Pakistan. Availability and any applicable fee are shown at checkout.</p><h3>Do I need an account to order?</h3><p>No. You can check out as a guest and track your order using your order number and email address.</p><h3>How do I care for my wallet?</h3><p>Wipe with a soft dry cloth and keep away from prolonged moisture and heat. Specific care guidance is listed on each product page.</p>"],
     ['Privacy Policy', 'privacy-policy', 'policy', "<h2>Your privacy</h2><p>We collect the information needed to process your orders and provide customer service: your name, contact details, delivery address and order history.</p><h3>How we use your data</h3><ul><li>To fulfil and deliver orders and to contact you about them.</li><li>To send marketing emails only if you have opted in — you can unsubscribe at any time via the link in every email.</li><li>To keep our website secure and prevent fraud.</li></ul><h3>Payments</h3><p>Online payments are processed on our payment providers' secure pages. We never receive or store your card number, CVV or wallet PIN.</p><h3>Your rights</h3><p>You may request access to, correction of or deletion of your personal data by contacting us.</p><p><em>Store owner: have this policy reviewed to make sure it reflects your actual practices and applicable law.</em></p>"],

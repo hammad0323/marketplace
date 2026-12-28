@@ -364,6 +364,30 @@ function product_images(int $productId): array
 }
 
 /** Product videos in display order (empty before the upgrade SQL has run). */
+/** A product's FAQs (question, answer), in display order. */
+function product_faqs(int $productId): array
+{
+    try {
+        return db_all('SELECT * FROM product_faqs WHERE product_id = ? ORDER BY sort_order, id', [$productId]);
+    } catch (Throwable $e) {
+        return [];   // table not created yet (upgrade SQL not run)
+    }
+}
+
+/** FAQPage structured data for a product's FAQs. */
+function product_faq_jsonld(array $faqs): array
+{
+    if (!$faqs) {
+        return [];
+    }
+    return [[
+        '@context' => 'https://schema.org',
+        '@type' => 'FAQPage',
+        'mainEntity' => array_map(fn($f) => ['@type' => 'Question', 'name' => $f['question'],
+            'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f['answer']]], $faqs),
+    ]];
+}
+
 function product_videos(int $productId): array
 {
     try {

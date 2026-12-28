@@ -5,9 +5,30 @@
  *    province, then the default zone.
  *  - Other countries: the zone listing that country's ISO code, else a zone
  *    listing "ZZ" (all other countries). No zone = no delivery there.
- * Rates and thresholds are stored in the base currency (PKR) and converted to
- * the visitor's currency for display and charging.
+ * A rate's charge and "free over" amount are in the rate's own currency
+ * (e.g. AED 25 for the UAE) or, when none is set, the base currency (PKR).
+ * They are converted to the visitor's currency for display and charging;
+ * a visitor paying in the rate's own currency gets the exact amount.
  */
+
+/** Convert an amount stored in $code (null/'' = base currency) to the visitor's currency. */
+function shipping_money(float $amount, ?string $code): float
+{
+    $code = strtoupper((string) $code);
+    if ($amount <= 0) {
+        return 0.0;
+    }
+    if ($code !== '' && $code !== base_currency()['code']) {
+        if (current_currency()['code'] === $code) {
+            return round($amount, 2);
+        }
+        $c = currency_by_code($code);
+        if ($c) {
+            $amount *= (float) $c['rate_to_base'];
+        }
+    }
+    return convert_price($amount);
+}
 
 function shipping_normalize(string $s): string
 {
@@ -71,6 +92,7 @@ function shipping_options(string $city, string $region, float $subtotal, bool $f
             'method' => 'standard',
             'name' => 'Standard delivery',
             'cost' => shipping_apply_free($fee, $subtotal, null, $freeShippingCoupon),
+            'free_over' => null,
             'base_cost' => $fee,
             'estimate' => setting('shipping_default_estimate', '3–5 working days'),
         ]]];
@@ -79,14 +101,16 @@ function shipping_options(string $city, string $region, float $subtotal, bool $f
     $intl = strtoupper($country ?: 'PK') !== 'PK';
     $options = [];
     foreach (shipping_rates_for_zone((int) $zone['id']) as $r) {
-        $rate = convert_price((float) $r['rate']);
+        $rate = shipping_money((float) $r['rate'], $r['currency'] ?? null);
+        $freeOver = $r['free_over'] !== null ? shipping_money((float) $r['free_over'], $r['currency'] ?? null) : null;
         $options[] = [
             'method' => $r['method'],
             'name' => $r['name'],
             'base_cost' => $rate,
             'cost' => $r['method'] === 'standard'
-                ? shipping_apply_free($rate, $subtotal, $r['free_over'] !== null ? (float) $r['free_over'] : null, $freeShippingCoupon, !$intl)
+                ? shipping_apply_free($rate, $subtotal, $freeOver, $freeShippingCoupon, !$intl)
                 : $rate,
+            'free_over' => $r['method'] === 'standard' && $rate > 0 ? $freeOver : null,
             'estimate' => $r['min_days'] === $r['max_days'] ? $r['min_days'] . ' working days' : $r['min_days'] . '–' . $r['max_days'] . ' working days',
         ];
     }
@@ -96,28 +120,65 @@ function shipping_options(string $city, string $region, float $subtotal, bool $f
     return ['zone' => $zone, 'options' => $options, 'error' => null];
 }
 
-/** $fee and $subtotal are in the visitor's currency; thresholds are stored in base currency. */
-function shipping_apply_free(float $fee, float $subtotal, ?float $zoneFreeOver, bool $coupon, bool $useGlobal = true): float
+/** $fee, $subtotal and $zoneThreshold are in the visitor's currency; the global threshold is stored in base currency. */
+function shipping_apply_free(float $fee, float $subtotal, ?float $zoneThreshold, bool $coupon, bool $useGlobal = true): float
 {
-    if ($coupon) {
+    if ($coupon || $fee <= 0) {
         return 0.0;
     }
-    if ($zoneFreeOver === null && !$useGlobal) {
+    if (!setting_bool('free_shipping_enabled', true)) {
         return $fee;
     }
-    if (setting_bool('free_shipping_enabled', true)) {
-        $threshold = convert_price($zoneFreeOver ?? (float) setting('free_shipping_threshold', '0'));
-        if ($threshold > 0 && $subtotal >= $threshold) {
-            return 0.0;
-        }
-    }
-    return $fee;
+    $threshold = $zoneThreshold ?? ($useGlobal ? convert_price((float) setting('free_shipping_threshold', '0')) : 0.0);
+    return $threshold > 0 && $subtotal >= $threshold ? 0.0 : $fee;
 }
 
-/** Free-delivery threshold in the visitor's currency (0 = none). */
+/**
+ * Standard delivery for the visitor's own country (from their IP), before they
+ * enter an address — used for the "free delivery" notes in the bag and on
+ * product pages. Amounts are in the visitor's currency.
+ * @return array{country:string, rate:float, free_over:float}|null  null = no delivery there
+ */
+function visitor_standard_shipping(): ?array
+{
+    static $memo = false;
+    if ($memo !== false) {
+        return $memo;
+    }
+    $cc = detect_country() ?: 'PK';
+    $zone = shipping_zone_for('', '', $cc);
+    $memo = null;
+    if (!$zone) {
+        // No zones at all for Pakistan: the global default charge applies.
+        if ($cc === 'PK') {
+            $memo = ['country' => 'PK', 'rate' => convert_price((float) setting('shipping_default_rate', '250')), 'free_over' => convert_price((float) setting('free_shipping_threshold', '0'))];
+        }
+        return $memo;
+    }
+    foreach (shipping_rates_for_zone((int) $zone['id']) as $r) {
+        if ($r['method'] !== 'standard') {
+            continue;
+        }
+        $rate = shipping_money((float) $r['rate'], $r['currency'] ?? null);
+        $free = $r['free_over'] !== null ? shipping_money((float) $r['free_over'], $r['currency'] ?? null)
+            : ($cc === 'PK' ? convert_price((float) setting('free_shipping_threshold', '0')) : 0.0);
+        $memo = ['country' => $cc, 'rate' => $rate, 'free_over' => setting_bool('free_shipping_enabled', true) ? $free : 0.0];
+    }
+    return $memo;
+}
+
+/** Free-delivery threshold for the visitor's country, in their currency (0 = none, or delivery is already free). */
 function free_shipping_threshold_display(): float
 {
-    return setting_bool('free_shipping_enabled', true) && is_base_currency() ? (float) setting('free_shipping_threshold', '0') : 0.0;
+    $v = visitor_standard_shipping();
+    return $v && $v['rate'] > 0 ? (float) $v['free_over'] : 0.0;
+}
+
+/** Whether standard delivery to the visitor's country is free on every order. */
+function visitor_shipping_is_free(): bool
+{
+    $v = visitor_standard_shipping();
+    return $v !== null && $v['rate'] <= 0;
 }
 
 /** Whether COD can be offered to this destination & order value (COD is Pakistan / PKR only). */
