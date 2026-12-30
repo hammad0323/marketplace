@@ -447,3 +447,11 @@ body.fb-embed .fb-form { --fb-padding: 4px; }
 .fb-success-actions.fb-actions-row .fb-success-btn { flex: 1 1 240px; min-width: 0; gap: 8px; }
 .fb-success .fb-success-btn.fb-btn-outline { background: #fff; color: var(--fb-text, #1a1a1a); border: 1px solid var(--fb-border, #d5d5d5); }
 .fb-success .fb-success-btn.fb-btn-outline:hover { background: #f6f7f9; }
+
+/* open dropdown: keep all four corners of the select rounded; list floats just below / above */
+.fb-form .select2-container--default.select2-container--open .select2-selection--single,
+.fb-form .select2-container--default.select2-container--open .select2-selection--multiple,
+.fb-form .select2-container--open.select2-container--below .select2-selection,
+.fb-form .select2-container--open.select2-container--above .select2-selection { border-radius: var(--fb-radius, 15px) !important; }
+.fb-form .select2-container--open .select2-dropdown--below { margin-top: 6px; border-top: 1px solid var(--fb-border, #d5d5d5) !important; border-radius: var(--fb-radius, 15px) !important; }
+.fb-form .select2-container--open .select2-dropdown--above { margin-top: -6px; border-bottom: 1px solid var(--fb-border, #d5d5d5) !important; border-radius: var(--fb-radius, 15px) !important; }
