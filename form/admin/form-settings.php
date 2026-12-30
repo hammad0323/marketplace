@@ -80,7 +80,7 @@ if (is_post()) {
                     'label'   => mb_substr($label, 0, 120),
                     'action'  => array_key_exists($o['action'] ?? '', payment_actions()) ? $o['action'] : 'message',
                     'hint'    => mb_substr(trim((string) ($o['hint'] ?? '')), 0, 1000),
-                    'message' => mb_substr(trim((string) ($o['message'] ?? '')), 0, 3000),
+                    'message' => fb_is_html($o['message'] ?? '') ? sanitize_html(mb_substr((string) $o['message'], 0, 20000)) : mb_substr(trim((string) ($o['message'] ?? '')), 0, 10000),
                     'url'     => mb_substr(trim((string) ($o['url'] ?? '')), 0, 1000),
                     'auto_redirect' => !empty($o['auto_redirect']) ? '1' : '0',
                     'button_text'   => mb_substr(trim((string) ($o['button_text'] ?? '')), 0, 80),
@@ -239,7 +239,7 @@ function color_input($name, $label, $val)
               <div class="col-md-4 pay-url"><label class="form-label small mb-1">Redirect URL</label><input class="form-control form-control-sm" data-n="url" value="<?= e($o['url']) ?>" placeholder="https://example.com/pay?ref={submission_id}&amount={amount}"></div>
               <div class="col-md-1 text-end"><button type="button" class="btn btn-sm btn-light pay-up" title="Move up"><i class="bi bi-arrow-up"></i></button> <button type="button" class="btn btn-sm btn-light text-danger pay-del" title="Remove"><i class="bi bi-trash"></i></button></div>
               <div class="col-md-6"><label class="form-label small mb-1">Hint on the form (optional &ndash; leave empty to show nothing)</label><textarea class="form-control form-control-sm" rows="2" data-n="hint" placeholder="optional"><?= e($o['hint']) ?></textarea></div>
-              <div class="col-md-6 pay-msg"><label class="form-label small mb-1">Description after submit (shown only on the confirmation screen)</label><textarea class="form-control form-control-sm" rows="4" data-n="message" placeholder="e.g. Please complete your donation via Interac e-Transfer..."><?= e($o['message']) ?></textarea><div class="form-text">Blank line = new paragraph.</div></div>
+              <div class="col-md-6 pay-msg"><label class="form-label small mb-1">Description after submit (shown only on the confirmation screen)</label><textarea class="form-control form-control-sm pay-editor" rows="5" data-n="message" placeholder="\1"><?= e(fb_is_html($o['message']) ? $o['message'] : fb_text_html($o['message'])) ?></textarea><div class="form-text">Use the toolbar for bold, colours, lists and links. Placeholders: {submission_id} {amount} {name}</div></div>
               <div class="col-md-6"><label class="form-label small mb-1">Button text after submit <span class="text-muted">(optional)</span></label><input class="form-control form-control-sm" data-n="button_text" value="<?= e($o['button_text'] ?? '') ?>" placeholder="default: Proceed to Payment / Return to Homepage"></div>
               <div class="col-md-6 pay-auto d-flex align-items-end"><div class="form-check"><input class="form-check-input" type="checkbox" data-n="auto_redirect" value="1"<?= ($o['auto_redirect'] ?? '1') === '1' ? ' checked' : '' ?>><label class="form-check-label small">Open the payment page automatically (otherwise the visitor clicks the button)</label></div></div>
             </div>
@@ -391,12 +391,17 @@ $(function(){
   function payToggle($o){ var a = $o.find(".pay-action").val(); $o.find(".pay-url").toggle(a === "redirect"); $o.find(".pay-auto").toggle(a !== "message"); }
   $("#payOptions .pay-opt").each(function(){ payToggle($(this)); });
   $("#payOptions").on("change", ".pay-action", function(){ payToggle($(this).closest(".pay-opt")); });
-  $("#payOptions").on("click", ".pay-del", function(){ $(this).closest(".pay-opt").remove(); payNames(); });
-  $("#payOptions").on("click", ".pay-up", function(){ var $o = $(this).closest(".pay-opt"); $o.prev(".pay-opt").before($o); payNames(); });
-  $("#payAdd").on("click", function(){ var $c = $("#payOptions .pay-opt").first().clone(); $c.find("input,textarea").not(":checkbox").val(""); $c.find(":checkbox").val("1").prop("checked", true); $c.find(".pay-action").val("message"); $("#payOptions").append($c); payToggle($c); payNames(); $c.find("[data-n=label]").focus(); });
+  var edSeq = 0;
+  function edInit($scope){ if (!window.tinymce) return; $scope.find("textarea.pay-editor").each(function(){ if (!this.id) this.id = "payed" + (++edSeq); if (tinymce.get(this.id)) return;
+    tinymce.init({target:this, menubar:false, branding:false, promotion:false, height:200, plugins:"lists link autolink code", toolbar:"bold italic underline | forecolor | bullist numlist | link | alignleft aligncenter | removeformat code", convert_urls:false, setup:function(ed){ ed.on("change keyup", function(){ ed.save(); }); }}); }); }
+  function edRemove($scope){ if (!window.tinymce) return; $scope.find("textarea.pay-editor").each(function(){ var ed = this.id && tinymce.get(this.id); if (ed) { ed.save(); ed.remove(); } }); }
+  edInit($("#payOptions"));
+  $("#payOptions").on("click", ".pay-del", function(){ var $o = $(this).closest(".pay-opt"); edRemove($o); $o.remove(); payNames(); });
+  $("#payOptions").on("click", ".pay-up", function(){ var $o = $(this).closest(".pay-opt"), $p = $o.prev(".pay-opt"); if (!$p.length) return; edRemove($o.add($p)); $p.before($o); edInit($o.add($p)); payNames(); });
+  $("#payAdd").on("click", function(){ var $f = $("#payOptions .pay-opt").first(); edRemove($f); var $c = $f.clone(); edInit($f); $c.find("textarea.pay-editor").removeAttr("id").show(); $c.find("input,textarea").not(":checkbox").val(""); $c.find(":checkbox").val("1").prop("checked", true); $c.find(".pay-action").val("message"); $("#payOptions").append($c); edInit($c); payToggle($c); payNames(); $c.find("[data-n=label]").focus(); });
   function srcToggle(){ var f = $("[name=\'payment[amount_source]\']:checked").val() === "field"; $(".js-src-field").toggle(f); $(".js-src-calc").toggle(!f); }
   $("[name=\'payment[amount_source]\']").on("change", srcToggle); srcToggle();
-  $("#settingsForm").on("submit", payNames); payNames();
+  $("#settingsForm").on("submit", function(){ if (window.tinymce) tinymce.triggerSave(); payNames(); }); payNames();
   $("#resetDesign").on("click", function(){ var d = ' . $defaults . '; $.each(d, function(k,v){ var $i = $("[name=\'design["+k+"]\']"); if ($i.is(":checkbox")) $i.prop("checked", v==="1"); else { $i.val(v); $i.prev("input[type=color]").val(v); } }); });
 });</script>';
 require __DIR__ . '/_footer.php';

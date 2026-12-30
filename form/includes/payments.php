@@ -147,6 +147,29 @@ function payment_amount(array $fs, $groupCount, array $values = [])
 }
 
 /** Replace {submission_id} {amount} {name} {email} {method} in a text. */
+/** Does a description contain HTML from the text editor (otherwise it is plain text)? */
+function fb_is_html($text)
+{
+    return (bool) preg_match('/<(p|br|strong|b|em|i|u|s|ul|ol|li|a|h[1-6]|div|span|blockquote)\b/i', (string) $text);
+}
+
+/** Description of a payment option as safe HTML (editor HTML or plain text), with placeholders filled. */
+function payment_description_html($text, array $sub, $amount, $cur, $label)
+{
+    if (trim(strip_tags((string) $text)) === '') {
+        return '';
+    }
+    if (fb_is_html($text)) {
+        // values typed by the visitor are escaped before they go into the HTML
+        $vals = [
+            '{submission_id}' => e($sub['submission_uid']), '{amount}' => e(money($amount, $cur)), '{currency}' => e($cur),
+            '{name}' => e(trim($sub['first_name'] . ' ' . $sub['last_name'])), '{email}' => e($sub['email']), '{phone}' => e($sub['phone']), '{method}' => e($label),
+        ];
+        return sanitize_html(strtr((string) $text, $vals));
+    }
+    return fb_text_html(payment_placeholders($text, $sub, $amount, $cur, $label));
+}
+
 function payment_placeholders($text, array $sub, $amount, $cur, $label, $urlEncode = false)
 {
     $vals = [
@@ -416,7 +439,7 @@ function payment_start(array $form, array $fs, $submissionId, $optionKey, $amoun
     $msg = trim((string) $opt['message']) !== '' ? payment_placeholders($opt['message'], $sub, $amount, $cur, $opt['label']) : '';
     $out = [
         'payment'             => ['method' => $opt['key'], 'label' => $opt['label'], 'amount' => money($amount, $cur)],
-        'payment_description' => fb_text_html($msg),
+        'payment_description' => payment_description_html($opt['message'], $sub, $amount, $cur, $opt['label']),
         'auto_redirect'       => ($opt['auto_redirect'] ?? '1') === '1',
         'button_text'         => trim((string) ($opt['button_text'] ?? '')),
     ];
