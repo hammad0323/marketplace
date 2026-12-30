@@ -636,6 +636,17 @@ function design_defaults()
         'success_heading_color' => '',   // empty = heading colour
         'success_heading_size'  => '23',
         'success_heading_weight' => '700',
+        // confirmation box & text
+        'success_border'      => '0',      // 1 = thin border around the confirmation
+        'success_padding'     => '30',
+        'success_text_size'   => '16',
+        'success_text_weight' => '400',
+        'success_text_color'  => '#1a1a1a',
+        'success_line_height' => '1.5',
+        'success_para_gap'    => '10',     // space between paragraphs (px)
+        'success_footer_size' => '18',     // closing text, e.g. Jazakum Allahu Khayran!
+        'success_footer_weight' => '700',
+        'success_footer_color' => '',      // empty = confirmation heading colour
         // submit button
         'button_height'  => '66',
         'button_width'   => '100',   // percent of the form width

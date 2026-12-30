@@ -51,6 +51,7 @@ if (is_post()) {
     }
     $d['form_shadow'] = !empty($_POST['design']['form_shadow']) ? '1' : '0';
     $d['button_uppercase'] = !empty($_POST['design']['button_uppercase']) ? '1' : '0';
+    $d['success_border'] = !empty($_POST['design']['success_border']) ? '1' : '0';
     $d['add_button_uppercase'] = !empty($_POST['design']['add_button_uppercase']) ? '1' : '0';
     $d['members_full_width'] = !empty($_POST['design']['members_full_width']) ? '1' : '0';
     $s['design'] = $d;
@@ -300,6 +301,18 @@ function color_input($name, $label, $val)
           <?= color_input('success_heading_color', 'Colour (empty = heading colour)', $d['success_heading_color']) ?>
           <div class="col-sm-6 col-lg-3"><label class="form-label small">Font size (px)</label><input class="form-control form-control-sm" type="number" min="12" max="80" name="design[success_heading_size]" value="<?= e($d['success_heading_size']) ?>"></div>
           <div class="col-sm-6 col-lg-3"><label class="form-label small">Weight (bold)</label><select class="form-select form-select-sm" name="design[success_heading_weight]"><?php foreach (['300' => 'Light', '400' => 'Normal (not bold)', '500' => 'Medium', '600' => 'Semi-bold', '700' => 'Bold', '800' => 'Extra bold', '900' => 'Black'] as $wk => $wv): ?><option value="<?= $wk ?>"<?= (string) $d['success_heading_weight'] === (string) $wk ? ' selected' : '' ?>><?= $wv ?></option><?php endforeach; ?></select></div>
+
+          <div class="col-12"><h3 class="h6 fw-bold mt-2 mb-0">Confirmation text &amp; box</h3><div class="form-text mt-0">The message after submit: paragraphs, list and the closing line (e.g. Jazakum Allahu Khayran!).</div></div>
+          <div class="col-sm-6 col-lg-3"><label class="form-label small">Text font size (px)</label><input class="form-control form-control-sm" type="number" min="10" max="30" name="design[success_text_size]" value="<?= e($d['success_text_size']) ?>"></div>
+          <div class="col-sm-6 col-lg-3"><label class="form-label small">Text weight (bold)</label><select class="form-select form-select-sm" name="design[success_text_weight]"><?php foreach (['300' => 'Light', '400' => 'Normal (not bold)', '500' => 'Medium', '600' => 'Semi-bold', '700' => 'Bold', '800' => 'Extra bold'] as $wk => $wv): ?><option value="<?= $wk ?>"<?= (string) $d['success_text_weight'] === (string) $wk ? ' selected' : '' ?>><?= $wv ?></option><?php endforeach; ?></select></div>
+          <div class="col-sm-6 col-lg-3"><label class="form-label small">Line spacing</label><input class="form-control form-control-sm" type="number" step="0.05" min="1" max="3" name="design[success_line_height]" value="<?= e($d['success_line_height']) ?>"><div class="form-text">1.3 = tight, 1.5 = normal, 1.8 = airy</div></div>
+          <div class="col-sm-6 col-lg-3"><label class="form-label small">Space between paragraphs (px)</label><input class="form-control form-control-sm" type="number" min="0" max="60" name="design[success_para_gap]" value="<?= e($d['success_para_gap']) ?>"></div>
+          <?= color_input('success_text_color', 'Text colour', $d['success_text_color']) ?>
+          <div class="col-sm-6 col-lg-4"><label class="form-label small">Closing line font size (px)</label><input class="form-control form-control-sm" type="number" min="10" max="48" name="design[success_footer_size]" value="<?= e($d['success_footer_size']) ?>"><div class="form-text">The bold closing line, e.g. Jazakum Allahu Khayran!</div></div>
+          <div class="col-sm-6 col-lg-4"><label class="form-label small">Closing line weight</label><select class="form-select form-select-sm" name="design[success_footer_weight]"><?php foreach (['300' => 'Light', '400' => 'Normal (not bold)', '500' => 'Medium', '600' => 'Semi-bold', '700' => 'Bold', '800' => 'Extra bold'] as $wk => $wv): ?><option value="<?= $wk ?>"<?= (string) $d['success_footer_weight'] === (string) $wk ? ' selected' : '' ?>><?= $wv ?></option><?php endforeach; ?></select></div>
+          <?= color_input('success_footer_color', 'Closing line colour (empty = heading colour)', $d['success_footer_color']) ?>
+          <div class="col-sm-6 col-lg-4"><label class="form-label small">Box padding top / bottom (px)</label><input class="form-control form-control-sm" type="number" min="0" max="120" name="design[success_padding]" value="<?= e($d['success_padding']) ?>"></div>
+          <div class="col-sm-6 col-lg-4 d-flex align-items-end"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="design[success_border]" value="1" id="sBorder"<?= $d['success_border'] === '1' ? ' checked' : '' ?>><label class="form-check-label small" for="sBorder">Border around the confirmation</label></div></div>
 
           <div class="col-12"><h3 class="h6 fw-bold mt-2 mb-0">Submit button</h3></div>
           <div class="col-sm-6 col-lg-3"><label class="form-label small">Height (px)</label><input class="form-control form-control-sm" type="number" min="30" max="150" name="design[button_height]" value="<?= e($d['button_height']) ?>"></div>

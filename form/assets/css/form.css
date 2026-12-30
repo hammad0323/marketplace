@@ -455,3 +455,21 @@ body.fb-embed .fb-form { --fb-padding: 4px; }
 .fb-form .select2-container--open.select2-container--above .select2-selection { border-radius: var(--fb-radius, 15px) !important; }
 .fb-form .select2-container--open .select2-dropdown--below { margin-top: 6px; border-top: 1px solid var(--fb-border, #d5d5d5) !important; border-radius: var(--fb-radius, 15px) !important; }
 .fb-form .select2-container--open .select2-dropdown--above { margin-top: -6px; border-bottom: 1px solid var(--fb-border, #d5d5d5) !important; border-radius: var(--fb-radius, 15px) !important; }
+
+/* ---------- confirmation box & text (Form > Settings > Design > Confirmation) ---------- */
+.fb-form .fb-success {
+    border: var(--fb-success-border, 0);
+    padding: var(--fb-success-pad, 30px) 20px;
+    font-size: var(--fb-success-fs, 16px);
+    font-weight: var(--fb-success-weight, 400);
+    color: var(--fb-success-color, #1a1a1a);
+    line-height: var(--fb-success-lh, 1.5);
+}
+.fb-form .fb-success p, .fb-form .fb-success li { margin: 0 0 var(--fb-success-gap, 10px); }
+.fb-form .fb-success h2, .fb-form .fb-success h3 { margin: 0 0 calc(var(--fb-success-gap, 10px) + 4px); line-height: 1.25; }
+.fb-form .fb-success h4 { margin: 0 0 var(--fb-success-gap, 10px); line-height: 1.3; }
+.fb-form .fb-success-desc { margin-top: calc(var(--fb-success-gap, 10px) + 4px); }
+.fb-form .fb-success-footer { margin-top: calc(var(--fb-success-gap, 10px) + 4px); }
+.fb-form .fb-success-footer strong, .fb-form .fb-success-footer b { font-size: var(--fb-success-footer-fs, 18px); font-weight: var(--fb-success-footer-weight, 700); color: var(--fb-success-footer-color, #011E5B); }
+.fb-form .fb-success hr { margin: calc(var(--fb-success-gap, 10px) * 2) 0; }
+.fb-form .fb-success-actions { margin-top: calc(var(--fb-success-gap, 10px) * 2); }

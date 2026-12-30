@@ -117,7 +117,7 @@ if (!empty($pay['payment_url'])) {
     if ($fs['show_home_button'] === '1') {
         $home = filter_var($fs['home_url'], FILTER_VALIDATE_URL) ? $fs['home_url'] : preg_replace('#^(https?://[^/]+).*$#', '$1/', BASE_URL);
         $btn = ($pay['button_text'] ?? '') !== '' ? $pay['button_text'] : ($fs['home_button_text'] ?: 'Return to Homepage');
-        $buttons[] = '<a class="fb-btn-submit fb-success-btn' . ($buttons ? ' fb-btn-outline' : '') . '" href="' . e($home) . '" target="_top">' . ($buttons ? $homeIcon : '') . '<span>' . e($btn) . '</span></a>';
+        $buttons[] = '<a class="fb-btn-submit fb-success-btn' . ($buttons ? ' fb-btn-outline' : '') . '" href="' . e($home) . '" target="_top">' . '<span>' . e($btn) . '</span></a>';
     }
 }
 if ($buttons) {
