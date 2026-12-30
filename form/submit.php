@@ -89,40 +89,8 @@ try {
 
 $pay = $payMethod ? payment_start($form, $fs, $res['id'], $payMethod, $payAmount) : [];
 
-// confirmation screen: message + description of the chosen payment method + closing text + button
-$uidSafe = e($res['uid']);
-$html = str_replace('{submission_id}', $uidSafe, sanitize_html($fs['success_message']));
-if (!empty($pay['payment_description'])) {
-    $html .= '<div class="fb-success-desc">' . $pay['payment_description'] . '</div>';
-}
-if (!empty($pay['payment_error'])) {
-    $html .= '<div class="fb-form-message fb-show">' . e($pay['payment_error']) . '</div>';
-}
-if (trim(strip_tags($fs['success_footer'])) !== '') {
-    $html .= '<div class="fb-success-footer">' . str_replace('{submission_id}', $uidSafe, sanitize_html($fs['success_footer'])) . '</div>';
-}
-if ($fs['show_reference'] === '1') {
-    $html .= '<div class="fb-success-id">Reference: <strong>' . $uidSafe . '</strong></div>';
-}
-// buttons, side by side: [payment or "register again"] [return to homepage]
-$buttons = [];
-$homeIcon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>';
-if (!empty($pay['payment_url'])) {
-    $btn = ($pay['button_text'] ?? '') !== '' ? $pay['button_text'] : ($fs['pay_button_text'] ?: 'Proceed to Payment');
-    $buttons[] = '<a class="fb-btn-submit fb-success-btn" href="' . e($pay['payment_url']) . '" target="_top" rel="noopener">' . e($btn) . '</a>';
-} else {
-    if ($fs['show_again_button'] === '1') {
-        $buttons[] = '<a class="fb-btn-submit fb-success-btn" href="#" data-fb-again>' . e($fs['again_button_text'] ?: 'Submit Another Response') . '</a>';
-    }
-    if ($fs['show_home_button'] === '1') {
-        $home = filter_var($fs['home_url'], FILTER_VALIDATE_URL) ? $fs['home_url'] : preg_replace('#^(https?://[^/]+).*$#', '$1/', BASE_URL);
-        $btn = ($pay['button_text'] ?? '') !== '' ? $pay['button_text'] : ($fs['home_button_text'] ?: 'Return to Homepage');
-        $buttons[] = '<a class="fb-btn-submit fb-success-btn' . ($buttons ? ' fb-btn-outline' : '') . '" href="' . e($home) . '" target="_top">' . '<span>' . e($btn) . '</span></a>';
-    }
-}
-if ($buttons) {
-    $html .= '<div class="fb-success-actions' . (count($buttons) > 1 ? ' fb-actions-row' : '') . '">' . implode('', $buttons) . '</div>';
-}
+// confirmation screen (shared with the admin preview)
+$html = render_confirmation_html($fs, $pay, $res['uid']);
 unset($pay['payment_description']);
 
 json_out($pay + [

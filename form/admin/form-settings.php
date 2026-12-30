@@ -96,6 +96,36 @@ if (is_post()) {
         'description' => sanitize_html($pay['description'] ?? ''),
     ];
 
+    if (post('preview_confirm') === '1') {
+        // ---- confirmation preview: render with the (unsaved) settings, save nothing ----
+        $pfs = form_settings(['settings' => json_encode($s)]);
+        $sample = ['submission_uid' => 'FB-000123', 'first_name' => 'Sample', 'last_name' => 'Person', 'email' => 'sample@example.com', 'phone' => '+1 (647) 000-0000'];
+        $cur = strtoupper($pfs['payment']['currency'] ?: 'USD');
+        $amount = 100;
+        $opts = payment_options($pfs);
+        $pi = post('preview_option');
+        $pay = [];
+        $note = '';
+        if ($pi !== '' && isset($opts[(int) $pi])) {
+            $o = $opts[(int) $pi];
+            $pay['payment_description'] = payment_description_html($o['message'], $sample, $amount, $cur, $o['label']);
+            $pay['button_text'] = trim((string) ($o['button_text'] ?? ''));
+            if (in_array($o['action'], ['stripe', 'paypal', 'moneris', 'redirect'], true)) {
+                $pay['payment_url'] = '#';
+                if ($o['action'] !== 'redirect' && !payment_gateway_ready($o['action'])) {
+                    $note = 'Note: ' . ucfirst($o['action']) . ' is not set up yet in Settings &rarr; Payment gateways, so visitors would see "Online payment is not available at the moment" and no payment button.';
+                }
+            }
+        }
+        $body = render_confirmation_icon($pfs) . render_confirmation_html($pfs, $pay, $sample['submission_uid']);
+        header('Content-Type: text/html; charset=utf-8');
+        echo '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">'
+            . '<link rel="stylesheet" href="' . e(asset('css/form.css')) . '"><style>' . form_design_css($pfs) . 'body{background:#fff}.fb-wrap{padding:20px 12px}.fb-success a{pointer-events:none}'
+            . '.pv-note{max-width:760px;margin:0 auto 14px;background:#fff8e1;color:#7a5b00;border-radius:10px;padding:10px 14px;font:13px/1.4 Arial,sans-serif}</style></head>'
+            . '<body class="fb-body"><div class="fb-wrap">' . ($note ? '<div class="pv-note">' . $note . '</div>' : '')
+            . '<div class="fb-form"><div class="fb-success">' . $body . '</div></div></div></body></html>';
+        exit;
+    }
     if (post('remove_logo') === '1') {
         $s['logo'] = '';
     }
@@ -160,7 +190,7 @@ function color_input($name, $label, $val)
           <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="show_title" value="1" id="showTitle"<?= $fs['show_title'] === '1' ? ' checked' : '' ?>><label class="form-check-label" for="showTitle">Show title &amp; description above the form</label></div></div>
           <div class="col-12"><label class="form-label">Success message</label><textarea class="form-control rich" name="success_message" rows="4"><?= e($fs['success_message']) ?></textarea><div class="form-text">Shown after a successful submission. Use <code>{submission_id}</code> to show the reference number.</div></div>
           <div class="col-12"><label class="form-label">Redirect URL after submission <span class="text-muted small">(optional - overrides the success message)</span></label><input class="form-control" name="redirect_url" type="url" value="<?= e($fs['redirect_url']) ?>" placeholder="https://example.com/thank-you"></div>
-          <div class="col-12"><hr class="my-1"><h3 class="h6 fw-bold mb-1">Confirmation screen</h3><div class="form-text mt-0">Shown in this order: <b>Success message</b> &rarr; <b>description of the chosen payment method</b> (set per method in the Payment tab) &rarr; <b>closing text</b> &rarr; button.</div></div>
+          <div class="col-12"><hr class="my-1"><h3 class="h6 fw-bold mb-1 d-flex align-items-center">Confirmation screen <button type="button" class="btn btn-sm btn-outline-primary ms-auto js-preview-confirm"><i class="bi bi-eye me-1"></i>Preview confirmation</button></h3><div class="form-text mt-0">Shown in this order: <b>Success message</b> &rarr; <b>description of the chosen payment method</b> (set per method in the Payment tab) &rarr; <b>closing text</b> &rarr; button.</div></div>
           <div class="col-12"><label class="form-label">Closing text (after the payment-method description)</label><textarea class="form-control rich" name="success_footer" rows="2"><?= e($fs['success_footer']) ?></textarea><div class="form-text">e.g. <i>Jazakum Allahu Khayran!</i></div></div>
           <div class="col-md-4"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="success_icon" value="1" id="sIcon"<?= $fs['success_icon'] === '1' ? ' checked' : '' ?>><label class="form-check-label" for="sIcon">Show check-mark icon</label></div></div>
           <div class="col-md-4"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="show_reference" value="1" id="sRef"<?= $fs['show_reference'] === '1' ? ' checked' : '' ?>><label class="form-check-label" for="sRef">Show reference number</label></div></div>
@@ -247,6 +277,7 @@ function color_input($name, $label, $val)
           <?php endforeach; ?>
         </div>
         <button type="button" class="btn btn-sm btn-outline-primary mb-4" id="payAdd"><i class="bi bi-plus-lg me-1"></i>Add payment option</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary mb-4 ms-1 js-preview-confirm"><i class="bi bi-eye me-1"></i>Preview confirmation</button>
 
         <h3 class="h6 fw-bold">3. Display</h3>
         <div class="row g-3">
@@ -381,6 +412,16 @@ function color_input($name, $label, $val)
     <div class="card-footer bg-transparent d-flex justify-content-end"><button class="btn btn-primary"><i class="bi bi-check2-circle me-1"></i>Save settings</button></div>
   </div>
 </form>
+<div class="modal fade" id="confirmPreviewModal" tabindex="-1"><div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
+  <div class="modal-header flex-wrap gap-2">
+    <h5 class="modal-title me-2">Confirmation preview</h5>
+    <select class="form-select form-select-sm w-auto" id="pvOption"></select>
+    <div class="btn-group btn-group-sm" role="group"><button type="button" class="btn btn-outline-primary active" data-pv-w="100%">Desktop</button><button type="button" class="btn btn-outline-primary" data-pv-w="390px">Phone</button></div>
+    <span class="small text-muted">Shows your current edits (not saved yet). Sample data: FB-000123, amount 100.</span>
+    <button type="button" class="btn-close ms-auto" data-bs-dismiss="modal"></button>
+  </div>
+  <div class="modal-body" style="background:#eef1f4"><iframe name="confirmPreview" id="confirmPreview" style="display:block;width:100%;height:70vh;border:0;margin:0 auto;background:#fff;border-radius:10px;transition:width .2s"></iframe></div>
+</div></div></div>
 <?php
 $defaults = json_encode(design_defaults());
 $extraFoot = '<script src="https://cdn.jsdelivr.net/npm/tinymce@6.8.3/tinymce.min.js" referrerpolicy="origin"></script><script>
@@ -402,6 +443,14 @@ $(function(){
   function srcToggle(){ var f = $("[name=\'payment[amount_source]\']:checked").val() === "field"; $(".js-src-field").toggle(f); $(".js-src-calc").toggle(!f); }
   $("[name=\'payment[amount_source]\']").on("change", srcToggle); srcToggle();
   $("#settingsForm").on("submit", function(){ if (window.tinymce) tinymce.triggerSave(); payNames(); }); payNames();
+  // ---- confirmation preview (posts the current, unsaved settings into the preview frame) ----
+  function pvOptions(){ var $s = $("#pvOption"), cur = $s.val(); $s.empty().append($("<option value=\"\">").text("Without payment method")); $("#payOptions .pay-opt").each(function(i){ var l = $(this).find("[data-n=label]").val(); if (l) $s.append($("<option>").val(i).text("Payment: " + l)); }); if (cur !== null) $s.val(cur); }
+  function pvRender(){ var f = document.getElementById("settingsForm"); if (window.tinymce) tinymce.triggerSave(); payNames();
+    var $h = $("<input type=hidden name=preview_confirm value=1>").add($("<input type=hidden name=preview_option>").val($("#pvOption").val() || ""));
+    $(f).append($h); var t = f.target, en = f.enctype; f.target = "confirmPreview"; f.enctype = "application/x-www-form-urlencoded"; HTMLFormElement.prototype.submit.call(f); f.target = t || ""; f.enctype = en; $h.remove(); }
+  $(document).on("click", ".js-preview-confirm", function(){ pvOptions(); if (!$("#pvOption").val() && $("#pvOption option").length > 1 && $("[name=\'payment[enabled]\']").is(":checked")) { $("#pvOption").prop("selectedIndex", 1); } bootstrap.Modal.getOrCreateInstance(document.getElementById("confirmPreviewModal")).show(); pvRender(); });
+  $("#pvOption").on("change", pvRender);
+  $("[data-pv-w]").on("click", function(){ $("[data-pv-w]").removeClass("active"); $(this).addClass("active"); $("#confirmPreview").css("width", $(this).data("pv-w")); });
   $("#resetDesign").on("click", function(){ var d = ' . $defaults . '; $.each(d, function(k,v){ var $i = $("[name=\'design["+k+"]\']"); if ($i.is(":checkbox")) $i.prop("checked", v==="1"); else { $i.val(v); $i.prev("input[type=color]").val(v); } }); });
 });</script>';
 require __DIR__ . '/_footer.php';

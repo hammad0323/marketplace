@@ -627,3 +627,56 @@ function render_payment_block(array $fs, array $tree = [])
     $html .= '</div>' . render_payment_hints($options);
     return $html . '<div class="fb-error" role="alert"></div></div>';
 }
+
+/**
+ * The confirmation shown after submit: success message + chosen payment method's description
+ * + closing text + buttons. Used by submit.php and by the admin "Preview confirmation".
+ */
+function render_confirmation_html(array $fs, array $pay, $uid)
+{
+    $uidSafe = e($uid);
+    $html = str_replace('{submission_id}', $uidSafe, sanitize_html($fs['success_message']));
+    if (!empty($pay['payment_description'])) {
+        $html .= '<div class="fb-success-desc">' . $pay['payment_description'] . '</div>';
+    }
+    if (!empty($pay['payment_error'])) {
+        $html .= '<div class="fb-form-message fb-show">' . e($pay['payment_error']) . '</div>';
+    }
+    if (trim(strip_tags($fs['success_footer'])) !== '') {
+        $html .= '<div class="fb-success-footer">' . str_replace('{submission_id}', $uidSafe, sanitize_html($fs['success_footer'])) . '</div>';
+    }
+    if ($fs['show_reference'] === '1') {
+        $html .= '<div class="fb-success-id">Reference: <strong>' . $uidSafe . '</strong></div>';
+    }
+    // buttons, side by side: [payment or "register again"] [return to homepage]
+    $buttons = [];
+    if (!empty($pay['payment_url'])) {
+        $btn = ($pay['button_text'] ?? '') !== '' ? $pay['button_text'] : ($fs['pay_button_text'] ?: 'Proceed to Payment');
+        $buttons[] = '<a class="fb-btn-submit fb-success-btn" href="' . e($pay['payment_url']) . '" target="_top" rel="noopener">' . e($btn) . '</a>';
+    } else {
+        if ($fs['show_again_button'] === '1') {
+            $buttons[] = '<a class="fb-btn-submit fb-success-btn" href="#" data-fb-again>' . e($fs['again_button_text'] ?: 'Submit Another Response') . '</a>';
+        }
+        if ($fs['show_home_button'] === '1') {
+            $home = filter_var($fs['home_url'], FILTER_VALIDATE_URL) ? $fs['home_url'] : preg_replace('#^(https?://[^/]+).*$#', '$1/', BASE_URL);
+            $btn = ($pay['button_text'] ?? '') !== '' ? $pay['button_text'] : ($fs['home_button_text'] ?: 'Return to Homepage');
+            $buttons[] = '<a class="fb-btn-submit fb-success-btn' . ($buttons ? ' fb-btn-outline' : '') . '" href="' . e($home) . '" target="_top"><span>' . e($btn) . '</span></a>';
+        }
+    }
+    if ($buttons) {
+        $html .= '<div class="fb-success-actions' . (count($buttons) > 1 ? ' fb-actions-row' : '') . '">' . implode('', $buttons) . '</div>';
+    }
+    return $html;
+}
+
+/** Check-mark icon above the confirmation (same markup as form.js builds after submit). */
+function render_confirmation_icon(array $fs)
+{
+    if ($fs['success_icon'] !== '1') {
+        return '';
+    }
+    $outline = $fs['success_icon_style'] === 'outline';
+    $color = preg_match('/^#[0-9a-fA-F]{3,8}$/', (string) $fs['success_icon_color']) ? ' style="--fb-icon:' . $fs['success_icon_color'] . '"' : '';
+    return '<div class="fb-success-icon' . ($outline ? ' fb-icon-outline' : '') . '"' . $color . '>'
+        . ($outline ? '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '&#10003;') . '</div>';
+}
