@@ -4,7 +4,7 @@
  * Runs once per version (tracked in settings.db_version) on the first request
  * after new files are uploaded. Every step is safe to run more than once.
  */
-const FB_DB_VERSION = 5;
+const FB_DB_VERSION = 6;
 
 function mig_column_exists($table, $column)
 {
@@ -59,6 +59,10 @@ function run_migrations()
         if ($current < 5) {
             apply_ticket_confirmation();
             set_setting('db_version', '5');
+        }
+        if ($current < 6) {
+            migrate_to_6();
+            set_setting('db_version', '6');
         }
     } catch (Throwable $e) {
         log_error('Migration failed: ' . $e->getMessage());
@@ -120,4 +124,18 @@ function apply_ticket_confirmation()
     $s = json_decode($form['settings'] ?? '', true) ?: [];
     $s = array_merge($s, ticket_confirmation_settings());
     db_exec('UPDATE forms SET settings = ? WHERE id = ?', [json_encode($s, JSON_UNESCAPED_UNICODE), (int) $form['id']]);
+}
+
+/** v6: attendance tracking (volunteer check-in). */
+function migrate_to_6()
+{
+    foreach (['form_submissions', 'child_submissions'] as $t) {
+        if (!mig_column_exists($t, 'attended_at')) {
+            mysqli_query(db(), "ALTER TABLE $t ADD COLUMN attended_at DATETIME NULL, ADD COLUMN attended_by VARCHAR(120) NOT NULL DEFAULT '', ADD KEY idx_{$t}_attended (attended_at)");
+        }
+    }
+    require_once APP_ROOT . '/includes/schema.php';
+    foreach (schema_sql() as $sql) {
+        mysqli_query(db(), $sql); // creates checkin_pages
+    }
 }

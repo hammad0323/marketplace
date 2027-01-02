@@ -16,6 +16,8 @@ $nav = [
     ['__TICKETS'],
     ['Ticket Management', 'tickets.php', 'bi-ticket-perforated', 'tickets'],
     ['QR Codes & Embed', 'qr-codes.php', 'bi-qr-code', 'qr'],
+    ['__ANNOUNCEMENTS'],
+    ['Volunteer Check-in', 'checkin.php', 'bi-person-check', 'checkin'],
     ['__SYSTEM'],
     ['Settings', 'settings.php', 'bi-gear', 'settings'],
     ['Profile', 'profile.php', 'bi-person-circle', 'profile'],

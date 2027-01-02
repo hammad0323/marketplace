@@ -53,8 +53,28 @@ require __DIR__ . '/_header.php';
   <li class="nav-item"><a class="nav-link<?= $view === 'combined' ? ' active' : '' ?>" href="?<?= e(entries_qs(['view' => 'combined', 'page' => null, 'sort' => null, 'dir' => null, 'cols' => null])) ?>"><i class="bi bi-table me-1"></i>Combined spreadsheet</a></li>
 </ul>
 
+<?php
+$quick = [
+    'all' => ['All Registrations', ['attendance' => null, 'paid' => null], 'bi-list-ul'],
+    'attended' => ['Attended', ['attendance' => 'attended', 'paid' => null], 'bi-person-check'],
+    'not_attended' => ['Not Attended', ['attendance' => 'not_attended', 'paid' => null], 'bi-person-dash'],
+    'paid' => ['Paid', ['paid' => 'paid', 'attendance' => null], 'bi-cash-coin'],
+    'unpaid' => ['Unpaid', ['paid' => 'unpaid', 'attendance' => null], 'bi-exclamation-circle'],
+];
+$quickOn = $f['attendance'] !== '' ? $f['attendance'] : ($f['paid'] !== '' ? $f['paid'] : 'all');
+if ($f['attendance'] !== '' && $f['paid'] !== '') {
+    $quickOn = '';
+}
+?>
+<div class="d-flex flex-wrap gap-2 mb-3 quick-filters">
+  <?php foreach ($quick as $k => $q): ?>
+    <a class="btn btn-sm <?= $quickOn === $k ? 'btn-primary' : 'btn-light border' ?>" href="?<?= e(entries_qs($q[1] + ['page' => null])) ?>"><i class="bi <?= $q[2] ?> me-1"></i><?= $q[0] ?></a>
+  <?php endforeach; ?>
+</div>
+
 <form method="get" class="card card-soft mb-3 filter-card">
   <input type="hidden" name="view" value="<?= e($view) ?>">
+  <?php foreach (['attendance', 'paid'] as $hk): if ($f[$hk] !== ''): ?><input type="hidden" name="<?= $hk ?>" value="<?= e($f[$hk]) ?>"><?php endif; endforeach; ?>
   <div class="card-body pb-2">
     <div class="row g-2 align-items-end">
       <div class="col-md-4"><label class="form-label small mb-1">Search</label><div class="input-group input-group-sm"><span class="input-group-text"><i class="bi bi-search"></i></span><input class="form-control" name="q" value="<?= e($f['q']) ?>" placeholder="Name, email, phone, ticket, ID..."></div></div>
@@ -105,11 +125,15 @@ require __DIR__ . '/_header.php';
 <div class="card card-soft">
   <div class="card-header bg-transparent d-flex flex-wrap align-items-center gap-2 py-2">
     <span class="small text-muted"><i class="bi bi-layout-three-columns me-1"></i><?= count($selCols) ?> of <?= count($allCols) ?> columns shown<?= $f['form_id'] === '' ? ' &middot; choose a form in the filter to add its custom fields as columns' : '' ?></span>
+    <span id="bulkBar" class="d-none align-items-center gap-2"><span class="small fw-semibold" id="bulkCount"></span>
+      <button type="button" class="btn btn-sm btn-danger" id="bulkDelete"><i class="bi bi-trash me-1"></i>Delete selected</button>
+      <button type="button" class="btn btn-sm btn-link text-secondary px-1" id="bulkClear">Clear</button></span>
     <button type="button" class="btn btn-sm btn-outline-primary ms-auto" data-bs-toggle="modal" data-bs-target="#colModal"><i class="bi bi-layout-three-columns me-1"></i>Choose columns</button>
   </div>
   <div class="table-responsive">
     <table class="table table-hover align-middle mb-0 data-table<?= $view === 'combined' ? ' table-bordered sheet-table' : '' ?>">
       <thead><tr>
+        <th class="no-print" style="width:34px"><input class="form-check-input" type="checkbox" id="bulkAll" title="Select all on this page"></th>
         <?php if ($view === 'parents'): ?><th style="width:36px"></th><?php endif; ?>
         <?php foreach ($selCols as $k): $c = $allCols[$k]; ?>
           <?= $c['sort'] ? th($c['label'], $c['sort'], $sort, $dir) : '<th class="text-nowrap">' . e($c['label']) . '</th>' ?>
@@ -117,11 +141,13 @@ require __DIR__ . '/_header.php';
         <?php if ($view !== 'combined'): ?><th class="text-end">Actions</th><?php endif; ?>
       </tr></thead>
       <tbody>
-      <?php $span = count($selCols) + 2; ?>
+      <?php $span = count($selCols) + 3; ?>
       <?php if (!$data): ?><tr><td colspan="<?= $span ?>" class="text-center text-muted py-5">No records match your filters.</td></tr><?php endif; ?>
       <?php foreach ($data as $o): $r = $o['_raw']; ?>
         <?php $ch = $view === 'parents' ? ($kids[$r['id']] ?? []) : []; ?>
+        <?php $bk = $view === 'children' || ($view === 'combined' && $o['_cid']) ? 'child' : 'sub'; $bid = $bk === 'child' ? (int) $o['_cid'] : (int) $o['_sid']; ?>
         <tr class="<?= $view === 'combined' ? ($o['_cid'] ? 'sheet-member' : 'sheet-main') : ($view === 'parents' ? 'parent-row' : '') ?>">
+          <td class="no-print"><input class="form-check-input bulk-cb" type="checkbox" data-kind="<?= $bk ?>" data-sid="<?= (int) $o['_sid'] ?>" value="<?= $bid ?>" aria-label="Select"></td>
           <?php if ($view === 'parents'): ?><td><?php if ($ch): ?><button class="btn btn-sm btn-light btn-expand" data-bs-toggle="collapse" data-bs-target="#kids<?= (int) $r['id'] ?>" aria-expanded="false"><i class="bi bi-chevron-right"></i></button><?php endif; ?></td><?php endif; ?>
           <?php foreach ($selCols as $k): ?><td><?= entries_cell($k, $o) ?></td><?php endforeach; ?>
           <?php if ($view === 'parents'): ?>
@@ -142,10 +168,10 @@ require __DIR__ . '/_header.php';
             <div class="child-panel">
               <div class="small text-muted mb-2"><i class="bi bi-person-fill me-1"></i><b><?= e(trim($r['first_name'] . ' ' . $r['last_name'])) ?></b> &middot; <?= e($r['email']) ?> &middot; <?= e($r['phone']) ?> &middot; <?= count($ch) ?> member<?= count($ch) === 1 ? '' : 's' ?></div>
               <table class="table table-sm mb-0 child-table">
-                <thead><tr><th>#</th><th>Child ID</th><th>Ticket</th><th>First Name</th><th>Last Name</th><th>Relationship</th></tr></thead>
+                <thead><tr><th>#</th><th>Child ID</th><th>Ticket</th><th>First Name</th><th>Last Name</th><th>Relationship</th><th>Attendance</th></tr></thead>
                 <tbody>
                 <?php foreach ($ch as $c): ?>
-                  <tr><td><?= (int) $c['group_index'] ?></td><td>#<?= (int) $c['id'] ?></td><td><?= $c['ticket_number'] !== '' ? '<span class="badge ticket-badge">' . e($c['ticket_number']) . '</span>' : '<span class="text-muted">&mdash;</span>' ?></td><td><?= e($c['first_name']) ?></td><td><?= e($c['last_name']) ?></td><td><?= e($c['relationship']) ?></td></tr>
+                  <tr><td><?= (int) $c['group_index'] ?></td><td>#<?= (int) $c['id'] ?></td><td><?= $c['ticket_number'] !== '' ? '<span class="badge ticket-badge">' . e($c['ticket_number']) . '</span>' : '<span class="text-muted">&mdash;</span>' ?></td><td><?= e($c['first_name']) ?></td><td><?= e($c['last_name']) ?></td><td><?= e($c['relationship']) ?></td><td><?= $c['attended_at'] ? '<span class="badge text-bg-success"><i class="bi bi-check2"></i> Attended</span> <span class="small text-muted">' . e(fmt_date($c['attended_at'])) . ($c['attended_by'] !== '' ? ' &middot; ' . e($c['attended_by']) : '') . '</span>' : '<span class="badge text-bg-light border text-muted">Not attended</span>' ?></td></tr>
                 <?php endforeach; ?>
                 </tbody>
               </table>
@@ -204,4 +230,35 @@ $extraFoot = '<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortab
   });
 })();
 </script><script>$(document).on("show.bs.collapse hide.bs.collapse", ".child-wrap .collapse", function(e){ $("[data-bs-target=\'#"+this.id+"\'] i").toggleClass("bi-chevron-right", e.type==="hide").toggleClass("bi-chevron-down", e.type==="show"); });</script>';
+$extraFoot .= <<<'JS'
+<script>
+(function () {
+  var $cbs = $('.bulk-cb');
+  function sel() { return $cbs.filter(':checked'); }
+  function refresh() {
+    var n = sel().length;
+    $('#bulkBar').toggleClass('d-none', !n).toggleClass('d-flex', !!n);
+    $('#bulkCount').text(n + ' selected');
+    $('#bulkAll').prop('checked', n > 0 && n === $cbs.length).prop('indeterminate', n > 0 && n < $cbs.length);
+  }
+  $('#bulkAll').on('change', function () { $cbs.prop('checked', this.checked); refresh(); });
+  $cbs.on('change', refresh);
+  $('#bulkClear').on('click', function () { $cbs.prop('checked', false); refresh(); });
+  $('#bulkDelete').on('click', function () {
+    var subs = [], kids = [];
+    sel().each(function () { (this.dataset.kind === 'child' ? kids : subs).push(this.value); });
+    var parts = [];
+    if (subs.length) { parts.push('<b>' + subs.length + ' registration' + (subs.length === 1 ? '' : 's') + '</b> (with all their members)'); }
+    if (kids.length) { parts.push('<b>' + kids.length + ' member record' + (kids.length === 1 ? '' : 's') + '</b>'); }
+    Swal.fire({ icon: 'warning', title: 'Delete selected?', html: 'This permanently deletes ' + parts.join(' and ') + '.<br>Their tickets become available again. This cannot be undone.',
+      showCancelButton: true, confirmButtonText: 'Delete', confirmButtonColor: '#dc3545' }).then(function (r) {
+      if (!r.isConfirmed) { return; }
+      FB.post({ action: 'bulk_delete', ids: subs, child_ids: kids }).done(function (res) {
+        if (res.ok) { FB.toast('success', res.message); setTimeout(function () { location.reload(); }, 700); } else { Swal.fire('Error', res.message, 'error'); }
+      });
+    });
+  });
+})();
+</script>
+JS;
 require __DIR__ . '/_footer.php';

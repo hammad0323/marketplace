@@ -7,7 +7,7 @@
 function entries_filter_keys()
 {
     return ['form_id', 'sid', 'first_name', 'last_name', 'email', 'phone', 'reference', 'age', 'ticket', 'relationship',
-        'date_from', 'date_to', 'tickets_min', 'tickets_max', 'status', 'payment_status', 'q'];
+        'date_from', 'date_to', 'tickets_min', 'tickets_max', 'status', 'payment_status', 'attendance', 'paid', 'q'];
 }
 
 function entries_filters()
@@ -125,6 +125,18 @@ function entries_sql($view, array $f, array &$params)
         $w[] = 's.payment_status = ?';
         $params[] = $f['payment_status'];
     }
+    // attendance is per person: registrant row uses the submission, member rows the child record
+    $attCol = $view === 'children' ? 'c.attended_at' : ($view === 'combined' ? 'IF(c.id IS NULL, s.attended_at, c.attended_at)' : 's.attended_at');
+    if ($f['attendance'] === 'attended') {
+        $w[] = "$attCol IS NOT NULL";
+    } elseif ($f['attendance'] === 'not_attended') {
+        $w[] = "$attCol IS NULL";
+    }
+    if ($f['paid'] === 'paid') {
+        $w[] = "s.payment_status = 'paid'";
+    } elseif ($f['paid'] === 'unpaid') {
+        $w[] = "s.payment_status <> 'paid'";
+    }
     if ($f['q'] !== '') {
         $q = $like($f['q']);
         $cols = ['s.submission_uid', 's.first_name', 's.last_name', 's.email', 's.phone', 's.reference', 's.ticket_number', "CONCAT(s.first_name, ' ', s.last_name)", 'fm.title'];
@@ -148,27 +160,28 @@ function entries_sorts($view)
 {
     if ($view === 'children') {
         return ['id' => 'c.id', 'parent' => 's.id', 'ticket' => 'c.ticket_number', 'first_name' => 'c.first_name', 'last_name' => 'c.last_name',
-            'relationship' => 'c.relationship', 'parent_name' => 's.first_name', 'email' => 's.email', 'date' => 'c.created_at', 'form' => 'fm.title'];
+            'relationship' => 'c.relationship', 'parent_name' => 's.first_name', 'email' => 's.email', 'date' => 'c.created_at', 'form' => 'fm.title', 'attended' => 'c.attended_at'];
     }
     if ($view === 'combined') {
         return ['id' => 's.id', 'parent_name' => 's.first_name', 'email' => 's.email', 'phone' => 's.phone', 'reference' => 's.reference',
             'child_first' => 'IF(c.id IS NULL, s.first_name, c.first_name)', 'child_last' => 'IF(c.id IS NULL, s.last_name, c.last_name)', 'relationship' => 'c.relationship',
-            'ticket' => 'IF(c.id IS NULL, s.ticket_number, c.ticket_number)', 'date' => 's.created_at', 'form' => 'fm.title'];
+            'ticket' => 'IF(c.id IS NULL, s.ticket_number, c.ticket_number)', 'date' => 's.created_at', 'form' => 'fm.title', 'attended' => 'IF(c.id IS NULL, s.attended_at, c.attended_at)'];
     }
     return ['id' => 's.id', 'form' => 'fm.title', 'first_name' => 's.first_name', 'last_name' => 's.last_name', 'email' => 's.email', 'phone' => 's.phone',
-        'reference' => 's.reference', 'age' => 'CAST(s.age AS UNSIGNED)', 'tickets' => 's.ticket_count', 'ticket' => 's.ticket_number', 'date' => 's.created_at', 'status' => 's.status', 'payment' => 's.payment_status', 'amount' => 's.amount'];
+        'reference' => 's.reference', 'age' => 'CAST(s.age AS UNSIGNED)', 'tickets' => 's.ticket_count', 'ticket' => 's.ticket_number', 'date' => 's.created_at', 'status' => 's.status', 'payment' => 's.payment_status', 'amount' => 's.amount', 'attended' => 's.attended_at'];
 }
 
 function entries_select($view)
 {
     if ($view === 'children') {
-        return 'SELECT c.*, s.submission_uid, s.first_name AS p_first, s.last_name AS p_last, s.email AS p_email, s.phone AS p_phone, s.reference AS p_reference, s.status, fm.title AS form_title';
+        return 'SELECT c.*, s.submission_uid, s.first_name AS p_first, s.last_name AS p_last, s.email AS p_email, s.phone AS p_phone, s.reference AS p_reference, s.status, s.payment_status, fm.title AS form_title';
     }
     if ($view === 'combined') {
         return 'SELECT s.id AS sid, s.form_id, s.submission_uid, s.first_name, s.last_name, s.email, s.phone, s.reference, s.age, s.ticket_number AS p_ticket, s.ticket_count, s.status, s.payment_status, s.payment_method, s.amount, s.currency, s.created_at,
             fm.title AS form_title, c.id AS cid, r.ord AS group_index,
             IF(c.id IS NULL, s.first_name, c.first_name) AS c_first, IF(c.id IS NULL, s.last_name, c.last_name) AS c_last,
-            IF(c.id IS NULL, \'Main registrant\', c.relationship) AS relationship, IF(c.id IS NULL, s.ticket_number, c.ticket_number) AS c_ticket';
+            IF(c.id IS NULL, \'Main registrant\', c.relationship) AS relationship, IF(c.id IS NULL, s.ticket_number, c.ticket_number) AS c_ticket,
+            IF(c.id IS NULL, s.attended_at, c.attended_at) AS attended_at, IF(c.id IS NULL, s.attended_by, c.attended_by) AS attended_by';
     }
     return 'SELECT s.*, fm.title AS form_title';
 }
@@ -269,6 +282,10 @@ function entries_columns($view, $formId = 0)
             $cols['p:' . $k] = $col('Parent ' . $f['label'], false);
         }
         $cols['date'] = $col('Submission Date', true, 'date');
+        $cols['payment_status'] = $col('Payment Status', true);
+        $cols['attendance'] = $col('Attendance', true, 'attended');
+        $cols['attended_by'] = $col('Marked by (volunteer)', true);
+        $cols['attended_at'] = $col('Attended at', false, 'attended');
         return $cols;
     }
     if ($view === 'combined') {
@@ -307,6 +324,9 @@ function entries_columns($view, $formId = 0)
     $cols['payment_status'] = $col('Payment Status', true, $view === 'parents' ? 'payment' : null);
     $cols['payment_method'] = $col('Payment Method', false);
     $cols['amount'] = $col('Amount', $view === 'parents', $view === 'parents' ? 'amount' : null);
+    $cols['attendance'] = $col($view === 'parents' ? 'Attendance (registrant)' : 'Attendance', true, 'attended');
+    $cols['attended_by'] = $col('Marked by (volunteer)', true);
+    $cols['attended_at'] = $col('Attended at', false, 'attended');
     return $cols;
 }
 
@@ -379,6 +399,12 @@ function entries_rows($view, array $rows, $formId = 0)
         foreach ($pf as $k => $f) {
             $o['p:' . $k] = $pv[$sid][$k] ?? '';
         }
+        $o['attendance'] = !empty($r['attended_at']) ? 'Attended' : 'Not attended';
+        $o['attended_by'] = !empty($r['attended_at']) ? (string) $r['attended_by'] : '';
+        $o['attended_at'] = !empty($r['attended_at']) ? fmt_date($r['attended_at']) : '';
+        if ($view === 'children') {
+            $o['payment_status'] = entries_pay_label($r['payment_status']);
+        }
         $out[] = $o;
     }
     return $out;
@@ -420,6 +446,8 @@ function entries_cell($key, array $o)
             return '<span class="badge status-' . e($raw['status']) . '">' . e(ucfirst($raw['status'])) . '</span>';
         case 'payment_status':
             return ($raw['payment_status'] ?? 'none') === 'none' ? '<span class="text-muted small">&mdash;</span>' : '<span class="badge pay-' . e($raw['payment_status']) . '">' . e(ucfirst($raw['payment_status'])) . '</span>';
+        case 'attendance':
+            return !empty($raw['attended_at']) ? '<span class="badge text-bg-success"><i class="bi bi-check2"></i> Attended</span>' : '<span class="badge text-bg-light border text-muted">Not attended</span>';
         case 'person':
             return $v === 'Main' ? '<span class="badge text-bg-primary">Main</span>' : e($v);
         case 'date':

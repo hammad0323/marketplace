@@ -84,6 +84,8 @@ function schema_sql()
             ticket_count INT UNSIGNED NOT NULL DEFAULT 0,
             status ENUM('new','confirmed','pending','cancelled') NOT NULL DEFAULT 'new',
             payment_status ENUM('none','pending','paid','failed','cancelled','refunded') NOT NULL DEFAULT 'none',
+            attended_at DATETIME NULL,
+            attended_by VARCHAR(120) NOT NULL DEFAULT '',
             payment_method VARCHAR(120) NOT NULL DEFAULT '',
             amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
             currency VARCHAR(3) NOT NULL DEFAULT '',
@@ -129,6 +131,8 @@ function schema_sql()
             first_name VARCHAR(120) NOT NULL DEFAULT '',
             last_name VARCHAR(120) NOT NULL DEFAULT '',
             relationship VARCHAR(60) NOT NULL DEFAULT '',
+            attended_at DATETIME NULL,
+            attended_by VARCHAR(120) NOT NULL DEFAULT '',
             ticket_number VARCHAR(20) NOT NULL DEFAULT '',
             created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
             updated_at DATETIME NULL ON UPDATE CURRENT_TIMESTAMP,
@@ -227,6 +231,19 @@ function schema_sql()
             updated_at DATETIME NULL ON UPDATE CURRENT_TIMESTAMP,
             PRIMARY KEY (id),
             UNIQUE KEY uq_tab_slug (slug)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+
+        "CREATE TABLE IF NOT EXISTS checkin_pages (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            name VARCHAR(190) NOT NULL,
+            slug VARCHAR(100) NOT NULL,
+            enabled TINYINT(1) NOT NULL DEFAULT 1,
+            code_hash VARCHAR(255) NOT NULL DEFAULT '',
+            form_ids VARCHAR(255) NOT NULL DEFAULT '',
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME NULL ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            UNIQUE KEY uq_checkin_slug (slug)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
 
         "CREATE TABLE IF NOT EXISTS submission_logs (

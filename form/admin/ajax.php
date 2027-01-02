@@ -90,13 +90,49 @@ switch ($action) {
         payment_set_status($pay['id'], $st, post('txn'), null, post('note') ?: 'Updated by admin');
         json_out(['ok' => true, 'message' => 'Payment marked as ' . $st . '.']);
 
+    case 'set_attendance':
+        // admin correction: mark / undo attendance of the registrant or one member
+        $type = post('type') === 'child' ? 'child_submissions' : 'form_submissions';
+        $pid = (int) post('id');
+        $row = db_row("SELECT id, first_name, last_name, " . ($type === 'child_submissions' ? 'submission_id' : 'id AS submission_id') . " FROM $type WHERE id = ?", [$pid]);
+        if (!$row) {
+            json_out(['ok' => false, 'message' => 'Record not found']);
+        }
+        $name = trim($row['first_name'] . ' ' . $row['last_name']);
+        $admin = current_admin();
+        $by = 'Admin: ' . ($admin['username'] ?? 'admin');
+        if (post('on') === '1') {
+            db_exec("UPDATE $type SET attended_at = NOW(), attended_by = ? WHERE id = ? AND attended_at IS NULL", [$by, $pid]);
+            log_submission($row['submission_id'], 'attended', $name . ' marked as attended by ' . $by);
+        } else {
+            db_exec("UPDATE $type SET attended_at = NULL, attended_by = '' WHERE id = ?", [$pid]);
+            log_submission($row['submission_id'], 'attendance_removed', $name . ' attendance removed by ' . $by);
+        }
+        json_out(['ok' => true, 'message' => 'Attendance updated.']);
+
     case 'bulk_delete':
-        $ids = array_filter(array_map('intval', (array) ($_POST['ids'] ?? [])));
+        $ids = array_values(array_unique(array_filter(array_map('intval', (array) ($_POST['ids'] ?? [])))));
+        $cids = array_values(array_unique(array_filter(array_map('intval', (array) ($_POST['child_ids'] ?? [])))));
         $n = 0;
+        $m = 0;
+        foreach ($cids as $cid) {
+            // skip members whose whole registration is being deleted anyway
+            $psid = (int) db_val('SELECT submission_id FROM child_submissions WHERE id = ?', [$cid]);
+            if ($psid && !in_array($psid, $ids, true)) {
+                $m += delete_child($cid) ? 1 : 0;
+            }
+        }
         foreach ($ids as $id) {
             $n += delete_submission($id) ? 1 : 0;
         }
-        json_out(['ok' => true, 'message' => $n . ' submission(s) deleted.']);
+        $msg = [];
+        if ($n || !$m) {
+            $msg[] = $n . ' registration' . ($n === 1 ? '' : 's');
+        }
+        if ($m) {
+            $msg[] = $m . ' member record' . ($m === 1 ? '' : 's');
+        }
+        json_out(['ok' => true, 'message' => implode(' and ', $msg) . ' deleted.']);
 }
 
 json_out(['ok' => false, 'message' => 'Unknown action'], 400);

@@ -421,6 +421,7 @@ function save_submission(array $form, array $parsed, $existingId = 0, $by = 'pub
     $col = function ($k, $max = 190) use ($core) {
         return mb_substr((string) ($core[$k] ?? ''), 0, $max);
     };
+    $keepAtt = [];
 
     db_begin();
     try {
@@ -447,6 +448,11 @@ function save_submission(array $form, array $parsed, $existingId = 0, $by = 'pub
         if ($existingId) {
             db_exec('DELETE FROM ticket_assignments WHERE submission_id = ?', [$existingId]);
             db_exec("UPDATE ticket_numbers SET status = 'available', submission_id = NULL, child_submission_id = NULL, assigned_at = NULL WHERE submission_id = ? AND status = 'assigned'", [$existingId]);
+            // keep members' attendance through the edit (members are re-created below)
+            $keepAtt = [];
+            foreach (db_all('SELECT repeater_name, group_index, attended_at, attended_by FROM child_submissions WHERE submission_id = ? AND attended_at IS NOT NULL', [$existingId]) as $ka) {
+                $keepAtt[$ka['repeater_name'] . '#' . $ka['group_index']] = $ka;
+            }
             db_exec('DELETE FROM child_submissions WHERE submission_id = ?', [$existingId]);
             db_exec('DELETE FROM form_submission_values WHERE submission_id = ?', [$existingId]);
             db_exec(
@@ -483,6 +489,10 @@ function save_submission(array $form, array $parsed, $existingId = 0, $by = 'pub
                     [$sid, (int) $form['id'], $repName, $i + 1, mb_substr($gc['first_name'] ?? '', 0, 120), mb_substr($gc['last_name'] ?? '', 0, 120), mb_substr($gc['relationship'] ?? '', 0, 60), mb_substr($gc['ticket_number'] ?? '', 0, 20)]
                 );
                 $childIds[$repName][$i] = $cid;
+                if (!empty($keepAtt[$repName . '#' . ($i + 1)])) {
+                    $ka = $keepAtt[$repName . '#' . ($i + 1)];
+                    db_exec('UPDATE child_submissions SET attended_at = ?, attended_by = ? WHERE id = ?', [$ka['attended_at'], $ka['attended_by'], $cid]);
+                }
                 foreach ($g['values'] as $name => $item) {
                     $f = $item['field'];
                     db_exec('INSERT INTO child_submission_values (child_id, field_id, field_name, field_label, field_type, value) VALUES (?, ?, ?, ?, ?, ?)',

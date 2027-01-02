@@ -93,6 +93,23 @@ require __DIR__ . '/_header.php';
   </div>
   <div class="col-lg-4">
     <div class="card card-soft mb-3">
+      <div class="card-header bg-transparent fw-semibold"><i class="bi bi-person-check me-1"></i>Attendance</div>
+      <ul class="list-group list-group-flush small">
+        <?php
+        $attPeople = [['parent', $sub['id'], trim($sub['first_name'] . ' ' . $sub['last_name']), 'Registrant', $sub['ticket_number'], $sub['attended_at'], $sub['attended_by']]];
+        foreach ($sub['children'] as $c) {
+            $attPeople[] = ['child', $c['id'], trim($c['first_name'] . ' ' . $c['last_name']), $c['relationship'] ?: 'Member ' . $c['group_index'], $c['ticket_number'], $c['attended_at'], $c['attended_by']];
+        }
+        foreach ($attPeople as $ap): ?>
+        <li class="list-group-item d-flex align-items-center gap-2">
+          <div class="flex-grow-1 min-w-0"><b><?= e($ap[2] ?: '(no name)') ?></b> <span class="text-muted">&middot; <?= e($ap[3]) ?><?= $ap[4] !== '' && $ap[4] !== null ? ' &middot; #' . e($ap[4]) : '' ?></span>
+            <div><?= $ap[5] ? '<span class="text-success fw-semibold"><i class="bi bi-check2"></i> Attended</span> <span class="text-muted">' . e(fmt_date($ap[5])) . ($ap[6] !== '' ? ' &middot; by ' . e($ap[6]) : '') . '</span>' : '<span class="text-muted">Not attended</span>' ?></div></div>
+          <button class="btn btn-sm btn-light no-print js-att" data-type="<?= $ap[0] ?>" data-id="<?= (int) $ap[1] ?>" data-on="<?= $ap[5] ? '0' : '1' ?>" title="<?= $ap[5] ? 'Undo attendance' : 'Mark as attended' ?>"><i class="bi <?= $ap[5] ? 'bi-arrow-counterclockwise' : 'bi-check2-square' ?>"></i></button>
+        </li>
+        <?php endforeach; ?>
+      </ul>
+    </div>
+    <div class="card card-soft mb-3">
       <div class="card-header bg-transparent fw-semibold">Details</div>
       <ul class="list-group list-group-flush small">
         <li class="list-group-item d-flex justify-content-between"><span class="text-muted">Submitted</span><span><?= e(fmt_date($sub['created_at'])) ?></span></li>
@@ -135,7 +152,8 @@ require __DIR__ . '/_header.php';
   </div>
 </div>
 <?php
-$extraFoot = '<script>$("#statusSel").on("change", function(){ FB.post({action:"set_status", id:' . (int) $sub['id'] . ', status:this.value}).done(function(r){ FB.toast(r.ok?"success":"error", r.message); }); });'
+$extraFoot = '<script>$(".js-att").on("click", function(){ var b = $(this), on = String(b.data("on")); Swal.fire({title: on === "1" ? "Mark as attended?" : "Undo attendance?", icon:"question", showCancelButton:true, confirmButtonText:"Yes"}).then(function(r){ if(!r.isConfirmed) return; FB.post({action:"set_attendance", type:b.data("type"), id:b.data("id"), on:on}).done(function(x){ if(x.ok) location.reload(); else Swal.fire("Error", x.message, "error"); }); }); });'
+    . '$("#statusSel").on("change", function(){ FB.post({action:"set_status", id:' . (int) $sub['id'] . ', status:this.value}).done(function(r){ FB.toast(r.ok?"success":"error", r.message); }); });'
     . '$(".js-pay").on("click", function(){ var st = $(this).data("st"); Swal.fire({title:"Mark payment as " + st + "?", input:"text", inputPlaceholder:"Transaction / cheque number (optional)", showCancelButton:true, confirmButtonText:"Save"}).then(function(r){ if(!r.isConfirmed) return; FB.post({action:"set_payment", id:' . (int) $sub['id'] . ', status:st, txn:r.value||"", method:' . json_encode($sub['payment_method'] ?: 'bank') . '}).done(function(x){ if(x.ok) location.reload(); else Swal.fire("Error", x.message, "error"); }); }); });'
     . ($print ? 'window.addEventListener("load", function(){ setTimeout(function(){ window.print(); }, 300); });' : '') . '</script>';
 require __DIR__ . '/_footer.php';
