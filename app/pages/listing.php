@@ -36,7 +36,7 @@ if ($mode === 'category') {
     }
     $heading = $category['name'];
     $intro = $category['description'];
-    $banner = $category['banner_image'] ?: null;
+    $banner = null;   // categories use the full-image banner below
     $subcats = db_all('SELECT * FROM categories WHERE parent_id = ? AND is_active = 1 ORDER BY sort_order, name', [(int) $category['id']]);
     if (!$subcats && $category['parent_id']) {
         $subcats = db_all('SELECT * FROM categories WHERE parent_id = ? AND is_active = 1 ORDER BY sort_order, name', [(int) $category['parent_id']]);
@@ -102,6 +102,28 @@ $activeCount = count($filters['colors']) + count($filters['materials']) + count(
 
 partial('header');
 ?>
+<?php if (!empty($category) && $category['banner_image']):
+    $bStyle = '';
+    if (valid_hex((string) $category['banner_title_color'])) { $bStyle .= '--cb-title:' . $category['banner_title_color'] . ';'; }
+    if (valid_hex((string) $category['banner_text_color'])) { $bStyle .= '--cb-text:' . $category['banner_text_color'] . ';'; }
+    $bStyle .= '--cb-overlay:' . ((int) $category['banner_overlay'] / 100) . ';';
+?>
+<section class="cat-banner cat-banner--<?= e($category['banner_text_align'] ?: 'left') ?>" style="<?= e($bStyle) ?>">
+  <picture class="cat-banner__img">
+    <?php if ($category['banner_mobile_image']): ?><source media="(max-width: 767.98px)" srcset="<?= e(media_url($category['banner_mobile_image'])) ?>"><?php endif; ?>
+    <img src="<?= e(media_url($category['banner_image'])) ?>" alt="<?= e($category['image_alt'] ?: $category['name']) ?>" width="2000" height="700" fetchpriority="high">
+  </picture>
+  <div class="cat-banner__text">
+    <div class="container container--wide">
+      <div class="cat-banner__inner">
+        <?php partial('breadcrumbs'); ?>
+        <h1 class="page-title" data-reveal="fade-up"><?= e($heading) ?></h1>
+        <?php if ($intro): ?><div class="page-intro" data-reveal="fade-up"><?= rich_text(excerpt($intro, 400)) ?></div><?php endif; ?>
+      </div>
+    </div>
+  </div>
+</section>
+<?php else: ?>
 <section class="page-hero<?= $banner ? ' page-hero--image' : '' ?>">
   <?php if ($banner): ?><div class="page-hero__bg" data-parallax-box><img src="<?= e(media_url($banner)) ?>" alt="" data-parallax="0.2"></div><?php endif; ?>
   <div class="container container--wide page-hero__inner">
@@ -110,6 +132,7 @@ partial('header');
     <?php if ($intro): ?><div class="page-intro" data-reveal="fade-up"><?= rich_text(excerpt($intro, 400)) ?></div><?php endif; ?>
   </div>
 </section>
+<?php endif; ?>
 
 <div class="container container--wide listing">
   <?php if ($subcats): ?>

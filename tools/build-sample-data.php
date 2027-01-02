@@ -213,7 +213,10 @@ foreach ($data['categories'] as $i => $c) {
     $catRows[] = [
         'id' => $id, 'parent_id' => null, 'name' => $c['name'], 'slug' => $c['slug'], 'short_description' => $c['short'],
         'description' => '<p>' . $c['short'] . ' Every Beglet piece carries its own painted artwork, so each design is distinct.</p>',
-        'image' => "assets/img/catalog/categories/{$c['slug']}.jpg", 'banner_image' => "assets/img/catalog/categories/{$c['slug']}-banner.jpg",
+        'image' => "assets/img/catalog/categories/{$c['slug']}.jpg", 'banner_image' => is_file(__DIR__ . "/../assets/img/catalog/categories/{$c['slug']}-banner-wide.jpg") ? "assets/img/catalog/categories/{$c['slug']}-banner-wide.jpg" : "assets/img/catalog/categories/{$c['slug']}-banner.jpg",
+        'banner_title_color' => is_file(__DIR__ . "/../assets/img/catalog/categories/{$c['slug']}-banner-wide.jpg") ? null : '#FFFFFF',
+        'banner_text_color' => is_file(__DIR__ . "/../assets/img/catalog/categories/{$c['slug']}-banner-wide.jpg") ? null : '#E8DDCC',
+        'banner_mobile_image' => is_file(__DIR__ . "/../assets/img/catalog/categories/{$c['slug']}-banner-mobile.jpg") ? "assets/img/catalog/categories/{$c['slug']}-banner-mobile.jpg" : null,
         'image_alt' => $c['name'] . ' by Beglet', 'seo_title' => $c['name'] . ' — Painted Leather', 'meta_description' => $c['short'],
         'sort_order' => $i + 1, 'is_active' => 1, 'show_on_home' => 1,
     ];

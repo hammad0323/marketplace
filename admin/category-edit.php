@@ -18,6 +18,10 @@ if (is_post()) {
         'sort_order' => input_int('sort_order'),
         'is_active' => input_bool('is_active'),
         'show_on_home' => input_bool('show_on_home'),
+        'banner_title_color' => valid_hex(input('banner_title_color')) ? input('banner_title_color') : null,
+        'banner_text_color' => valid_hex(input('banner_text_color')) ? input('banner_text_color') : null,
+        'banner_text_align' => in_array(input('banner_text_align'), ['left', 'center', 'right'], true) ? input('banner_text_align') : 'left',
+        'banner_overlay' => max(0, min(80, input_int('banner_overlay'))),
     ];
     if ($d['name'] === '') {
         $errors[] = 'Name is required.';
@@ -39,11 +43,13 @@ if (is_post()) {
     }
     [$img, $e1] = handle_image_field('image', $cat['image'] ?? null, 'categories');
     [$banner, $e2] = handle_image_field('banner_image', $cat['banner_image'] ?? null, 'categories');
-    foreach (array_filter([$e1, $e2]) as $er) {
+    [$bannerMobile, $e3] = handle_image_field('banner_mobile_image', $cat['banner_mobile_image'] ?? null, 'categories');
+    foreach (array_filter([$e1, $e2, $e3]) as $er) {
         $errors[] = $er;
     }
     $d['image'] = $img ?: null;
     $d['banner_image'] = $banner ?: null;
+    $d['banner_mobile_image'] = $bannerMobile ?: null;
     if (!$errors) {
         if ($cat) {
             db_update('categories', $d, 'id = ?', [$id]);
@@ -85,7 +91,13 @@ admin_header($id ? 'Edit category' : 'Add category', 'categories');
     <?= f_number('sort_order', 'Display order', $c['sort_order'], ['step' => 1]) ?>
     <?= f_image('image', 'Card image (portrait 9:11)', $c['image'] ?? null) ?>
     <?= f_text('image_alt', 'Image alt text', $c['image_alt'] ?? '') ?>
-    <?= f_image('banner_image', 'Page banner (wide)', $c['banner_image'] ?? null) ?>
+    <h2 class="h6 mt-4">Category page banner</h2>
+    <?= f_image('banner_image', 'Desktop banner', $c['banner_image'] ?? null, 'Wide image, e.g. 2000×700. Shown in full, with the heading on top.') ?>
+    <?= f_image('banner_mobile_image', 'Mobile banner', $c['banner_mobile_image'] ?? null, 'For phones, e.g. 1080×864. Blank = the desktop banner is used.') ?>
+    <?= f_color('banner_title_color', 'Heading colour', $c['banner_title_color'] ?? '', 'Blank = navy.') ?>
+    <?= f_color('banner_text_color', 'Description colour', $c['banner_text_color'] ?? '', 'Blank = grey.') ?>
+    <?= f_select('banner_text_align', 'Text position (desktop)', ['left' => 'Left', 'center' => 'Centre', 'right' => 'Right'], $c['banner_text_align'] ?? 'left') ?>
+    <?= f_number('banner_overlay', 'Darken the banner (%)', $c['banner_overlay'] ?? 0, ['min' => 0, 'max' => 80, 'step' => 5], '0 = image as uploaded. Raise it if light text is hard to read on a bright image.') ?>
   </div></div></div>
 </div>
 <div class="sticky-actions"><?= f_submit() ?> <a href="<?= e(admin_url('categories')) ?>" class="btn btn-light">Back</a></div>
