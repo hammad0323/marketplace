@@ -56,6 +56,11 @@ if (is_post()) {
         }
     }
     [$logo, $e1] = handle_image_field('logo', setting('logo_path') ?: null, 'brand');
+    [$logoIcon, $e4] = handle_image_field('logo_icon', setting('logo_icon_path') ?: null, 'brand');
+    if ($e4) {
+        $errors[] = $e4;
+    }
+    $logoStyle = in_array($_POST['logo_style'] ?? '', ['icon_name', 'icon_as_b', 'text'], true) ? $_POST['logo_style'] : 'icon_name';
     [$favicon, $e2] = handle_image_field('favicon', strpos((string) setting('favicon_path'), 'uploads/') === 0 ? setting('favicon_path') : null, 'brand');
     [$mega, $e3] = handle_image_field('mega_menu_image', setting('mega_menu_image') ?: null, 'brand');
     foreach (array_filter([$e1, $e2, $e3]) as $er) {
@@ -67,6 +72,8 @@ if (is_post()) {
         }
         save_setting('main_menu', $menu, 'general');
         save_setting('logo_path', (string) $logo, 'general');
+        save_setting('logo_icon_path', (string) $logoIcon, 'general');
+        save_setting('logo_style', $logoStyle, 'general');
         if ($favicon !== null) {
             save_setting('favicon_path', $favicon ?: 'assets/img/brand/favicon-64.png', 'general');
         }
@@ -88,6 +95,8 @@ admin_header('General settings', 'settings');
       <div class="col-md-6"><?= f_text('site_name', 'Website name', $v('site_name')) ?></div><div class="col-md-6"><?= f_text('brand_name', 'Brand name', $v('brand_name')) ?></div>
       <div class="col-md-6"><?= f_text('site_tagline', 'Tagline', $v('site_tagline')) ?></div><div class="col-md-6"><?= f_text('browser_title', 'Homepage browser title', $v('browser_title')) ?></div>
       <div class="col-md-6"><?= f_image('logo', 'Logo (blank = text wordmark)', setting('logo_path') ?: null, 'Light logo for the dark header. PNG/WebP, ~300×80.') ?></div>
+      <div class="col-md-6"><?= f_select('logo_style', 'Text logo style', ['icon_name' => 'Icon + full brand name (e.g. icon BEGLET)', 'icon_as_b' => 'Icon replaces the first letter B (icon EGLET)', 'text' => 'Brand name only, no icon'], setting('logo_style', 'icon_name'), [], 'Used when no logo image is uploaded.') ?></div>
+      <div class="col-md-6"><?= f_image('logo_icon', 'Logo icon (beside the brand name)', setting('logo_icon_path') ?: null, 'Square or near-square PNG with a transparent background. Blank = the gold bag-B icon.') ?></div>
       <div class="col-md-6"><?= f_image('favicon', 'Site icon / favicon', setting('favicon_path') ?: null, 'Square PNG, 512×512.') ?></div>
       <div class="col-12"><?= f_textarea('footer_about', 'Footer description', $v('footer_about'), ['rows' => 2]) ?></div>
       <div class="col-12"><?= f_text('copyright_text', 'Copyright text', $v('copyright_text')) ?></div>

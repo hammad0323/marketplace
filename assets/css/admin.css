@@ -87,3 +87,5 @@ a.stat-card:hover { transform: translateY(-2px); color: inherit; }
 .rte__area p { margin: 0 0 .6em; } .rte__area h2 { font-size: 1.25rem; } .rte__area h3 { font-size: 1.08rem; }
 .rte__area ul, .rte__area ol { padding-left: 1.4em; margin-bottom: .6em; }
 .rte__area blockquote { border-left: 3px solid #B99A5B; padding-left: .8em; color: #555; }
+
+.admin-wordmark.brand__word--icon .brand__mark, .brand__word--icon .brand__mark { margin-right: .28em; }

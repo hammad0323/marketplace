@@ -280,11 +280,7 @@
     var $b = $(this);
     $b.addClass('is-loading');
     $.post(api('cart'), { action: 'add', product_id: $b.data('add-to-cart'), quantity: 1, view: 'mini' })
-      .done(function (r) {
-        trackAdd(r); setCartCount(r.count);
-        if ($b.is('[data-buy-now-card]')) { window.location.href = B.base + '/checkout'; return; }
-        loadMiniCart(r.html); if (miniCart) miniCart.show(); else notify('success', r.message);
-      })
+      .done(function (r) { trackAdd(r); setCartCount(r.count); loadMiniCart(r.html); if (miniCart) miniCart.show(); else notify('success', r.message); })
       .fail(function (x) { notify('error', errorMessage(x)); })
       .always(function () { $b.removeClass('is-loading'); });
   });
@@ -319,7 +315,7 @@
         $f.find('[data-off]').text('Save ' + v.off + '%').prop('hidden', !v.off);
         $f.find('[data-stock]').attr('class', 'stock stock--' + v.stock_class + ' buybox__stock').find('span').text(v.stock_label);
         $f.find('[data-add-btn], [data-buy-now]').prop('disabled', !v.available);
-        $f.find('[data-add-text]').text(v.available ? (v.stock_class === 'preorder' ? 'Pre-order' : 'Add to bag') : 'Sold out');
+        $f.find('[data-add-text]').text(v.available ? (v.stock_class === 'preorder' ? 'Pre-order' : 'Add to cart') : 'Sold out');
         $qty.attr('max', Math.max(1, v.max));
         if (parseInt($qty.val(), 10) > v.max) $qty.val(Math.max(1, v.max));
         if (v.image !== null && $gallery.length) $gallery.trigger('gallery:go', [v.image]);

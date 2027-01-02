@@ -82,7 +82,7 @@ $wish = wishlist_enabled() && in_wishlist((int) $p['id']);
       <button type="button" data-qty-plus aria-label="Increase quantity"><i class="bi bi-plus"></i></button>
     </div>
     <button type="submit" class="btn-lux btn-lux--block" data-add-btn <?= is_purchasable($avail) ? '' : 'disabled' ?>>
-      <span data-add-text><?= is_purchasable($avail) ? ($avail === 'preorder' ? 'Pre-order' : 'Add to bag') : 'Sold out' ?></span>
+      <span data-add-text><?= is_purchasable($avail) ? ($avail === 'preorder' ? 'Pre-order' : 'Add to cart') : 'Sold out' ?></span>
     </button>
     <?php if (wishlist_enabled()): ?>
       <button type="button" class="btn-icon-square<?= $wish ? ' is-active' : '' ?>" data-wishlist="<?= (int) $p['id'] ?>" aria-pressed="<?= $wish ? 'true' : 'false' ?>" aria-label="Wishlist"><i class="bi <?= $wish ? 'bi-heart-fill' : 'bi-heart' ?>"></i></button>

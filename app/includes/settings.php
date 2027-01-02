@@ -138,10 +138,19 @@ function currency_code(): string
  */
 function brand_wordmark(string $class = 'brand__word'): string
 {
-    $name = strtoupper((string) setting('brand_name', 'Beglet'));
-    if ($name === '' || $name[0] !== 'B') {
-        return '<span class="' . e($class) . '">' . e($name) . '</span>';
+    $name = trim((string) setting('brand_name', 'BEGLET'));
+    $upper = mb_strtoupper($name);
+    $style = setting('logo_style', 'icon_name');
+    $icon = setting('logo_icon_path') ?: 'assets/img/brand/beglet-mark-96.png';
+    $img = '<img class="brand__mark" src="' . e(media_url($icon)) . '" alt="" width="47" height="48">';
+    if ($style === 'text' || $upper === '') {
+        return '<span class="' . e($class) . ' brand__word--mark">' . e($upper) . '</span>';
     }
-    return '<span class="' . e($class) . ' brand__word--mark"><img class="brand__mark" src="' . e(asset('img/brand/beglet-mark-96.png')) . '" alt="" width="47" height="48">'
-        . '<span aria-hidden="true">' . e(substr($name, 1)) . '</span><span class="visually-hidden">' . e($name) . '</span></span>';
+    // "Icon replaces the first letter": only when the name really starts with B (the bag-B icon)
+    if ($style === 'icon_as_b' && $upper[0] === 'B') {
+        return '<span class="' . e($class) . ' brand__word--mark">' . $img
+            . '<span aria-hidden="true">' . e(mb_substr($upper, 1)) . '</span><span class="visually-hidden">' . e($upper) . '</span></span>';
+    }
+    // Default: icon, then the full brand name exactly as typed (capitalised)
+    return '<span class="' . e($class) . ' brand__word--mark brand__word--icon">' . $img . '<span>' . e($upper) . '</span></span>';
 }
