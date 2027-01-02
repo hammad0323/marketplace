@@ -109,7 +109,7 @@ $settings = [
     ['announcement_bg', '#0A1426', 'general'], ['announcement_color', '#E8DDCC', 'general'], ['announcement_interval', '5000', 'general'],
     ['pdp_delivery_text', 'Dispatched within 1–2 working days', 'general'], ['pdp_returns_text', 'Easy returns — see our returns policy', 'general'],
     ['pdp_shipping_returns', "Delivery is free to Pakistan, the USA, Canada and the UK. In the UAE delivery is AED 25, and free on orders of AED 150 or more. Your delivery charge and estimated delivery time are shown at checkout before you place your order.\n\nIf something is not right, you can request a return in line with our Returns Policy. Items should be unused and in their original packaging.", 'general'],
-    ['whatsapp_float', '1', 'general'], ['whatsapp_message', 'Hello Beglet, I have a question.', 'general'],
+    ['whatsapp_float', '0', 'general'], ['whatsapp_message', 'Hello Beglet, I have a question.', 'general'],
     ['contact_intro', 'Questions about a product or an order? We usually reply within one working day.', 'general'],
     ['shop_heading', 'Shop All', 'general'], ['shop_intro', 'Painted long wallets, mobile wallets, men\'s wallets, handle clutches and our signature 4-in-1 gift sets.', 'general'],
     ['shop_seo_title', 'Shop Painted Leather Wallets & Gift Sets', 'seo'], ['shop_meta_description', 'Browse the full Beglet collection of leather wallets, card holders, travel wallets and accessories.', 'seo'],
@@ -127,7 +127,7 @@ $settings = [
 $theme = [
     'theme_primary' => '#214E9B', 'theme_secondary' => '#101D35', 'theme_dark' => '#0A1426', 'theme_ivory' => '#F7F5F0', 'theme_beige' => '#E8DDCC',
     'theme_accent' => '#B99A5B', 'theme_header_bg' => '#101D35', 'theme_header_text' => '#F7F5F0', 'theme_footer_bg' => '#0A1426', 'theme_footer_text' => '#E8DDCC',
-    'theme_button_bg' => '#214E9B', 'theme_button_text' => '#FFFFFF', 'theme_body_bg' => '#F7F5F0', 'theme_text' => '#1B2333', 'theme_fonts' => 'cormorant_inter',
+    'theme_button_bg' => '#214E9B', 'theme_button_text' => '#FFFFFF', 'theme_body_bg' => '#F7F5F0', 'theme_text' => '#1B2333', 'theme_fonts' => 'arial',
     'theme_base_font_size' => '16', 'theme_container' => '1320', 'theme_section_spacing' => '96', 'theme_radius' => '4', 'theme_card_style' => 'classic',
     'theme_header_layout' => 'logo_left', 'theme_footer_layout' => 'columns', 'theme_mobile_columns' => '2', 'theme_mobile_sticky_cart' => '1', 'theme_animations' => '1',
 ];

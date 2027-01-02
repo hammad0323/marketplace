@@ -280,7 +280,11 @@
     var $b = $(this);
     $b.addClass('is-loading');
     $.post(api('cart'), { action: 'add', product_id: $b.data('add-to-cart'), quantity: 1, view: 'mini' })
-      .done(function (r) { trackAdd(r); setCartCount(r.count); loadMiniCart(r.html); if (miniCart) miniCart.show(); else notify('success', r.message); })
+      .done(function (r) {
+        trackAdd(r); setCartCount(r.count);
+        if ($b.is('[data-buy-now-card]')) { window.location.href = B.base + '/checkout'; return; }
+        loadMiniCart(r.html); if (miniCart) miniCart.show(); else notify('success', r.message);
+      })
       .fail(function (x) { notify('error', errorMessage(x)); })
       .always(function () { $b.removeClass('is-loading'); });
   });

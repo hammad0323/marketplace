@@ -26,7 +26,14 @@ if (is_post()) {
         'category_id' => input_int('category_id'),
         'subcategory_id' => input_int('subcategory_id') ?: null,
         'status' => in_array(input('status'), ['draft', 'published', 'inactive'], true) ? input('status') : 'draft',
-        'short_description' => mb_substr(input('short_description'), 0, 500) ?: null,
+        'short_description' => (function () {
+            $h = sanitize_html($_POST['short_description'] ?? '');
+            $h = trim(preg_replace('~<(p|div)>(\s|&nbsp;|\xC2\xA0|<br\s*/?>)*</\1>~i', '', $h));
+            if (mb_strlen(trim(strip_tags($h))) > 600) {
+                throw new RuntimeException('The short description is too long: keep it under 600 characters of text.');
+            }
+            return trim(strip_tags($h)) === '' ? null : mb_substr($h, 0, 4000);
+        })(),
         'description' => sanitize_html($_POST['description'] ?? '') ?: null,
         'regular_price' => input_float('regular_price'),
         'sale_price' => input_float('sale_price'),
@@ -410,8 +417,8 @@ admin_header($id ? 'Edit: ' . ($p['name'] ?? '') : 'Add product', 'products');
         <div class="col-md-6"><?= f_text('sku', 'SKU (unique)', $p['sku'] ?? '', ['required' => true, 'maxlength' => 64]) ?></div>
         <div class="col-md-6"><?= f_text('slug', 'URL slug', $p['slug'] ?? '', ['maxlength' => 190, 'data-slug-target' => true], '/product/your-slug — changing it creates a 301 redirect automatically.') ?></div>
       </div>
-      <?= f_textarea('short_description', 'Short description', $p['short_description'] ?? '', ['rows' => 3, 'maxlength' => 500]) ?>
-      <?= f_textarea('description', 'Full description', $p['description'] ?? '', ['rows' => 10], 'Basic HTML allowed: <p>, <strong>, <em>, <ul>, <li>, <h2>, <h3>, <a>. Scripts and styles are removed.') ?>
+      <?= f_textarea('short_description', 'Short description', $p['short_description'] ?? '', ['rows' => 4, 'data-editor' => 'short'], 'Shown beside the price on the product page. Up to 600 characters.') ?>
+      <?= f_textarea('description', 'Full description', $p['description'] ?? '', ['rows' => 10, 'data-editor' => 'full']) ?>
     </div>
     <div class="col-lg-4">
       <?= f_select('status', 'Status', ['draft' => 'Draft', 'published' => 'Published', 'inactive' => 'Inactive'], $p['status'] ?? 'draft') ?>

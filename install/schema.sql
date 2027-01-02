@@ -162,7 +162,7 @@ CREATE TABLE products (
   name                VARCHAR(190) NOT NULL,
   slug                VARCHAR(200) NOT NULL UNIQUE,
   sku                 VARCHAR(64)  NOT NULL UNIQUE,
-  short_description   VARCHAR(500) NULL,
+  short_description   TEXT NULL,
   description         MEDIUMTEXT   NULL,
   regular_price       DECIMAL(12,2) NOT NULL,
   sale_price          DECIMAL(12,2) NULL,

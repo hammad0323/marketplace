@@ -39,10 +39,11 @@ $bodyClasses = trim(($GLOBALS['body_class'] ?? '') . ' card-style-' . theme('the
 <meta name="theme-color" content="<?= e(theme('theme_header_bg')) ?>">
 <link rel="icon" href="<?= e(media_url(setting('favicon_path', 'assets/img/brand/favicon-64.png'))) ?>">
 <link rel="apple-touch-icon" href="<?= e(path_url('assets/img/brand/apple-touch-icon.png')) ?>">
-<link rel="preload" href="<?= e(path_url('assets/vendor/fonts/cormorant-garamond-latin-500-normal.woff2')) ?>" as="font" type="font/woff2" crossorigin>
+<?php $webfonts = current_fonts()['webfonts'] ?? true; ?>
+<?php if ($webfonts): ?><link rel="preload" href="<?= e(path_url('assets/vendor/fonts/cormorant-garamond-latin-500-normal.woff2')) ?>" as="font" type="font/woff2" crossorigin><?php endif; ?>
 <link rel="stylesheet" href="<?= e(asset('vendor/bootstrap/bootstrap.min.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('vendor/bootstrap-icons/bootstrap-icons.min.css')) ?>">
-<link rel="stylesheet" href="<?= e(asset('vendor/fonts/fonts.css')) ?>">
+<?php if ($webfonts): ?><link rel="stylesheet" href="<?= e(asset('vendor/fonts/fonts.css')) ?>"><?php endif; ?>
 <link rel="stylesheet" href="<?= e(asset('vendor/sweetalert2/sweetalert2.min.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
 <style><?= theme_css_vars() ?></style>

@@ -45,7 +45,7 @@ $wish = wishlist_enabled() && in_wishlist((int) $p['id']);
     <del class="price price--old" data-regular <?= ($selected ? $selected['regular'] : ($pricing['on_sale'] ? 1 : null)) ? '' : 'hidden' ?>><?= e($selected['regular'] ?? money($pricing['regular'])) ?></del>
     <span class="badge-tag badge-tag--sale" data-off <?= ($selected['off'] ?? $off) ? '' : 'hidden' ?>>Save <?= (int) ($selected['off'] ?? $off) ?>%</span>
   </div>
-  <?php if ($p['short_description']): ?><p class="buybox__short"><?= e($p['short_description']) ?></p><?php endif; ?>
+  <?php if ($p['short_description']): ?><div class="buybox__short prose"><?= rich_text($p['short_description']) ?></div><?php endif; ?>
 
   <?php if ($variantData): ?>
     <fieldset class="variant-picker">

@@ -168,7 +168,7 @@ CREATE TABLE products (
   name                VARCHAR(190) NOT NULL,
   slug                VARCHAR(200) NOT NULL UNIQUE,
   sku                 VARCHAR(64)  NOT NULL UNIQUE,
-  short_description   VARCHAR(500) NULL,
+  short_description   TEXT NULL,
   description         MEDIUMTEXT   NULL,
   regular_price       DECIMAL(12,2) NOT NULL,
   sale_price          DECIMAL(12,2) NULL,
@@ -982,7 +982,7 @@ INSERT INTO `admin_role_permissions` (`role_id`,`permission_id`) VALUES
 
 -- Default administrator. Password: ChangeMe@2026 (you will be forced to change it on first login)
 INSERT INTO `admins` (`id`,`role_id`,`name`,`email`,`password_hash`,`status`,`must_change_password`) VALUES
-(1,1,'Store Owner','admin@example.com','$2y$10$1gZ9lfWxuJ9iyplHGba43.rom5jz4tIRA/qcFYHfPOlHE7ALuIC1e','active',1);
+(1,1,'Store Owner','admin@example.com','$2y$10$lzvlGpfE972s5oTusXN1reMyjlmP5lqpmCzKBhSoLFLv2fbqKgmsi','active',1);
 
 INSERT INTO `site_settings` (`setting_key`,`setting_value`,`setting_group`) VALUES
 ('site_name','Beglet','general'),
@@ -1042,7 +1042,7 @@ INSERT INTO `site_settings` (`setting_key`,`setting_value`,`setting_group`) VALU
 ('pdp_delivery_text','Dispatched within 1–2 working days','general'),
 ('pdp_returns_text','Easy returns — see our returns policy','general'),
 ('pdp_shipping_returns','Delivery is free to Pakistan, the USA, Canada and the UK. In the UAE delivery is AED 25, and free on orders of AED 150 or more. Your delivery charge and estimated delivery time are shown at checkout before you place your order.\n\nIf something is not right, you can request a return in line with our Returns Policy. Items should be unused and in their original packaging.','general'),
-('whatsapp_float','1','general'),
+('whatsapp_float','0','general'),
 ('whatsapp_message','Hello Beglet, I have a question.','general'),
 ('contact_intro','Questions about a product or an order? We usually reply within one working day.','general'),
 ('shop_heading','Shop All','general'),
@@ -1088,7 +1088,7 @@ INSERT INTO `site_settings` (`setting_key`,`setting_value`,`setting_group`) VALU
 ('theme_button_text','#FFFFFF','theme'),
 ('theme_body_bg','#F7F5F0','theme'),
 ('theme_text','#1B2333','theme'),
-('theme_fonts','cormorant_inter','theme'),
+('theme_fonts','arial','theme'),
 ('theme_base_font_size','16','theme'),
 ('theme_container','1320','theme'),
 ('theme_section_spacing','96','theme'),

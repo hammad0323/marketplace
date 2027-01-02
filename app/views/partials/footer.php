@@ -79,7 +79,7 @@ $footerLayout = theme('theme_footer_layout');
   </div>
 </footer>
 
-<?php if ($whatsapp && setting_bool('whatsapp_float', true)): ?>
+<?php if ($whatsapp && setting_bool('whatsapp_float', false)): ?>
 <a class="whatsapp-float" href="https://wa.me/<?= e($whatsapp) ?>?text=<?= rawurlencode(setting('whatsapp_message', 'Hello Beglet, I have a question.')) ?>" target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp"><i class="bi bi-whatsapp"></i></a>
 <?php endif; ?>
 

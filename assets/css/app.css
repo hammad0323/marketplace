@@ -48,7 +48,7 @@ body {
   text-rendering: optimizeLegibility;
   overflow-x: hidden;
 }
-h1, h2, h3, h4, .h1, .h2, .h3, .h4, .h5 { font-family: var(--font-heading); font-weight: 500; color: var(--bg-secondary); letter-spacing: .005em; line-height: 1.15; }
+h1, h2, h3, h4, .h1, .h2, .h3, .h4, .h5 { font-family: var(--font-heading); font-weight: var(--fw-heading, 500); color: var(--bg-secondary); letter-spacing: .005em; line-height: 1.15; }
 a { color: var(--bg-primary); text-decoration: none; transition: color .25s var(--ease); }
 a:hover { color: var(--bg-secondary); }
 img { max-width: 100%; height: auto; }
@@ -951,3 +951,31 @@ img { max-width: 100%; height: auto; }
 @media (max-width: 374.98px) {
   .site-header .brand__tag { font-size: .52rem; letter-spacing: .12em; margin-right: -.12em; }
 }
+
+/* Product card: full-width "Add to cart" and "Buy it now" on their own lines (phones and tablets) */
+.product-card__buy { display: none; }
+@media (max-width: 991.98px) {
+  .product-card__buy { display: grid; gap: 8px; margin-top: 12px; }
+  .product-card__buy .btn-lux, .product-card__buy .btn-outline-lux { height: 42px; padding: 0 10px; font-size: .68rem; letter-spacing: .1em; white-space: nowrap; }
+  .product-card__buy .is-loading { opacity: .6; pointer-events: none; }
+  .product-card__actions { display: none; }
+}
+
+/* Arial is much wider than the serif the sizes were set for: --hs (from Theme settings) scales the big display
+   headings down, and the announcement bar keeps to one line on phones. */
+.hero__title { font-size: calc(clamp(2.6rem, 6.4vw, 5.6rem) * var(--hs, 1)); font-weight: var(--fw-heading, 400); letter-spacing: -.01em; }
+.page-title { font-size: calc(clamp(2.2rem, 4.5vw, 3.6rem) * var(--hs, 1)); }
+.section-title { font-size: calc(clamp(2rem, 3.6vw, 3.1rem) * var(--hs, 1)); }
+.story__text .section-title { font-size: calc(clamp(2.2rem, 4vw, 3.4rem) * var(--hs, 1)); }
+.feature-banner__content .section-title { font-size: calc(clamp(2.4rem, 5vw, 4.4rem) * var(--hs, 1)); }
+.buybox__title { font-size: calc(clamp(2.1rem, 3.6vw, 3rem) * var(--hs, 1)); }
+@media (max-width: 991.98px) { .hero__title { font-size: calc(clamp(2.4rem, 5.6vw, 3.2rem) * var(--hs, 1)); } }
+@media (max-width: 767.98px) {
+  .hero__title { font-size: calc(clamp(1.85rem, 8.2vw, 2.45rem) * var(--hs, 1)); }
+  .announcement { font-size: .62rem; letter-spacing: .06em; }
+  .announcement__item { padding: 0 10px; white-space: nowrap; }
+}
+@media (min-width: 992px) and (max-width: 1199.98px) { .hero__title { font-size: calc(clamp(2.4rem, 4.6vw, 3.4rem) * var(--hs, 1)); } }
+
+.buybox__short.prose p:last-child { margin-bottom: 0; }
+.buybox__short.prose ul, .buybox__short.prose ol { padding-left: 1.2em; margin-bottom: .6em; }

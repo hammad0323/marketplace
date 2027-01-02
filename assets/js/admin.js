@@ -142,3 +142,76 @@
     });
   });
 })();
+
+
+// ---------- Rich text editor for textareas marked data-editor ----------
+(function () {
+  var TOOLS = {
+    short: ['bold', 'italic', 'underline', '|', 'ul', 'ol', '|', 'link', 'clear'],
+    full: ['h2', 'h3', 'p', '|', 'bold', 'italic', 'underline', '|', 'ul', 'ol', 'quote', '|', 'link', 'clear', '|', 'html']
+  };
+  var DEF = {
+    bold: ['bi-type-bold', 'Bold', function () { document.execCommand('bold'); }],
+    italic: ['bi-type-italic', 'Italic', function () { document.execCommand('italic'); }],
+    underline: ['bi-type-underline', 'Underline', function () { document.execCommand('underline'); }],
+    ul: ['bi-list-ul', 'Bullet list', function () { document.execCommand('insertUnorderedList'); }],
+    ol: ['bi-list-ol', 'Numbered list', function () { document.execCommand('insertOrderedList'); }],
+    h2: ['bi-type-h2', 'Heading', function () { document.execCommand('formatBlock', false, 'h2'); }],
+    h3: ['bi-type-h3', 'Sub-heading', function () { document.execCommand('formatBlock', false, 'h3'); }],
+    p: ['bi-paragraph', 'Normal text', function () { document.execCommand('formatBlock', false, 'p'); }],
+    quote: ['bi-quote', 'Quote', function () { document.execCommand('formatBlock', false, 'blockquote'); }],
+    link: ['bi-link-45deg', 'Link', function () {
+      var url = window.prompt('Link address (e.g. /shop or https://...)');
+      if (!url) return;
+      if (!/^(https?:\/\/|\/|mailto:|tel:)/i.test(url)) url = 'https://' + url;
+      document.execCommand('createLink', false, url);
+    }],
+    clear: ['bi-eraser', 'Clear formatting', function () { document.execCommand('removeFormat'); document.execCommand('unlink'); }]
+  };
+  function toHtml(text) {
+    if (!text.trim()) return '';
+    if (/<[a-z][\s\S]*>/i.test(text)) return text;
+    return text.trim().split(/\n\s*\n/).map(function (p) {
+      return '<p>' + p.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n/g, '<br>') + '</p>';
+    }).join('');
+  }
+  document.querySelectorAll('textarea[data-editor]').forEach(function (ta) {
+    var kind = TOOLS[ta.dataset.editor] ? ta.dataset.editor : 'short';
+    var wrap = document.createElement('div'); wrap.className = 'rte';
+    var bar = document.createElement('div'); bar.className = 'rte__bar'; bar.setAttribute('role', 'toolbar');
+    var area = document.createElement('div'); area.className = 'rte__area form-control'; area.contentEditable = 'true';
+    area.style.minHeight = (parseInt(ta.getAttribute('rows'), 10) || 4) * 1.7 + 'em';
+    area.innerHTML = toHtml(ta.value);
+    var source = false;
+    TOOLS[kind].forEach(function (k) {
+      if (k === '|') { var s = document.createElement('span'); s.className = 'rte__sep'; bar.appendChild(s); return; }
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'rte__btn';
+      if (k === 'html') {
+        b.innerHTML = '<i class="bi bi-code-slash"></i>'; b.title = 'Edit HTML';
+        b.addEventListener('click', function () {
+          source = !source; b.classList.toggle('is-on', source);
+          if (source) { ta.value = area.innerHTML; ta.hidden = false; area.hidden = true; ta.focus(); }
+          else { area.innerHTML = toHtml(ta.value); ta.hidden = true; area.hidden = false; area.focus(); }
+          bar.querySelectorAll('.rte__btn').forEach(function (x) { if (x !== b) x.disabled = source; });
+        });
+      } else {
+        b.innerHTML = '<i class="bi ' + DEF[k][0] + '"></i>'; b.title = DEF[k][1];
+        b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+        b.addEventListener('click', function () { area.focus(); DEF[k][2](); sync(); });
+      }
+      b.setAttribute('aria-label', b.title); bar.appendChild(b);
+    });
+    function sync() { if (!source) ta.value = area.innerHTML.replace(/<(p|div)>(\s|&nbsp;|<br\s*\/?>)*<\/\1>/gi, '').replace(/^(<br\s*\/?>|\s)+$/i, ''); }
+    area.addEventListener('input', sync);
+    area.addEventListener('paste', function (e) {   // paste as plain text so outside styles don't come along
+      e.preventDefault();
+      var t = (e.clipboardData || window.clipboardData).getData('text/plain');
+      document.execCommand('insertText', false, t); sync();
+    });
+    ta.parentNode.insertBefore(wrap, ta); wrap.appendChild(bar); wrap.appendChild(area); wrap.appendChild(ta);
+    ta.hidden = true;
+    var lbl = document.querySelector('label[for="' + ta.id + '"]');
+    if (lbl) lbl.addEventListener('click', function (e) { e.preventDefault(); area.focus(); });
+    if (ta.form) ta.form.addEventListener('submit', sync);
+  });
+})();

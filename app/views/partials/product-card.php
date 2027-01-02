@@ -57,5 +57,16 @@ $loading = !empty($eager) ? 'eager' : 'lazy';
       <?php endif; ?>
       <span class="stock stock--<?= e($avail) ?>"><?= e(availability_label($avail)) ?></span>
     </div>
+    <div class="product-card__buy">
+      <?php if (!is_purchasable($avail)): ?>
+        <button type="button" class="btn-outline-lux btn-lux--block" disabled>Sold out</button>
+      <?php elseif ($hasVariants): ?>
+        <button type="button" class="btn-lux btn-lux--block" data-quickview="<?= e($p['slug']) ?>">Add to cart</button>
+        <a class="btn-outline-lux btn-lux--block" href="<?= e(product_url($p)) ?>">Buy it now</a>
+      <?php else: ?>
+        <button type="button" class="btn-lux btn-lux--block" data-add-to-cart="<?= (int) $p['id'] ?>">Add to cart</button>
+        <button type="button" class="btn-outline-lux btn-lux--block" data-add-to-cart="<?= (int) $p['id'] ?>" data-buy-now-card>Buy it now</button>
+      <?php endif; ?>
+    </div>
   </div>
 </article>

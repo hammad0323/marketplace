@@ -50,11 +50,18 @@ function save_setting(string $key, $value, string $group = 'general'): void
 function font_options(): array
 {
     return [
+        'arial'           => ['label' => 'Arial (simple, no web fonts to load)', 'heading' => "Arial, 'Helvetica Neue', Helvetica, sans-serif", 'body' => "Arial, 'Helvetica Neue', Helvetica, sans-serif", 'heading_weight' => 700, 'heading_scale' => 0.8, 'webfonts' => false],
         'cormorant_inter' => ['label' => 'Cormorant Garamond + Inter', 'heading' => "'Cormorant Garamond', Georgia, serif", 'body' => "'Inter', system-ui, sans-serif"],
         'playfair_jost'   => ['label' => 'Playfair Display + Jost', 'heading' => "'Playfair Display', Georgia, serif", 'body' => "'Jost', system-ui, sans-serif"],
         'cormorant_jost'  => ['label' => 'Cormorant Garamond + Jost', 'heading' => "'Cormorant Garamond', Georgia, serif", 'body' => "'Jost', system-ui, sans-serif"],
         'playfair_inter'  => ['label' => 'Playfair Display + Inter', 'heading' => "'Playfair Display', Georgia, serif", 'body' => "'Inter', system-ui, sans-serif"],
     ];
+}
+
+/** The font pairing chosen in Theme settings. */
+function current_fonts(): array
+{
+    return font_options()[theme('theme_fonts')] ?? font_options()['arial'];
 }
 
 /** Defaults for every theme token (also used by the admin form). */
@@ -75,7 +82,7 @@ function theme_defaults(): array
         'theme_button_text'    => '#FFFFFF',
         'theme_body_bg'        => '#F7F5F0',
         'theme_text'           => '#1B2333',
-        'theme_fonts'          => 'cormorant_inter',
+        'theme_fonts'          => 'arial',
         'theme_base_font_size' => '16',
         'theme_container'      => '1320',
         'theme_section_spacing'=> '96',
@@ -98,7 +105,7 @@ function theme(string $key): string
 /** Inline CSS custom properties generated from theme settings. */
 function theme_css_vars(): string
 {
-    $fonts = font_options()[theme('theme_fonts')] ?? font_options()['cormorant_inter'];
+    $fonts = current_fonts();
     $colorKeys = ['primary', 'secondary', 'dark', 'ivory', 'beige', 'accent', 'header_bg', 'header_text', 'footer_bg', 'footer_text', 'button_bg', 'button_text', 'body_bg', 'text'];
     $css = ':root{';
     foreach ($colorKeys as $k) {
@@ -109,6 +116,8 @@ function theme_css_vars(): string
     }
     $css .= '--font-heading:' . $fonts['heading'] . ';';
     $css .= '--font-body:' . $fonts['body'] . ';';
+    $css .= '--fw-heading:' . (int) ($fonts['heading_weight'] ?? 500) . ';';
+    $css .= '--hs:' . (float) ($fonts['heading_scale'] ?? 1) . ';';
     $css .= '--fs-base:' . max(14, min(19, (int) theme('theme_base_font_size'))) . 'px;';
     $css .= '--container:' . max(960, min(1800, (int) theme('theme_container'))) . 'px;';
     $css .= '--section-space:' . max(32, min(200, (int) theme('theme_section_spacing'))) . 'px;';
